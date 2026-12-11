@@ -34,6 +34,17 @@ game/characters/
 - `initials` *(tùy chọn)*: 2–4 ký tự viết tắt hiển thị khi chưa có ảnh.
 - `svgKey` *(tùy chọn)*: khóa SVG vẽ tay gốc có sẵn trong `game/js/02-characters.js`.
 
+## Tải ảnh nhân vật nổi tiếng
+
+Các ảnh có nguồn và giấy phép rõ ràng được liệt kê trong `CREDITS.md`. Tải vào thư mục ảnh bằng lệnh:
+
+```bash
+node scripts/fetch-character-images.mjs
+node build.mjs
+```
+
+Game tự nhận `characters/images/<id>.<ext>` khi trường `image` trong `characters.json` để trống. Ảnh không có nguồn hoặc giấy phép xác minh sẽ tiếp tục dùng avatar chữ cái.
+
 ## Cách thêm nhân vật mới
 
 1. *(Tùy chọn)* Đặt file ảnh cố định vào `game/characters/images/` đặt tên theo `id` của nhân vật (ví dụ `images/son-tung-m-tp.png`; khuyến nghị ảnh vuông kích thước nhỏ ≤ 128–256px). Không dùng URL ngoài (bị CSP chặn). Các mục người nổi tiếng/hãng siêu xe/trường đại học trong `characters.json` chỉ là mục trống ảnh (`image: ""`, placeholder chữ cái phối màu) — không kèm ảnh/logo thật; chỉ thêm hình khi đã có file cố định được chọn sẵn.

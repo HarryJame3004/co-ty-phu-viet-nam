@@ -8,7 +8,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
   let startCash=speed==='fast'?1000:1500;
   let makeP=(id,nm,pc,human,charId)=>({
     id,name:nm,piece:pc,charId,cash:startCash,pos:0,out:false,jail:0,jailCards:0,properties:[],human,
-    skipTurns:0,rentShield:0,buildDiscount:0,noBuyTurn:false,quizWins:0,duelWins:0,mortgages:0
+    skipTurns:0,rentShield:0,buildDiscount:0,noBuyTurn:false,luckyMode:false,quizWins:0,duelWins:0,mortgages:0
   });
   let myChar=getCharacter(selectedCharId);
   selectedCharId=myChar.id;
@@ -293,7 +293,7 @@ async function roll(fromNet=false){
   game.phase='rolling';render();persist();
   await delay(460);
   let p=current();
-  game.dice=diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
+  game.dice=diceRoll(!!p.luckyMode||!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
   p.lucky=false;
   let [a,b]=game.dice;
   game.lastRoll=a+b;
@@ -349,7 +349,7 @@ async function land(pi){
         if(p.cash<minPrice){log(`${p.name} không đủ tiền mua ${d[0]}; đưa ra đấu giá.`);startAuction()}
         else log(`${d[0]} còn trống, giá gốc ${d[2]}₫.`);
       }
-    }else if(own!==pi&&!game.mortgaged[p.pos]){
+    }else if(own!==pi&&!game.mortgaged[p.pos]&&!p.luckyMode){
       let rent=rentFor(p.pos,game.lastRoll);
       if(game.event==='festival')rent=Math.ceil(rent*1.5);
       if(game.event==='storm'&&d[1]==='property')rent=Math.ceil(rent*.5);
@@ -364,17 +364,19 @@ async function land(pi){
       }
     }else log(`${p.name} ghé thăm ${d[0]}.`);
   }else if(d[1]==='tax'){
-    p.cash-=d[2];game.jackpot=(game.jackpot||0)+d[2];
-    log(`${p.name} nộp ${d[2]}₫ vào Quỹ xóm (đang có ${game.jackpot}₫).`);
-    if(p.cash<0)resolveDebt(p);
+    if(!p.luckyMode){
+      p.cash-=d[2];game.jackpot=(game.jackpot||0)+d[2];
+      log(p.name+' nộp '+d[2]+'₫ vào Quỹ xóm (đang có '+game.jackpot+'₫).');
+      if(p.cash<0)resolveDebt(p);
+    }else{log(p.name+' ghé '+d[0]+'.')}
   }else if(d[1]==='chance'||d[1]==='luck'){
-    if(Math.random()<0.25&&!game.pending){
+    if(!p.luckyMode&&Math.random()<0.25&&!game.pending){
       startQuiz(pi,{reason:d[1]==='chance'?'Thử thách ô Cơ hội!':'Thử thách ô Khí vận!'});
     }else{
       await drawCard(d[1],pi);
     }
   }else if(d[1]==='gotojail'){
-    sendJail(pi);
+    if(p.luckyMode){log(p.name+' may mắn tránh được ô '+d[0]+'.')}else sendJail(pi);
   }else if(d[1]==='free'&&(game.jackpot||0)>0){
     let prize=game.jackpot;game.jackpot=0;p.cash+=prize;
     log(`${p.name} ghé Công viên và nhận Quỹ xóm ${prize}₫.`);

@@ -13,20 +13,21 @@ game/
 │   ├── 00-characters.js  # Sinh tự động bởi build.mjs từ characters/characters.json (không sửa tay)
 │   ├── 00-images.js      # `PLACE_IMAGES`: 12 ảnh WebP base64 địa danh Việt Nam
 │   ├── 01-data.js        # `KEY`, `URLBASE`, `COLORS`, `data` (40 ô), `VN63_DATA` (72 ô), `SUB_AREAS`, helpers
-│   ├── 02-audio.js       # SFX, Nhạc Tết WebAudio tự soạn, pháo giấy/lì xì, minh họa SVG từng thẻ & `cardFlip`
+│   ├── 02-audio.js       # SFX (xúc xắc, mua đất, quiz...), nhạc nền tùy chọn từ music/, pháo giấy/lì xì, minh họa SVG từng thẻ & `cardFlip`
 │   ├── 02-characters.js  # Chọn nhân vật ở sảnh, SVG nhân vật gốc, avatar/quân cờ, chống trùng nhân vật
 │   ├── 03-board.js       # `posStyle`, `renderBoard` (40 & 72 ô, Bác sĩ Tú), panel chi tiết + mini-map, gallery sảnh
 │   ├── 04-engine.js      # `newGame`, `render`, `actions`, `roll`, `moveSteps`, `land`, `rentFor`, `buy`, combo vùng
 │   ├── 05-auction.js     # `startAuction`, `advanceBid`, `auctionBid`, `auctionPass`, `auctionContinue`, nhóm Tù
 │   ├── 06-cards.js       # `decks` (thẻ Việt Nam mới + SVG riêng), `startSwap`, `startBrokerSell`, `nextTurn`, `build`, `mortgage`
 │   ├── 07-trade.js       # Trao đổi, xếp hạng mở rộng, modal, `window.*` bindings
-│   ├── 08-net.js         # Supabase Realtime host-authoritative, chọn chế độ 40/63, nút Nhạc Tết, chat
+│   ├── 08-net.js         # Supabase Realtime host-authoritative, chọn chế độ 40/63, chat
 │   ├── 09-minigame.js    # Mini-game đố vui, Thách đấu chỉ định, Rung chuông vàng, Oẳn tù tì (đáp án giữ ở host)
 │   └── 09-questions.js   # Ngân hàng 160 câu hỏi 10 môn (Toán, Văn, Lý, Hóa, Sử, Địa, Sinh, Lập trình, Anh, Đức)
 ├── characters/           # characters.json (69 nhân vật) + images/<id>.* hình cố định + README hướng dẫn
+├── music/                # Thả file nhạc nền của bạn vào đây (xem music/README.md)
 ├── build.mjs             # Script build: nhúng characters + gộp template/CSS/JS -> `game/index.html`
 ├── index.html            # Output một file duy nhất (generated bởi `build.mjs`)
-├── CREDITS.md            # Nguồn 12 ảnh Wikimedia Commons & nhạc/hình tự vẽ
+├── CREDITS.md            # Nguồn 12 ảnh Wikimedia Commons & hình tự vẽ
 └── README.md             # Tài liệu này
 ```
 
@@ -58,8 +59,9 @@ game/
    - Hình cố định đặt trong `characters/images/` theo `id` (ví dụ `images/son-tung-m-tp.png`) được `build.mjs` tự nhúng; người chơi chỉ chọn nhân vật, không tải ảnh riêng.
    - Mỗi người một nhân vật không trùng trong phòng: host kiểm tra khi khách vào phòng (trùng thì tự đổi nhân vật trống + báo rõ) và khi đổi nhân vật lúc chờ (trùng thì báo rõ, giữ nguyên). Nhân vật hiện làm quân cờ trên bàn và avatar trong danh sách người chơi.
    - Phòng tối đa **8 người** (2–8 người): host chỉ nhận tối đa 8, danh sách người chơi/quân cờ chịu 8 quân.
-7. **Nhạc Tết WebAudio & Hiệu ứng Lì xì / Pháo giấy**:
-   - Nhạc Tết gốc tự soạn bằng WebAudio (thang ngũ cung, chuông, bass, trống lân, phách gỗ) với nút bật/tắt riêng `#tetMusicBtn`.
+7. **Âm thanh & Hiệu ứng Lì xì / Pháo giấy**:
+   - Hiệu ứng âm thanh game (xúc xắc, bước đi, mua đất, tiền, quiz, tù, thắng) bằng WebAudio, nút `🔊 Âm thanh` bật/tắt.
+   - Nhạc nền: game không kèm sẵn nhạc. Thả file nhạc của bạn vào `music/` (xem `music/README.md`) rồi build lại — nút `🎵 Nhạc nền` sẽ tự hiện để bật/tắt, nhạc lặp vô hạn.
    - Hiệu ứng pháo giấy / lì xì rơi khi qua Trạm, trúng thưởng lớn hoặc vào Mùa Tết.
 
 ## Cách build và kiểm tra

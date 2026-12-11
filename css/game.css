@@ -458,8 +458,6 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
   font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;
   background:#fef08a;border:1px solid #eab308;color:#713f12;
 }
-.tet-btn{background:linear-gradient(180deg,#fee2e2 0%,#fecaca 100%);color:#991b1b}
-.tet-btn.active{background:linear-gradient(180deg,#ef4444 0%,#dc2626 100%);color:#fef08a;box-shadow:0 4px 0 #18181b,0 0 0 2px #facc15}
 .lobby-slogan{
   margin:0 0 8px;padding:7px 11px;border-radius:12px;
   background:linear-gradient(90deg,#fef08a,#fed7aa);border:2px solid #18181b;

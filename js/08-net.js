@@ -303,7 +303,6 @@ function selectBoardMode(mode){
 
 $('#modeClassicBtn')?.addEventListener('click',()=>selectBoardMode('classic'));
 $('#modeVn63Btn')?.addEventListener('click',()=>selectBoardMode('vn63'));
-$('#tetMusicBtn')?.addEventListener('click',toggleTetMusic);
 
 $('#showOnline').onclick=()=>$('#onlineSetup').classList.toggle('hidden');
 $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>

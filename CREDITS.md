@@ -16,4 +16,4 @@
 - **Kiên Giang (Phú Quốc)** (`phuquoc`, 20KB): [File:1 Phu Quoc beach Saigon Phu Quoc Resort and Spa.jpg](https://commons.wikimedia.org/wiki/File:1_Phu_Quoc_beach_Saigon_Phu_Quoc_Resort_and_Spa.jpg) — CC0, tác giả: Elmschrat
 
 Ảnh Bác sĩ Tú là linh vật của chủ dự án. Các tỉnh chưa có ảnh thật dùng minh họa SVG/gradient tự vẽ trong game.
-Nhạc nền Tết (WebAudio synthesizer thang ngũ cung, trống lân, chuông) và toàn bộ minh họa SVG trên thẻ Cơ hội / Khí vận là tác phẩm gốc tự soạn trong mã nguồn, không sử dụng tài nguyên có bản quyền bên ngoài.
+Toàn bộ minh họa SVG trên thẻ Cơ hội / Khí vận là tác phẩm gốc tự soạn trong mã nguồn, không sử dụng tài nguyên có bản quyền bên ngoài.

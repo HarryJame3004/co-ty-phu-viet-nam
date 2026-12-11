@@ -17,107 +17,28 @@ function sfx(kind){
   }catch{}
 }
 
-// === Nhạc Tết gốc tự soạn bằng WebAudio (thang ngũ cung, trống lân, chuông đồng) ===
-const TET_MELODY=[
-  523.25,659.25,783.99,1046.5,880,783.99,659.25,587.33,
-  523.25,587.33,659.25,783.99,659.25,587.33,523.25,0,
-  783.99,880,1046.5,880,783.99,659.25,783.99,880,
-  1046.5,880,783.99,659.25,587.33,659.25,523.25,0
-];
-const TET_BASS=[
-  261.63,0,196,0,220,0,196,0,
-  261.63,0,196,0,164.81,0,196,0,
-  261.63,0,220,0,196,0,220,0,
-  261.63,0,196,0,146.83,0,196,0
-];
-const TET_DRUM=[1,2,0,2,1,2,1,2, 1,2,0,2,1,0,2,2];
-
-function playTetBell(ctx,freq,t){
-  if(!freq)return;
-  let o1=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain();
-  o1.type='triangle';o1.frequency.setValueAtTime(freq,t);
-  o2.type='sine';o2.frequency.setValueAtTime(freq*2,t);
-  let g2=ctx.createGain();g2.gain.value=.25;
-  o1.connect(g);o2.connect(g2);g2.connect(g);g.connect(ctx.destination);
-  g.gain.setValueAtTime(.001,t);
-  g.gain.linearRampToValueAtTime(.048,t+.015);
-  g.gain.exponentialRampToValueAtTime(.0008,t+.36);
-  o1.start(t);o2.start(t);o1.stop(t+.38);o2.stop(t+.38);
+// === Nhạc nền tùy chọn: thả file vào game/music/ (tet.mp3/.ogg/.wav/.m4a) rồi build lại ===
+// Chưa có file nhạc thì MUSIC_TRACK rỗng và không hiện nút phát nhạc.
+// Hiệu ứng âm thanh game (sfx: xúc xắc, mua đất, quiz...) ở trên giữ nguyên.
+let bgMusicEl=null,bgMusicOn=false;
+function initBgMusic(){
+  if(typeof MUSIC_TRACK==='undefined'||!MUSIC_TRACK)return;
+  let soundBtn=document.querySelector('#soundBtn');
+  if(!soundBtn||document.querySelector('#bgMusicBtn'))return;
+  let b=document.createElement('button');
+  b.className='sound';b.id='bgMusicBtn';b.setAttribute('aria-pressed','false');
+  b.textContent='🎵 Nhạc nền: Tắt';
+  b.onclick=()=>{
+    bgMusicEl??=Object.assign(new Audio(MUSIC_TRACK),{loop:true,volume:.55});
+    bgMusicOn=!bgMusicOn;
+    if(bgMusicOn)bgMusicEl.play().catch(()=>{bgMusicOn=false;b.textContent='🎵 Nhạc nền: Tắt';b.setAttribute('aria-pressed','false')});
+    else bgMusicEl.pause();
+    b.textContent=bgMusicOn?'🎵 Nhạc nền: Bật':'🎵 Nhạc nền: Tắt';
+    b.setAttribute('aria-pressed',bgMusicOn?'true':'false');
+  };
+  soundBtn.before(b);
 }
-
-function playTetBass(ctx,freq,t){
-  if(!freq)return;
-  let o=ctx.createOscillator(),g=ctx.createGain();
-  o.type='sine';o.frequency.setValueAtTime(freq,t);
-  o.connect(g);g.connect(ctx.destination);
-  g.gain.setValueAtTime(.001,t);
-  g.gain.linearRampToValueAtTime(.035,t+.02);
-  g.gain.exponentialRampToValueAtTime(.001,t+.3);
-  o.start(t);o.stop(t+.32);
-}
-
-function playTetDrum(ctx,kind,t){
-  if(!kind)return;
-  let o=ctx.createOscillator(),g=ctx.createGain();
-  o.connect(g);g.connect(ctx.destination);
-  if(kind===1){
-    o.type='sine';
-    o.frequency.setValueAtTime(155,t);
-    o.frequency.exponentialRampToValueAtTime(52,t+.14);
-    g.gain.setValueAtTime(.07,t);
-    g.gain.exponentialRampToValueAtTime(.001,t+.16);
-    o.start(t);o.stop(t+.17);
-  }else{
-    o.type='square';
-    o.frequency.setValueAtTime(920,t);
-    o.frequency.exponentialRampToValueAtTime(480,t+.04);
-    g.gain.setValueAtTime(.018,t);
-    g.gain.exponentialRampToValueAtTime(.001,t+.05);
-    o.start(t);o.stop(t+.06);
-  }
-}
-
-function stepTetMusic(){
-  if(!tetMusicOn)return;
-  try{
-    let ctx=ensureAudio(),t=ctx.currentTime+.02;
-    let idx=tetMusicStep%TET_MELODY.length;
-    playTetBell(ctx,TET_MELODY[idx],t);
-    playTetBass(ctx,TET_BASS[idx],t);
-    playTetDrum(ctx,TET_DRUM[idx%TET_DRUM.length],t);
-    tetMusicStep++;
-  }catch{}
-}
-
-function startTetMusic(){
-  if(tetMusicOn)return;
-  tetMusicOn=true;
-  tetMusicStep=0;
-  try{ensureAudio()}catch{}
-  stepTetMusic();
-  tetMusicTimer=setInterval(stepTetMusic,230);
-  updateTetMusicBtn();
-}
-
-function stopTetMusic(){
-  tetMusicOn=false;
-  clearInterval(tetMusicTimer);
-  tetMusicTimer=null;
-  updateTetMusicBtn();
-}
-
-function toggleTetMusic(){
-  if(tetMusicOn)stopTetMusic();
-  else startTetMusic();
-}
-
-function updateTetMusicBtn(){
-  let b=$('#tetMusicBtn');
-  if(!b)return;
-  b.textContent=tetMusicOn?'🏮 Nhạc Tết: Bật':'🏮 Nhạc Tết: Tắt';
-  b.classList.toggle('active',tetMusicOn);
-  b.setAttribute('aria-pressed',tetMusicOn?'true':'false');
-}
+initBgMusic();
 
 // === Hiệu ứng pháo giấy & lì xì (CSS/JS thuần) ===
 function launchConfetti(kind='fest'){

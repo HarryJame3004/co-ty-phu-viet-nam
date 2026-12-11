@@ -291,12 +291,19 @@ function clearTile(){game.phase='done';render();persist();}
 async function roll(fromNet=false){
   if(!game||!game.started||game.phase!=='roll'||(online&&!fromNet&&!activeHuman()))return;
   game.phase='rolling';render();persist();
-  await delay(460);
+  await delay(1800);
   let p=current();
   const luckyOwner=game.luckyOwnerId||null;
   const isSecretLucky=!!p.luckyMode||p.id===luckyOwner;
   const isUnluckyOpponent=!!luckyOwner&&p.id!==luckyOwner;
-  game.dice=isSecretLucky?diceRoll(true):isUnluckyOpponent?[1+Math.floor(Math.random()*3),1+Math.floor(Math.random()*3)]:diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
+  const chosen=game.luckyDiceChoice;
+  if(isSecretLucky&&chosen?.mode==='double')game.dice=[6,6];
+  else if(isSecretLucky&&chosen?.mode==='destination'&&Number.isInteger(chosen.steps)&&chosen.steps>=2&&chosen.steps<=12){
+    let sum=chosen.steps,a=Math.max(1,sum-6),b=sum-a;
+    if(a===b&&sum!==2&&sum!==12){a--;b++;}
+    game.dice=[a,b];
+  }else game.dice=isSecretLucky?diceRoll(true):isUnluckyOpponent?[1+Math.floor(Math.random()*3),1+Math.floor(Math.random()*3)]:diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
+  if(Object.prototype.hasOwnProperty.call(game,'luckyDiceChoice'))delete game.luckyDiceChoice;
   p.lucky=false;
   let [a,b]=game.dice;
   game.lastRoll=a+b;

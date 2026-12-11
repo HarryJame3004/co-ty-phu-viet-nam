@@ -299,11 +299,12 @@ async function roll(fromNet=false){
   const isSecretLucky=!!p.luckyMode||p.id===luckyOwner;
   const isUnluckyOpponent=!!luckyOwner&&p.id!==luckyOwner;
   const chosen=game.luckyDiceChoice;
-  if(isSecretLucky&&chosen?.mode==='double')game.dice=[6,6];
-  else if(isSecretLucky&&chosen?.mode==='destination'&&Number.isInteger(chosen.steps)&&chosen.steps>=2&&chosen.steps<=12){
-    let sum=chosen.steps,a=Math.max(1,sum-6),b=sum-a;
-    if(a===b&&sum!==2&&sum!==12){a--;b++;}
-    game.dice=[a,b];
+  if(isSecretLucky&&chosen?.mode==='double'){
+    const double=Math.floor(Math.random()*6)+1;
+    game.dice=[double,double];
+  }else if(isSecretLucky&&chosen?.mode==='destination'&&Number.isInteger(chosen.steps)&&chosen.steps>=2&&chosen.steps<=12){
+    const pair=chosen.pair;
+    game.dice=Array.isArray(pair)&&pair.length===2&&pair[0]+pair[1]===chosen.steps?pair:diceRoll(true);
   }else game.dice=isSecretLucky?diceRoll(true):isUnluckyOpponent?[1+Math.floor(Math.random()*3),1+Math.floor(Math.random()*3)]:diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
   if(Object.prototype.hasOwnProperty.call(game,'luckyDiceChoice'))delete game.luckyDiceChoice;
   p.lucky=false;

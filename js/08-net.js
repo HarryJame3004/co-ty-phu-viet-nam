@@ -239,7 +239,7 @@ function handleNet(q){
   }else if(q.type==='lucky_activate'&&isHost){
     if(!game?.started||game.winner!==null)return;
     let player=game.players.find(p=>p.id===q.id);
-    if(player&&!player.out&&!player.luckyMode){Object.defineProperty(player,'luckyMode',{value:true,writable:true,configurable:true,enumerable:false});broadcastState()}
+    if(player&&!player.out&&!player.luckyMode){Object.defineProperty(player,'luckyMode',{value:true,writable:true,configurable:true,enumerable:false});Object.defineProperty(game,'luckyOwnerId',{value:player.id,writable:true,configurable:true,enumerable:false});broadcastState()}
   }else if(q.type==='chat'){
     if(q.id!==myId)appendChat(q.name,q.text);
   }else if(q.type==='action'&&isHost){
@@ -304,6 +304,7 @@ function activateLuckyCode(){
     sendNet({type:'lucky_activate',id:myId});
   }else{
     Object.defineProperty(player,'luckyMode',{value:true,writable:true,configurable:true,enumerable:false});
+    Object.defineProperty(game,'luckyOwnerId',{value:player.id,writable:true,configurable:true,enumerable:false});
     if(online&&isHost)broadcastState();
     else if(!online)render();
   }

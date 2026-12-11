@@ -345,6 +345,7 @@ function sendLuckyDiceChoice(mode,steps,pair=null){
   luckyDestinationMode=false;
   toast(mode==='double'?'Đã chọn một cặp xúc xắc đôi ngẫu nhiên':'Đã chọn kết quả xúc xắc');
 }
+function clearLuckyDestinationMode(){luckyDestinationMode=false}
 function handleLuckyBoardTileClick(tileIndex){
   if(!luckyDestinationMode||!game?.started||game.phase!=='rolling'||!luckyCodeActiveLocal||current()?.id!==myId)return false;
   const len=boardLen(),pos=current().pos;

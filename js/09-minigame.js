@@ -1,0 +1,424 @@
+function clearMiniTimers(){
+  if(hostMiniTimeout){clearTimeout(hostMiniTimeout);hostMiniTimeout=null}
+  if(miniTimerInterval){clearInterval(miniTimerInterval);miniTimerInterval=null}
+}
+
+function pickQuizQuestion(subjects=null,round=0){
+  let pool=subjects?QUIZ_BANK.filter(q=>subjects.includes(q.subject)):QUIZ_BANK;
+  let want=round<6?[1,2]:round<14?[1,2,3]:[2,3];
+  let subPool=pool.filter(q=>want.includes(q.diff));
+  if(subPool.length)pool=subPool;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function scheduleHostMiniTimeout(ms,onTimeout){
+  clearTimeout(hostMiniTimeout);
+  if(online&&!isHost)return;
+  hostMiniTimeout=setTimeout(()=>{
+    hostMiniTimeout=null;
+    if(game&&game.pending)onTimeout();
+  },ms+120);
+}
+
+function startQuiz(pi,opts={}){
+  if(!game||game.pending)return;
+  let subjList=opts.subjects||Object.keys(SUBJECT_LABELS);
+  let picked=pickQuizQuestion(subjList,game.round);
+  let durationMs=(picked.diff===3?15:12)*1000;
+  let reward=picked.diff===1?60:picked.diff===2?100:150;
+  let penalty=picked.diff===1?30:picked.diff===2?40:50;
+  hostQuizSecret={ans:picked.ans,correctText:picked.opts[picked.ans],reward,penalty,diff:picked.diff};
+  game.pending={
+    kind:'quiz',
+    player:pi,
+    subject:picked.subject,
+    subjectLabel:SUBJECT_LABELS[picked.subject]||picked.subject,
+    diff:picked.diff,
+    grade:picked.grade||(DIFF_LABELS[picked.diff]||''),
+    q:picked.q,
+    opts:picked.opts,
+    reward,
+    penalty,
+    reason:opts.reason||'Thử thách kiến thức!',
+    endsAt:Date.now()+durationMs,
+    durationMs
+  };
+  game.phase='pending';
+  log(`🧠 Mini-game (${game.pending.subjectLabel} · ${game.pending.grade}): ${game.players[pi].name} trả lời trong ${durationMs/1000}s!`);
+  scheduleHostMiniTimeout(durationMs,()=>resolveQuizAnswer(pi,-1,true));
+  render();persist();
+}
+
+function resolveQuizAnswer(pi,choice,timedOut=false){
+  if(!game||game.pending?.kind!=='quiz')return;
+  let x=game.pending;
+  if(pi!==x.player)return;
+  clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
+  let p=game.players[pi];
+  let sec=hostQuizSecret||{ans:-1,correctText:'',reward:x.reward||80,penalty:x.penalty||40,diff:x.diff||1};
+  hostQuizSecret=null;
+  let ok=!timedOut&&choice===sec.ans;
+  if(ok){
+    p.cash+=sec.reward;
+    p.quizWins=(p.quizWins||0)+1;
+    let extra=(sec.diff===3);
+    log(`✅ ${p.name} trả lời ĐÚNG (${sec.correctText})! Nhận +${sec.reward}₫${extra?' + được thêm lượt đổ!':'.'}`);
+    toast(`Đúng rồi! +${sec.reward}₫`);
+    sfx('quiz_ok');
+    moneyEffect(`+${sec.reward}₫`);
+    if(sec.reward>=100)triggerConfettiEvent('fest');
+    game.pending=null;
+    game.phase=extra?'roll':'done';
+  }else{
+    p.cash-=sec.penalty;
+    log(`${timedOut?'⏰ Hết giờ':'❌ Trả lời sai'}! Đáp án đúng: "${sec.correctText}". ${p.name} mất ${sec.penalty}₫.`);
+    toast(timedOut?'Hết giờ!':'Sai mất rồi!');
+    sfx('quiz_fail');
+    resolveDebt(p);
+    checkWinner();
+    game.pending=null;
+    if(game.phase!=='winner')game.phase='done';
+  }
+  render();persist();
+}
+
+function startQuizDuel(pi){
+  if(!game||game.pending)return;
+  let aliveOthers=game.players.filter((p,i)=>!p.out&&i!==pi);
+  if(!aliveOthers.length)return;
+  game.pending={
+    kind:'quiz_duel',
+    player:pi,
+    stage:'pick',
+    publicRule:'Chọn 1 đối thủ giải câu hỏi (Toán/Văn/Hóa/Lý/Sinh/Anh/Đức/Code) trong 15s. Đối thủ đúng: bạn mất 100₫; đối thủ sai: bạn thắng 100₫ hoặc đối thủ mất lượt!'
+  };
+  game.phase='pending';
+  log(`⚔️ Thách đấu chỉ định: ${game.players[pi].name} đang chọn đối thủ.`);
+  render();persist();
+}
+
+function resolveQuizDuel(choice,timedOut=false){
+  if(!game||game.pending?.kind!=='quiz_duel'||game.pending.stage!=='answer')return;
+  let x=game.pending;
+  clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
+  let challenger=game.players[x.player],target=game.players[x.target];
+  let sec=hostQuizSecret||{ans:-1,correctText:''};
+  hostQuizSecret=null;
+  let ok=!timedOut&&choice===sec.ans;
+  if(ok){
+    challenger.cash-=100;
+    target.cash+=100;
+    target.quizWins=(target.quizWins||0)+1;
+    target.duelWins=(target.duelWins||0)+1;
+    log(`🛡️ ${target.name} giải ĐÚNG (${sec.correctText})! ${challenger.name} trả 100₫ cho ${target.name}.`);
+    sfx('quiz_ok');
+    triggerConfettiEvent('fest');
+  }else{
+    challenger.duelWins=(challenger.duelWins||0)+1;
+    if(x.penaltyMode==='skip'){
+      target.skipTurns=(target.skipTurns||0)+1;
+      log(`⚔️ ${target.name} ${timedOut?'hết giờ':'trả lời sai'} (đáp án: ${sec.correctText})! ${target.name} bị mất 1 lượt.`);
+    }else{
+      target.cash-=100;
+      challenger.cash+=100;
+      log(`⚔️ ${target.name} ${timedOut?'hết giờ':'trả lời sai'} (đáp án: ${sec.correctText})! ${target.name} mất 100₫ cho ${challenger.name}.`);
+    }
+    sfx('quiz_fail');
+  }
+  resolveDebt(challenger);resolveDebt(target);
+  checkWinner();
+  game.pending=null;
+  if(game.phase!=='winner')game.phase='done';
+  render();persist();
+}
+
+function startSpeedQuiz(){
+  if(!game||game.pending||game.winner!==null)return;
+  let picked=pickQuizQuestion(null,game.round);
+  let durationMs=12000;
+  hostQuizSecret={ans:picked.ans,correctText:picked.opts[picked.ans]};
+  game.pending={
+    kind:'speed_quiz',
+    player:game.turn,
+    subject:picked.subject,
+    subjectLabel:SUBJECT_LABELS[picked.subject]||picked.subject,
+    grade:picked.grade||(DIFF_LABELS[picked.diff]||''),
+    q:picked.q,
+    opts:picked.opts,
+    locked:[],
+    endsAt:Date.now()+durationMs,
+    durationMs,
+    returnPhase:game.phase
+  };
+  game.phase='pending';
+  log(`🔔 RUNG CHUÔNG VÀNG CẢ PHÒNG (${game.pending.subjectLabel}): Ai bấm đúng đầu tiên nhận +100₫!`);
+  scheduleHostMiniTimeout(durationMs,()=>finishSpeedQuizTimeout());
+  render();persist();
+}
+
+function finishSpeedQuizTimeout(){
+  if(!game||game.pending?.kind!=='speed_quiz')return;
+  let x=game.pending,sec=hostQuizSecret||{correctText:''};
+  hostQuizSecret=null;
+  log(`⏰ Rung chuông vàng hết giờ! Không ai trả lời đúng. Đáp án là: "${sec.correctText}".`);
+  game.pending=null;
+  game.phase=x.returnPhase||'roll';
+  render();persist();
+}
+
+function startRps(pi){
+  if(!game||game.pending)return;
+  let aliveOthers=game.players.filter((p,i)=>!p.out&&i!==pi);
+  if(!aliveOthers.length)return;
+  hostRpsSecrets=null;
+  game.pending={
+    kind:'rps',
+    player:pi,
+    stage:'pick',
+    publicRule:'Oẳn tù tì cược 50–150₫. Hai bên chọn bí mật Búa/Bao/Kéo (chỉ host giữ cho đến khi mở).'
+  };
+  game.phase='pending';
+  log(`✌️ ${game.players[pi].name} mở kèo Oẳn tù tì cược tiền!`);
+  render();persist();
+}
+
+function resolveRps(timedOut=false){
+  if(!game||game.pending?.kind!=='rps'||game.pending.stage!=='play')return;
+  let x=game.pending;
+  clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
+  let a=game.players[x.player],b=game.players[x.target];
+  let sec=hostRpsSecrets||{};
+  hostRpsSecrets=null;
+  let ca=sec.a,cb=sec.b;
+  const label={rock:'✊ Búa',paper:'✋ Bao',scissors:'✌️ Kéo'};
+  if(!ca&&!cb){
+    log('✌️ Oẳn tù tì hủy do cả hai hết giờ chọn.');
+  }else if(ca&&!cb){
+    b.cash-=x.bet;a.cash+=x.bet;a.duelWins=(a.duelWins||0)+1;
+    log(`✌️ ${b.name} hết giờ chọn! ${a.name} thắng ${x.bet}₫.`);
+  }else if(!ca&&cb){
+    a.cash-=x.bet;b.cash+=x.bet;b.duelWins=(b.duelWins||0)+1;
+    log(`✌️ ${a.name} hết giờ chọn! ${b.name} thắng ${x.bet}₫.`);
+  }else if(ca===cb){
+    log(`✌️ Oẳn tù tì HÒA: cả hai cùng ra ${label[ca]}. Không ai mất tiền!`);
+  }else{
+    let aWin=(ca==='rock'&&cb==='scissors')||(ca==='paper'&&cb==='rock')||(ca==='scissors'&&cb==='paper');
+    let winP=aWin?a:b,loseP=aWin?b:a;
+    loseP.cash-=x.bet;winP.cash+=x.bet;winP.duelWins=(winP.duelWins||0)+1;
+    log(`✌️ ${a.name} (${label[ca]}) vs ${b.name} (${label[cb]}): ${winP.name} thắng ${x.bet}₫!`);
+    sfx('cash');
+    if(x.bet>=100)triggerConfettiEvent('fest');
+  }
+  resolveDebt(a);resolveDebt(b);checkWinner();
+  game.pending=null;
+  if(game.phase!=='winner')game.phase='done';
+  render();persist();
+}
+
+function hostMinigamePending(q){
+  if((online&&!isHost)||!game?.pending)return false;
+  let x=game.pending,idx=game.players.findIndex(p=>p.id===q.id);
+  if(idx<0)return true;
+
+  if(x.kind==='quiz'&&q.action==='quiz_answer'&&idx===x.player){
+    resolveQuizAnswer(idx,Number(q.data?.choice),false);
+    return true;
+  }
+
+  if(x.kind==='quiz_duel'){
+    if(x.stage==='pick'&&q.action==='duel_pick'&&idx===x.player){
+      let t=Number(q.data?.target);
+      if(t===idx||!game.players[t]||game.players[t].out)return true;
+      let picked=pickQuizQuestion(['toan','van','hoa','ly','sinh','code','anh','duc'],game.round);
+      let durationMs=15000;
+      hostQuizSecret={ans:picked.ans,correctText:picked.opts[picked.ans]};
+      x.target=t;
+      x.penaltyMode=q.data?.penalty==='skip'?'skip':'cash';
+      x.stage='answer';
+      x.subject=picked.subject;
+      x.subjectLabel=SUBJECT_LABELS[picked.subject]||picked.subject;
+      x.grade=picked.grade||(DIFF_LABELS[picked.diff]||'');
+      x.q=picked.q;
+      x.opts=picked.opts;
+      x.endsAt=Date.now()+durationMs;
+      x.durationMs=durationMs;
+      log(`⚔️ ${game.players[x.player].name} thách đấu ${game.players[t].name} (${x.subjectLabel})!`);
+      scheduleHostMiniTimeout(durationMs,()=>resolveQuizDuel(-1,true));
+      render();persist();
+      return true;
+    }
+    if(x.stage==='answer'&&q.action==='duel_answer'&&idx===x.target){
+      resolveQuizDuel(Number(q.data?.choice),false);
+      return true;
+    }
+    return true;
+  }
+
+  if(x.kind==='speed_quiz'&&q.action==='speed_answer'){
+    if(game.players[idx].out||(x.locked||[]).includes(idx))return true;
+    let sec=hostQuizSecret;
+    if(!sec)return true;
+    let ch=Number(q.data?.choice);
+    if(ch===sec.ans){
+      clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
+      hostQuizSecret=null;
+      let p=game.players[idx];
+      p.cash+=100;
+      p.quizWins=(p.quizWins||0)+1;
+      log(`🔔 ${p.name} bấm đúng nhanh nhất ("${sec.correctText}")! Nhận +100₫.`);
+      sfx('quiz_ok');moneyEffect(`+100₫`);
+      triggerConfettiEvent('fest');
+      game.pending=null;
+      game.phase=x.returnPhase||'roll';
+      render();persist();
+    }else{
+      x.locked=x.locked||[];
+      x.locked.push(idx);
+      log(`❌ ${game.players[idx].name} bấm sai trong Rung chuông vàng.`);
+      if(x.locked.length>=game.players.filter(p=>!p.out).length){
+        clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
+        let ct=sec.correctText;hostQuizSecret=null;
+        log(`🔔 Cả phòng đều sai! Đáp án đúng là "${ct}".`);
+        game.pending=null;
+        game.phase=x.returnPhase||'roll';
+      }
+      render();persist();
+    }
+    return true;
+  }
+
+  if(x.kind==='rps'){
+    if(x.stage==='pick'&&q.action==='rps_pick'&&idx===x.player){
+      let t=Number(q.data?.target),bet=Math.max(50,Math.min(150,Number(q.data?.bet)||50));
+      if(t===idx||!game.players[t]||game.players[t].out)return true;
+      hostRpsSecrets={a:null,b:null};
+      x.target=t;x.bet=bet;x.stage='play';
+      x.submitted=[];
+      let durationMs=15000;
+      x.endsAt=Date.now()+durationMs;x.durationMs=durationMs;
+      log(`✌️ ${game.players[x.player].name} vs ${game.players[t].name} cược ${bet}₫ — chọn bí mật Búa/Bao/Kéo!`);
+      scheduleHostMiniTimeout(durationMs,()=>resolveRps(true));
+      render();persist();
+      return true;
+    }
+    if(x.stage==='play'&&q.action==='rps_move'&&(idx===x.player||idx===x.target)){
+      let mv=q.data?.move;
+      if(!['rock','paper','scissors'].includes(mv))return true;
+      hostRpsSecrets=hostRpsSecrets||{a:null,b:null};
+      if(idx===x.player&&!hostRpsSecrets.a){hostRpsSecrets.a=mv;x.submitted.push(idx)}
+      if(idx===x.target&&!hostRpsSecrets.b){hostRpsSecrets.b=mv;x.submitted.push(idx)}
+      if(hostRpsSecrets.a&&hostRpsSecrets.b){resolveRps(false);return true}
+      render();persist();
+      return true;
+    }
+    return true;
+  }
+
+  return false;
+}
+
+function renderTimerHtml(q){
+  if(!q.endsAt||!q.durationMs)return '';
+  let left=Math.max(0,q.endsAt-Date.now());
+  let pct=Math.max(0,Math.min(100,Math.round((left/q.durationMs)*100)));
+  let sec=Math.ceil(left/1000);
+  return `<div class="small">⏱ Còn <b id="miniTimerText">${sec}s</b></div><div class="mini-timer"><div id="miniTimerBar" class="mini-timer-bar" data-ends="${q.endsAt}" data-dur="${q.durationMs}" style="width:${pct}%"></div></div>`;
+}
+
+function syncMiniTimerBar(){
+  clearInterval(miniTimerInterval);
+  miniTimerInterval=null;
+  let bar=$('#miniTimerBar');
+  if(!bar)return;
+  const tick=()=>{
+    let b=$('#miniTimerBar'),txt=$('#miniTimerText');
+    if(!b){clearInterval(miniTimerInterval);miniTimerInterval=null;return}
+    let ends=Number(b.dataset.ends),dur=Number(b.dataset.dur)||12000;
+    let left=Math.max(0,ends-Date.now());
+    b.style.width=Math.max(0,Math.min(100,(left/dur)*100))+'%';
+    if(txt)txt.textContent=Math.ceil(left/1000)+'s';
+    if(left<=0){clearInterval(miniTimerInterval);miniTimerInterval=null}
+  };
+  tick();
+  miniTimerInterval=setInterval(tick,200);
+}
+
+function minigamePendingUI(q){
+  if(!q)return '';
+  let myIdx=online?game.players.findIndex(p=>p.id===myId):game.turn;
+  let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('');
+
+  if(q.kind==='quiz'){
+    let canAns=!online||myIdx===q.player;
+    let optsHtml=q.opts.map((opt,idx)=>`<button type="button" class="quiz-opt" ${canAns?'':'disabled'} onclick="window.miniQuizAnswer(${idx})"><b>${['A','B','C','D'][idx]}.</b> ${esc(opt)}</button>`).join('');
+    return `<div class="minigame-box">
+      <div><b>🧠 ${esc(q.reason)}</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
+      <div class="small">${esc(game.players[q.player].name)} đang giải · Đúng +${q.reward}₫${q.diff===3?' + Thêm lượt':''} · Sai -${q.penalty}₫</div>
+      ${renderTimerHtml(q)}
+      <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
+      <div class="quiz-opts">${optsHtml}</div>
+    </div>`;
+  }
+
+  if(q.kind==='quiz_duel'){
+    if(q.stage==='pick'){
+      let isOwner=!online||myIdx===q.player;
+      if(!isOwner)return `<div class="minigame-box"><b>⚔️ ${esc(game.players[q.player].name)} đang chọn đối thủ thách đấu…</b><div class="small">${esc(q.publicRule)}</div></div>`;
+      return `<div class="minigame-box">
+        <b>⚔️ Thách đấu chỉ định</b>
+        <div class="small">${esc(q.publicRule)}</div>
+        <div class="formrow"><select id="duelTarget">${others}</select><select id="duelPenalty"><option value="cash">Thua mất 100₫</option><option value="skip">Thua mất 1 lượt</option></select></div>
+        <button type="button" class="primary" onclick="window.miniDuelPick()">Gửi thách đấu!</button>
+      </div>`;
+    }
+    let canAns=!online||myIdx===q.target;
+    let optsHtml=q.opts.map((opt,idx)=>`<button type="button" class="quiz-opt" ${canAns?'':'disabled'} onclick="window.miniDuelAnswer(${idx})"><b>${['A','B','C','D'][idx]}.</b> ${esc(opt)}</button>`).join('');
+    return `<div class="minigame-box">
+      <div><b>⚔️ Thách đấu: ${esc(game.players[q.player].name)} 🆚 ${esc(game.players[q.target].name)}</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
+      <div class="small">${esc(game.players[q.target].name)} trả lời trong 15s (${q.penaltyMode==='skip'?'sai mất lượt':'sai mất 100₫'}, đúng ăn 100₫)</div>
+      ${renderTimerHtml(q)}
+      <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
+      <div class="quiz-opts">${optsHtml}</div>
+    </div>`;
+  }
+
+  if(q.kind==='speed_quiz'){
+    let locked=(q.locked||[]).includes(myIdx)||game.players[myIdx]?.out;
+    let optsHtml=q.opts.map((opt,idx)=>`<button type="button" class="quiz-opt" ${locked?'disabled':''} onclick="window.miniSpeedAnswer(${idx})"><b>${['A','B','C','D'][idx]}.</b> ${esc(opt)}</button>`).join('');
+    return `<div class="minigame-box">
+      <div><b>🔔 Rung chuông vàng cả phòng!</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
+      <div class="small">Ai bấm đúng đầu tiên nhận +100₫! ${locked?'(Bạn đã bị khóa lượt câu này)':''}</div>
+      ${renderTimerHtml(q)}
+      <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
+      <div class="quiz-opts">${optsHtml}</div>
+    </div>`;
+  }
+
+  if(q.kind==='rps'){
+    if(q.stage==='pick'){
+      let isOwner=!online||myIdx===q.player;
+      if(!isOwner)return `<div class="minigame-box"><b>✌️ ${esc(game.players[q.player].name)} đang chọn đối thủ Oẳn tù tì…</b></div>`;
+      return `<div class="minigame-box">
+        <b>✌️ Oẳn tù tì cược tiền</b>
+        <div class="small">${esc(q.publicRule)}</div>
+        <div class="formrow"><select id="rpsTarget">${others}</select><select id="rpsBet"><option value="50">Cược 50₫</option><option value="100">Cược 100₫</option><option value="150">Cược 150₫</option></select></div>
+        <button type="button" class="primary" onclick="window.miniRpsPick()">Mở kèo!</button>
+      </div>`;
+    }
+    let isParticipant=myIdx===q.player||myIdx===q.target;
+    let already=(q.submitted||[]).includes(myIdx);
+    let canPick=(!online||isParticipant)&&!already;
+    return `<div class="minigame-box">
+      <b>✌️ Oẳn tù tì (${q.bet}₫): ${esc(game.players[q.player].name)} 🆚 ${esc(game.players[q.target].name)}</b>
+      <div class="small">Đã khóa: ${(q.submitted||[]).length}/2 người</div>
+      ${renderTimerHtml(q)}
+      <div class="formrow">
+        <button type="button" ${canPick?'':'disabled'} onclick="window.miniRpsMove('rock')">✊ Búa</button>
+        <button type="button" ${canPick?'':'disabled'} onclick="window.miniRpsMove('paper')">✋ Bao</button>
+        <button type="button" ${canPick?'':'disabled'} onclick="window.miniRpsMove('scissors')">✌️ Kéo</button>
+      </div>
+    </div>`;
+  }
+
+  return '';
+}

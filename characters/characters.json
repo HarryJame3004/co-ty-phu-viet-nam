@@ -1,0 +1,630 @@
+[
+  {
+    "id": "bac-si-tu",
+    "name": "Bác sĩ Tú",
+    "image": "images/bac-si-tu.png",
+    "color": "#0284c7",
+    "category": "original",
+    "initials": "BT",
+    "quote": "Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú!"
+  },
+  {
+    "id": "co-gai-ao-dai",
+    "name": "Cô gái áo dài",
+    "image": "",
+    "svgKey": "co-gai-ao-dai",
+    "color": "#ec4899",
+    "category": "original",
+    "initials": "AD",
+    "quote": "Duyên dáng áo dài Việt, đi tới đâu lộc tới đó!"
+  },
+  {
+    "id": "anh-nong-dan",
+    "name": "Anh nông dân",
+    "image": "",
+    "svgKey": "anh-nong-dan",
+    "color": "#16a34a",
+    "category": "original",
+    "initials": "ND",
+    "quote": "Mùa màng bội thu, đất đai xanh tốt quanh năm!"
+  },
+  {
+    "id": "chi-ban-hang",
+    "name": "Chị bán hàng",
+    "image": "",
+    "svgKey": "chi-ban-hang",
+    "color": "#f97316",
+    "category": "original",
+    "initials": "BH",
+    "quote": "Mua may bán đắt, trả giá khéo tay, đất đẹp về tay!"
+  },
+  {
+    "id": "chu-cong-an",
+    "name": "Chú công an giao thông vui",
+    "image": "",
+    "svgKey": "chu-cong-an",
+    "color": "#eab308",
+    "category": "original",
+    "initials": "CA",
+    "quote": "Đi đúng làn, dừng đúng Trạm, an toàn thẳng tiến!"
+  },
+  {
+    "id": "em-hoc-sinh",
+    "name": "Em học sinh",
+    "image": "",
+    "svgKey": "em-hoc-sinh",
+    "color": "#3b82f6",
+    "category": "original",
+    "initials": "HS",
+    "quote": "Gặp câu đố là ghi điểm, quyết lấy danh hiệu Học bá!"
+  },
+  {
+    "id": "ba-ban-tra-da",
+    "name": "Bà bán trà đá",
+    "image": "",
+    "svgKey": "ba-ban-tra-da",
+    "color": "#0d9488",
+    "category": "original",
+    "initials": "TĐ",
+    "quote": "Trà đá mát lạnh đây! Tin gì trong xóm bà cũng biết."
+  },
+  {
+    "id": "anh-shipper",
+    "name": "Anh shipper",
+    "image": "",
+    "svgKey": "anh-shipper",
+    "color": "#ef4444",
+    "category": "original",
+    "initials": "SP",
+    "quote": "Giao đơn siêu tốc, qua Trạm nhận lì xì liền tay!"
+  },
+  {
+    "id": "son-tung-m-tp",
+    "name": "Sơn Tùng M-TP",
+    "image": "",
+    "color": "#0ea5e9",
+    "category": "celebrity",
+    "initials": "ST",
+    "quote": "Hãy trao cho anh… sổ đỏ khu trung tâm 1.3x!"
+  },
+  {
+    "id": "jack-j97",
+    "name": "Jack J97",
+    "image": "",
+    "color": "#f59e0b",
+    "category": "celebrity",
+    "initials": "J97",
+    "quote": "Hồng nhan bạc phận nhưng đổ xúc xắc là tới bến!"
+  },
+  {
+    "id": "k-icm",
+    "name": "K-ICM",
+    "image": "",
+    "color": "#6366f1",
+    "category": "celebrity",
+    "initials": "KI",
+    "quote": "Lên beat sôi động, qua Trạm gom tiền đều tay!"
+  },
+  {
+    "id": "ronaldo",
+    "name": "Ronaldo",
+    "image": "",
+    "color": "#dc2626",
+    "category": "celebrity",
+    "initials": "CR",
+    "quote": "Siuuu! Đổ đôi ba lần vẫn ghi bàn mua trọn bộ màu!"
+  },
+  {
+    "id": "messi",
+    "name": "Messi",
+    "image": "",
+    "color": "#0284c7",
+    "category": "celebrity",
+    "initials": "LM",
+    "quote": "Đi bước nhỏ khéo léo, gom đất đẹp toàn bản đồ!"
+  },
+  {
+    "id": "donald-trump",
+    "name": "Donald Trump",
+    "image": "",
+    "color": "#b91c1c",
+    "category": "celebrity",
+    "initials": "DT",
+    "quote": "Thương vụ bất động sản vĩ đại nhất bàn cờ hôm nay!"
+  },
+  {
+    "id": "vladimir-putin",
+    "name": "Vladimir Putin",
+    "image": "",
+    "color": "#334155",
+    "category": "celebrity",
+    "initials": "VP",
+    "quote": "Tính toán từng nước đi dài hơi, giữ chặt Quỹ xóm."
+  },
+  {
+    "id": "elon-musk",
+    "name": "Elon Musk",
+    "image": "",
+    "color": "#0f172a",
+    "category": "celebrity",
+    "initials": "EM",
+    "quote": "Đưa khách sạn từ phố cổ lên tận quỹ đạo!"
+  },
+  {
+    "id": "mark-zuckerberg",
+    "name": "Mark Zuckerberg",
+    "image": "",
+    "color": "#2563eb",
+    "category": "celebrity",
+    "initials": "MZ",
+    "quote": "Kết nối cả phòng, trao đổi đất nhanh trong một chạm."
+  },
+  {
+    "id": "jeff-bezos",
+    "name": "Jeff Bezos",
+    "image": "",
+    "color": "#ea580c",
+    "category": "celebrity",
+    "initials": "JB",
+    "quote": "Giao hàng tận ô đất, thu tiền thuê không sót lượt nào!"
+  },
+  {
+    "id": "jensen-huang",
+    "name": "Jensen Huang",
+    "image": "",
+    "color": "#16a34a",
+    "category": "celebrity",
+    "initials": "JH",
+    "quote": "Càng mua nhiều đất, tiền thuê tăng tốc theo cấp số nhân!"
+  },
+  {
+    "id": "max-verstappen",
+    "name": "Max Verstappen",
+    "image": "",
+    "color": "#1d4ed8",
+    "category": "celebrity",
+    "initials": "MV",
+    "quote": "Chạy vòng bàn cờ nhanh nhất, qua Trạm liên tục!"
+  },
+  {
+    "id": "enzo-fernandez",
+    "name": "Enzo Fernández",
+    "image": "",
+    "color": "#0369a1",
+    "category": "celebrity",
+    "initials": "EF",
+    "quote": "Giữ nhịp trung tuyến, kiểm soát các trục đường đắt giá."
+  },
+  {
+    "id": "lewis-hamilton",
+    "name": "Lewis Hamilton",
+    "image": "",
+    "color": "#7c3aed",
+    "category": "celebrity",
+    "initials": "LH",
+    "quote": "Bứt tốc qua từng bến xe, không ngại đấu giá!"
+  },
+  {
+    "id": "quang-linh-vlogs",
+    "name": "Quang Linh Vlogs",
+    "image": "",
+    "color": "#15803d",
+    "category": "celebrity",
+    "initials": "QL",
+    "quote": "Thật thà chất phác, làm giàu từ những ô đất đầu tiên!"
+  },
+  {
+    "id": "lam-vlog",
+    "name": "Lâm Vlog",
+    "image": "",
+    "color": "#f97316",
+    "category": "celebrity",
+    "initials": "LV",
+    "quote": "Thử thách 24 giờ gom đủ một vùng 63 tỉnh thành!"
+  },
+  {
+    "id": "hang-du-muc",
+    "name": "Hằng Du Mục",
+    "image": "",
+    "color": "#db2777",
+    "category": "celebrity",
+    "initials": "HĐ",
+    "quote": "Chốt đơn nhanh gọn, đấu giá không chớp mắt!"
+  },
+  {
+    "id": "binh-gold",
+    "name": "Bình Gold",
+    "image": "",
+    "color": "#ca8a04",
+    "category": "celebrity",
+    "initials": "BG",
+    "quote": "Ngồi ghế nóng bàn cờ, bốc thẻ Khí vận cực chất."
+  },
+  {
+    "id": "kylian-mbappe",
+    "name": "Kylian Mbappé",
+    "image": "",
+    "color": "#1e40af",
+    "category": "celebrity",
+    "initials": "KM",
+    "quote": "Tốc độ xé gió, lướt qua ô thuế nhẹ như không!"
+  },
+  {
+    "id": "luka-modric",
+    "name": "Luka Modrić",
+    "image": "",
+    "color": "#be123c",
+    "category": "celebrity",
+    "initials": "LM",
+    "quote": "Điều phối nhịp trận bền bỉ từ đầu tới cuối ván."
+  },
+  {
+    "id": "neymar",
+    "name": "Neymar",
+    "image": "",
+    "color": "#eab308",
+    "category": "celebrity",
+    "initials": "NJ",
+    "quote": "Kỹ thuật hoa mỹ, lách qua nhà trọ đối thủ cực mượt!"
+  },
+  {
+    "id": "haaland",
+    "name": "Haaland",
+    "image": "",
+    "color": "#0284c7",
+    "category": "celebrity",
+    "initials": "EH",
+    "quote": "Săn bàn thắng trên từng khu vực điểm nhấn 1.3x!"
+  },
+  {
+    "id": "lamine-yamal",
+    "name": "Lamine Yamal",
+    "image": "",
+    "color": "#e11d48",
+    "category": "celebrity",
+    "initials": "LY",
+    "quote": "Tuổi trẻ tài cao, không ngại thách đấu mọi cao thủ!"
+  },
+  {
+    "id": "taylor-swift",
+    "name": "Taylor Swift",
+    "image": "",
+    "color": "#a855f7",
+    "category": "celebrity",
+    "initials": "TS",
+    "quote": "Mỗi khu đất là một kỷ nguyên rực rỡ trên bàn cờ!"
+  },
+  {
+    "id": "mrbeast",
+    "name": "MrBeast",
+    "image": "",
+    "color": "#06b6d4",
+    "category": "celebrity",
+    "initials": "MB",
+    "quote": "Ai thắng thử thách hôm nay nhận ngay tiền thưởng lớn!"
+  },
+  {
+    "id": "bill-gates",
+    "name": "Bill Gates",
+    "image": "",
+    "color": "#0369a1",
+    "category": "celebrity",
+    "initials": "BG",
+    "quote": "Đầu tư công ty tiện ích và tích lũy bền vững!"
+  },
+  {
+    "id": "steve-jobs",
+    "name": "Steve Jobs",
+    "image": "",
+    "color": "#475569",
+    "category": "celebrity",
+    "initials": "SJ",
+    "quote": "Tối giản nhưng tinh tế: chọn đúng 3 khu đất vàng."
+  },
+  {
+    "id": "albert-einstein",
+    "name": "Albert Einstein",
+    "image": "",
+    "color": "#7c2d12",
+    "category": "celebrity",
+    "initials": "AE",
+    "quote": "Mini-game Toán – Lý chỉ là chuyện nhỏ, tất cả đều tương đối!"
+  },
+  {
+    "id": "michael-jackson",
+    "name": "Michael Jackson",
+    "image": "",
+    "color": "#991b1b",
+    "category": "celebrity",
+    "initials": "MJ",
+    "quote": "Moonwalk qua ô Vô tù mà không mất một xu!"
+  },
+  {
+    "id": "jackie-chan",
+    "name": "Jackie Chan",
+    "image": "",
+    "color": "#d97706",
+    "category": "celebrity",
+    "initials": "JC",
+    "quote": "Nhanh nhẹn né bẫy tiền thuê, tự mình vượt khó!"
+  },
+  {
+    "id": "chau-tinh-tri",
+    "name": "Châu Tinh Trì",
+    "image": "",
+    "color": "#f59e0b",
+    "category": "celebrity",
+    "initials": "CT",
+    "quote": "Tuyệt chiêu hài hước, lật kèo phút chót bằng thẻ Khí vận!"
+  },
+  {
+    "id": "den-vau",
+    "name": "Đen Vâu",
+    "image": "",
+    "color": "#1e293b",
+    "category": "celebrity",
+    "initials": "ĐV",
+    "quote": "Mang tiền về cho mẹ, đừng mang nợ về cho mình!"
+  },
+  {
+    "id": "hieuthuhai",
+    "name": "HIEUTHUHAI",
+    "image": "",
+    "color": "#ec4899",
+    "category": "celebrity",
+    "initials": "HT",
+    "quote": "Không thể say nhưng mê xây khách sạn 5 sao!"
+  },
+  {
+    "id": "do-mixi",
+    "name": "Độ Mixi",
+    "image": "",
+    "color": "#b45309",
+    "category": "celebrity",
+    "initials": "ĐM",
+    "quote": "Lương 7-8 củ nhưng cầm Quỹ xóm là ấm no cả làng!"
+  },
+  {
+    "id": "pewpew",
+    "name": "PewPew",
+    "image": "",
+    "color": "#059669",
+    "category": "celebrity",
+    "initials": "PP",
+    "quote": "Thẳng thắn giao kèo, trao đổi đất sòng phẳng!"
+  },
+  {
+    "id": "viruss",
+    "name": "ViruSs",
+    "image": "",
+    "color": "#4f46e5",
+    "category": "celebrity",
+    "initials": "VR",
+    "quote": "Phân tích chiến thuật từng ô đất trước khi xuống tiền."
+  },
+  {
+    "id": "lamborghini",
+    "name": "Lamborghini",
+    "image": "",
+    "color": "#eab308",
+    "category": "supercar",
+    "initials": "LB",
+    "quote": "Gầm máy siêu bò, lao nhanh qua mọi trạm thu phí!"
+  },
+  {
+    "id": "ferrari",
+    "name": "Ferrari",
+    "image": "",
+    "color": "#dc2626",
+    "category": "supercar",
+    "initials": "FR",
+    "quote": "Sắc đỏ rực lửa, dẫn đầu đoàn đua tỷ phú!"
+  },
+  {
+    "id": "bugatti",
+    "name": "Bugatti",
+    "image": "",
+    "color": "#2563eb",
+    "category": "supercar",
+    "initials": "BG",
+    "quote": "Tốc độ siêu hạng, chinh phục những đại lộ đắt giá nhất."
+  },
+  {
+    "id": "mclaren",
+    "name": "McLaren",
+    "image": "",
+    "color": "#f97316",
+    "category": "supercar",
+    "initials": "ML",
+    "quote": "Nhẹ nhàng lướt gió, vào cua chuẩn xác từng ô đất."
+  },
+  {
+    "id": "porsche",
+    "name": "Porsche",
+    "image": "",
+    "color": "#1e293b",
+    "category": "supercar",
+    "initials": "PS",
+    "quote": "Bền bỉ và chính xác trên mọi cung đường Bắc – Nam."
+  },
+  {
+    "id": "koenigsegg",
+    "name": "Koenigsegg",
+    "image": "",
+    "color": "#0f766e",
+    "category": "supercar",
+    "initials": "KG",
+    "quote": "Công nghệ đỉnh cao, bứt phá mỗi lần đổ đôi!"
+  },
+  {
+    "id": "pagani",
+    "name": "Pagani",
+    "image": "",
+    "color": "#64748b",
+    "category": "supercar",
+    "initials": "PG",
+    "quote": "Tuyệt tác cơ khí, chỉ chọn những khu vực điểm nhấn 1.3x."
+  },
+  {
+    "id": "aston-martin",
+    "name": "Aston Martin",
+    "image": "",
+    "color": "#047857",
+    "category": "supercar",
+    "initials": "AM",
+    "quote": "Lịch lãm như điệp viên, thương lượng trao đổi cực khéo."
+  },
+  {
+    "id": "rolls-royce",
+    "name": "Rolls-Royce",
+    "image": "",
+    "color": "#4338ca",
+    "category": "supercar",
+    "initials": "RR",
+    "quote": "Sang trọng tuyệt đối, đi qua khách sạn nào cũng êm ái."
+  },
+  {
+    "id": "bentley",
+    "name": "Bentley",
+    "image": "",
+    "color": "#14532d",
+    "category": "supercar",
+    "initials": "BL",
+    "quote": "Phong thái quý tộc, tích lũy tài sản vững vàng."
+  },
+  {
+    "id": "vgu",
+    "name": "VGU",
+    "image": "",
+    "color": "#ea580c",
+    "category": "university",
+    "initials": "VGU",
+    "quote": "Đại học Việt Đức: chuẩn kỹ thuật, giỏi cả Toán lẫn Tiếng Đức!"
+  },
+  {
+    "id": "bach-khoa-tphcm",
+    "name": "Bách Khoa TP.HCM",
+    "image": "",
+    "color": "#0284c7",
+    "category": "university",
+    "initials": "BKS",
+    "quote": "Bách Khoa Sài Gòn: tính xác suất xúc xắc chuẩn từng ly!"
+  },
+  {
+    "id": "bach-khoa-ha-noi",
+    "name": "Bách Khoa Hà Nội",
+    "image": "",
+    "color": "#b91c1c",
+    "category": "university",
+    "initials": "BKH",
+    "quote": "Bách Khoa Hà Nội: bản lĩnh kỹ thuật, không ngán câu đố khó!"
+  },
+  {
+    "id": "kinh-te-tphcm",
+    "name": "Kinh tế TP.HCM",
+    "image": "",
+    "color": "#0f766e",
+    "category": "university",
+    "initials": "UEH",
+    "quote": "Quản trị dòng tiền thông minh, đấu giá không bao giờ lỗ!"
+  },
+  {
+    "id": "ngoai-thuong",
+    "name": "Ngoại thương",
+    "image": "",
+    "color": "#be123c",
+    "category": "university",
+    "initials": "FTU",
+    "quote": "Đàm phán trao đổi sắc bén, ngoại ngữ nào cũng cân tất!"
+  },
+  {
+    "id": "y-duoc-tphcm",
+    "name": "Y Dược TP.HCM",
+    "image": "",
+    "color": "#0369a1",
+    "category": "university",
+    "initials": "UMP",
+    "quote": "Chung tay cùng Bác sĩ Tú, giải nhanh các câu Sinh – Hóa!"
+  },
+  {
+    "id": "quoc-gia-ha-noi",
+    "name": "Quốc gia Hà Nội",
+    "image": "",
+    "color": "#16a34a",
+    "category": "university",
+    "initials": "QGH",
+    "quote": "Vững nền tảng khoa học, chinh phục mọi thử thách tri thức."
+  },
+  {
+    "id": "quoc-gia-tphcm",
+    "name": "Quốc gia TP.HCM",
+    "image": "",
+    "color": "#1d4ed8",
+    "category": "university",
+    "initials": "QGS",
+    "quote": "Làng đại học đông vui, liên kết đủ vùng miền cùng thắng!"
+  },
+  {
+    "id": "dh-can-tho",
+    "name": "Cần Thơ",
+    "image": "",
+    "color": "#0d9488",
+    "category": "university",
+    "initials": "CTU",
+    "quote": "Hào sảng miền Tây, giữ vững cụm đất Tây Nam Bộ!"
+  },
+  {
+    "id": "dh-hue",
+    "name": "Huế",
+    "image": "",
+    "color": "#7c3aed",
+    "category": "university",
+    "initials": "HUE",
+    "quote": "Đất cố đô hiếu học, nhẹ nhàng mà thắng đậm."
+  },
+  {
+    "id": "dh-da-nang",
+    "name": "Đà Nẵng",
+    "image": "",
+    "color": "#0ea5e9",
+    "category": "university",
+    "initials": "ĐN",
+    "quote": "Năng động miền Trung, giữ chắc trục Nam Trung Bộ."
+  },
+  {
+    "id": "fpt",
+    "name": "FPT",
+    "image": "",
+    "color": "#f97316",
+    "category": "university",
+    "initials": "FPT",
+    "quote": "Code mượt như gió, gặp câu Lập trình là auto +150₫!"
+  },
+  {
+    "id": "rmit",
+    "name": "RMIT",
+    "image": "",
+    "color": "#dc2626",
+    "category": "university",
+    "initials": "RMIT",
+    "quote": "Phong cách quốc tế, mạnh dạn đầu tư khu 1.3x!"
+  },
+  {
+    "id": "ton-duc-thang",
+    "name": "Tôn Đức Thắng",
+    "image": "",
+    "color": "#2563eb",
+    "category": "university",
+    "initials": "TDT",
+    "quote": "Kỷ luật và hiện đại, xây nhà đều tay qua từng vòng."
+  },
+  {
+    "id": "su-pham-tphcm",
+    "name": "Sư phạm TP.HCM",
+    "image": "",
+    "color": "#059669",
+    "category": "university",
+    "initials": "SP",
+    "quote": "Nắm chắc mọi môn học lớp 1–12, vô địch Rung chuông vàng!"
+  }
+]

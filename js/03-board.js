@@ -1,0 +1,322 @@
+function posStyle(i,len=40){
+  let side=len/4,grid=side+1;
+  if(i===0)return`grid-column:${grid};grid-row:${grid}`;
+  if(i<=side)return`grid-column:${grid-i};grid-row:${grid}`;
+  if(i<=side*2)return`grid-column:1;grid-row:${side*2+1-i}`;
+  if(i<=side*3)return`grid-column:${i-side*2+1};grid-row:1`;
+  return`grid-column:${grid};grid-row:${i-side*3+1}`;
+}
+
+function renderBoard(b,state=null){
+  if(!b)return;
+  b.innerHTML='';
+  let board=activeBoard(state),len=board.length,side=len/4;
+  let corners=[0,side,side*2,side*3];
+  b.classList.toggle('board-72',len===72);
+  board.forEach((d,i)=>{
+    let x=el('div','tile'+(corners.includes(i)?' corner':''));
+    x.dataset.kind=d[1];
+    x.style.cssText=posStyle(i,len);
+    if(d[3])x.style.setProperty('--color',COLORS[d[3]]);
+    let own=state&&state.owners?state.owners[i]:null;
+    let label=len===72&&d[4]?d[4]:d[0];
+    let subTag='';
+    if(own!=null&&d[1]==='property'&&state?.subAreas?.[i]!=null){
+      subTag=`<span class="sub-dot">${SUB_FACTORS[state.subAreas[i]]}x</span>`;
+    }
+    if(state?.mortgaged?.[i])x.classList.add('mortgaged');
+    if(d[1]==='property'||d[1]==='station'||d[1]==='company'){
+      x.classList.add('clickable');
+      x.title=`${d[0]} (${d[2]}₫) — Bấm xem chi tiết`;
+    }else{
+      x.title=d[0];
+    }
+    let turnId=state&&state.started?state.players[state.turn]?.id:null;
+    x.innerHTML=`${d[1]==='start'?'<div class="tileinner">':''}${d[3]?'<div class="stripe"></div>':''}${d[1]==='gotojail'?'<svg viewBox="0 0 40 38" width="28" height="25" aria-label="Cảnh sát"><path d="M7 35V18a13 13 0 0 1 26 0v17" fill="#a94f35" stroke="#292d25" stroke-width="2"/><circle cx="20" cy="13" r="7" fill="#d7a77a" stroke="#292d25"/><path d="M10 10h20l-3-6H13z" fill="#53684a" stroke="#292d25"/><path d="M15 21v14m10-14v14" stroke="#f2dfbd" stroke-width="3"/></svg>':''}<div class="nm">${esc(label)}</div><div class="price">${d[2]?d[2]+'₫':''}</div><div class="owner">${own!=null?esc(state.players[own]?.name||'')+subTag:''}</div><div class="houses">${state&&state.houses?.[i]?state.houses[i]===5?'⌂':'⌂'.repeat(state.houses[i]):''}</div><div class="tokens">${state?state.players.filter(q=>!q.out&&q.pos===i).map(q=>renderCharToken(q,q.id===turnId)).join(''):''}</div>${d[1]==='start'?'</div>':''}`;
+    if(state&&state.started&&state.players[state.turn]?.pos===i)x.classList.add('current');
+    x.onclick=()=>showTileDetail(i,false);
+    b.append(x);
+  });
+  let mascotSrc=getCharacter('bac-si-tu')?.image||'';
+  let mascotEl=mascotSrc
+    ?`<img class="center-mascot" src="${mascotSrc}" alt="Bác sĩ Tú">`
+    :`<div class="center-mascot">${ORIGINAL_CHAR_SVGS['bac-si-tu']||''}</div>`;
+  let c=el('div','center');
+  c.innerHTML=`
+    <svg class="center-scene" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <!-- Sun -->
+      <g transform="translate(88,82)">
+        <g stroke="#f59e0b" stroke-width="6" stroke-linecap="round">
+          <line x1="0" y1="-56" x2="0" y2="-44"/><line x1="0" y1="44" x2="0" y2="56"/>
+          <line x1="-56" y1="0" x2="-44" y2="0"/><line x1="44" y1="0" x2="56" y2="0"/>
+          <line x1="-40" y1="-40" x2="-31" y2="-31"/><line x1="31" y1="31" x2="40" y2="40"/>
+          <line x1="40" y1="-40" x2="31" y2="-31"/><line x1="-31" y1="31" x2="-40" y2="40"/>
+        </g>
+        <circle r="34" fill="#fde047" stroke="#f59e0b" stroke-width="4"/>
+        <circle cx="-10" cy="-5" r="3.5" fill="#92400e"/><circle cx="10" cy="-5" r="3.5" fill="#92400e"/>
+        <path d="M-11 7 Q0 17 11 7" fill="none" stroke="#92400e" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <!-- Clouds -->
+      <g fill="#ffffff" stroke="#7dd3fc" stroke-width="3">
+        <path d="M210 78a22 22 0 0 1 40-10a26 26 0 0 1 48 6a19 19 0 0 1 6 37H214a18 18 0 0 1-4-33z"/>
+        <path d="M430 112a18 18 0 0 1 34-8a22 22 0 0 1 40 5a16 16 0 0 1 4 30h-74a15 15 0 0 1-4-27z"/>
+        <path d="M56 196a16 16 0 0 1 28-8a19 19 0 0 1 36 5a14 14 0 0 1 4 26H58a13 13 0 0 1-2-23z"/>
+      </g>
+      <!-- Colorful City Skyline -->
+      <g stroke="#1e293b" stroke-width="3" stroke-linejoin="round">
+        <rect x="24" y="346" width="66" height="160" rx="6" fill="#a855f7"/>
+        <rect x="94" y="302" width="76" height="204" rx="6" fill="#0ea5e9"/>
+        <path d="M132 272v30" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="132" cy="268" r="5" fill="#fde047"/>
+        <rect x="176" y="334" width="72" height="172" rx="6" fill="#f43f5e"/>
+        <rect x="254" y="286" width="84" height="220" rx="8" fill="#f59e0b"/>
+        <rect x="344" y="324" width="74" height="182" rx="6" fill="#10b981"/>
+        <rect x="424" y="296" width="78" height="210" rx="6" fill="#3b82f6"/>
+        <rect x="506" y="340" width="72" height="166" rx="6" fill="#fb923c"/>
+      </g>
+      <!-- Windows -->
+      <g fill="#fef9c3" stroke="#1e293b" stroke-width="1.5">
+        <rect x="38" y="366" width="14" height="16" rx="2"/><rect x="62" y="366" width="14" height="16" rx="2"/>
+        <rect x="38" y="394" width="14" height="16" rx="2"/><rect x="62" y="394" width="14" height="16" rx="2"/>
+        <rect x="110" y="322" width="16" height="18" rx="2"/><rect x="138" y="322" width="16" height="18" rx="2"/>
+        <rect x="110" y="352" width="16" height="18" rx="2"/><rect x="138" y="352" width="16" height="18" rx="2"/>
+        <rect x="110" y="382" width="16" height="18" rx="2"/><rect x="138" y="382" width="16" height="18" rx="2"/>
+        <rect x="192" y="354" width="15" height="16" rx="2"/><rect x="218" y="354" width="15" height="16" rx="2"/>
+        <rect x="192" y="382" width="15" height="16" rx="2"/><rect x="218" y="382" width="15" height="16" rx="2"/>
+        <rect x="272" y="308" width="18" height="20" rx="2"/><rect x="302" y="308" width="18" height="20" rx="2"/>
+        <rect x="272" y="340" width="18" height="20" rx="2"/><rect x="302" y="340" width="18" height="20" rx="2"/>
+        <rect x="360" y="344" width="16" height="18" rx="2"/><rect x="386" y="344" width="16" height="18" rx="2"/>
+        <rect x="360" y="374" width="16" height="18" rx="2"/><rect x="386" y="374" width="16" height="18" rx="2"/>
+        <rect x="440" y="318" width="16" height="18" rx="2"/><rect x="468" y="318" width="16" height="18" rx="2"/>
+        <rect x="440" y="348" width="16" height="18" rx="2"/><rect x="468" y="348" width="16" height="18" rx="2"/>
+        <rect x="522" y="360" width="15" height="16" rx="2"/><rect x="548" y="360" width="15" height="16" rx="2"/>
+      </g>
+      <!-- Park Grass & Road -->
+      <path d="M0 492 Q150 472 300 490 T600 486 L600 554 L0 554 Z" fill="#4ade80" stroke="#15803d" stroke-width="3"/>
+      <rect x="0" y="544" width="600" height="56" fill="#475569"/>
+      <line x1="0" y1="572" x2="600" y2="572" stroke="#fde047" stroke-width="5" stroke-dasharray="28 20"/>
+      <!-- Trees -->
+      <g stroke="#18181b" stroke-width="2.5">
+        <rect x="20" y="476" width="10" height="34" fill="#92400e"/><circle cx="25" cy="462" r="22" fill="#22c55e"/>
+        <rect x="164" y="474" width="10" height="36" fill="#92400e"/><circle cx="169" cy="458" r="24" fill="#16a34a"/>
+        <rect x="406" y="476" width="10" height="34" fill="#92400e"/><circle cx="411" cy="460" r="22" fill="#22c55e"/>
+        <rect x="560" y="472" width="10" height="38" fill="#92400e"/><circle cx="565" cy="456" r="25" fill="#16a34a"/>
+      </g>
+      <!-- Small Houses -->
+      <g stroke="#18181b" stroke-width="3" stroke-linejoin="round">
+        <rect x="52" y="468" width="74" height="54" rx="4" fill="#fffbeb"/>
+        <polygon points="42,470 89,430 136,470" fill="#ef4444"/>
+        <rect x="78" y="492" width="22" height="30" rx="3" fill="#f59e0b"/>
+        <rect x="58" y="482" width="14" height="14" rx="2" fill="#7dd3fc"/>
+        <rect x="462" y="464" width="78" height="58" rx="4" fill="#ffffff"/>
+        <polygon points="452,466 501,424 550,466" fill="#f97316"/>
+        <rect x="490" y="490" width="22" height="32" rx="3" fill="#0ea5e9"/>
+        <rect x="468" y="480" width="15" height="14" rx="2" fill="#fde047"/>
+        <rect x="518" y="480" width="15" height="14" rx="2" fill="#fde047"/>
+      </g>
+      <!-- Cartoon Car -->
+      <g transform="translate(238,512)" stroke="#18181b" stroke-width="3" stroke-linejoin="round">
+        <path d="M18 28 L34 6 Q40 2 52 2 L92 2 Q104 2 110 10 L124 28 Z" fill="#ef4444"/>
+        <path d="M38 24 L48 9 L88 9 L104 24 Z" fill="#bae6fd"/>
+        <rect x="6" y="24" width="134" height="28" rx="12" fill="#dc2626"/>
+        <circle cx="132" cy="36" r="6" fill="#fde047"/>
+        <circle cx="38" cy="52" r="14" fill="#1e293b"/><circle cx="38" cy="52" r="6" fill="#e2e8f0"/>
+        <circle cx="108" cy="52" r="14" fill="#1e293b"/><circle cx="108" cy="52" r="6" fill="#e2e8f0"/>
+      </g>
+    </svg>
+    <svg class="flymoney" viewBox="0 0 600 600" aria-hidden="true">
+      <g stroke="#14532d" stroke-width="3" stroke-linejoin="round">
+        <g transform="translate(450,48) rotate(14)">
+          <rect width="78" height="40" rx="5" fill="#4ade80"/>
+          <rect x="6" y="6" width="66" height="28" rx="3" fill="#86efac" stroke="#15803d" stroke-width="2"/>
+          <circle cx="39" cy="20" r="10" fill="#fef08a" stroke="#15803d" stroke-width="2"/>
+          <text x="39" y="25" text-anchor="middle" font-size="14" font-weight="900" fill="#15803d" stroke="none">$</text>
+        </g>
+        <g transform="translate(492,118) rotate(-18)">
+          <rect width="72" height="36" rx="5" fill="#22c55e"/>
+          <rect x="5" y="5" width="62" height="26" rx="3" fill="#86efac" stroke="#15803d" stroke-width="2"/>
+          <circle cx="36" cy="18" r="9" fill="#fef08a" stroke="#15803d" stroke-width="2"/>
+          <text x="36" y="22" text-anchor="middle" font-size="13" font-weight="900" fill="#15803d" stroke="none">$</text>
+        </g>
+        <g transform="translate(362,36) rotate(-12)">
+          <rect width="66" height="34" rx="5" fill="#4ade80"/>
+          <rect x="5" y="5" width="56" height="24" rx="3" fill="#bbf7d0" stroke="#15803d" stroke-width="2"/>
+          <circle cx="33" cy="17" r="8" fill="#fef08a" stroke="#15803d" stroke-width="2"/>
+          <text x="33" y="21" text-anchor="middle" font-size="12" font-weight="900" fill="#15803d" stroke="none">$</text>
+        </g>
+        <g transform="translate(36,138) rotate(18)">
+          <rect width="68" height="35" rx="5" fill="#22c55e"/>
+          <rect x="5" y="5" width="58" height="25" rx="3" fill="#86efac" stroke="#15803d" stroke-width="2"/>
+          <circle cx="34" cy="17.5" r="8.5" fill="#fef08a" stroke="#15803d" stroke-width="2"/>
+          <text x="34" y="21.5" text-anchor="middle" font-size="12" font-weight="900" fill="#15803d" stroke="none">$</text>
+        </g>
+        <g transform="translate(154,110) rotate(-8)">
+          <rect width="60" height="31" rx="4" fill="#4ade80"/>
+          <circle cx="30" cy="15.5" r="8" fill="#fef08a" stroke="#15803d" stroke-width="2"/>
+          <text x="30" y="19.5" text-anchor="middle" font-size="11" font-weight="900" fill="#15803d" stroke="none">$</text>
+        </g>
+      </g>
+    </svg>
+    <div class="center-content">
+      <div class="center-title">
+        <h1>CỜ TỶ PHÚ</h1>
+        <p class="subtitle">Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú</p>
+      </div>
+      <div class="center-art">
+        <div class="deck-stack pink">
+          <span class="deck-dollar">$</span>
+          <span class="deck-lbl">CƠ HỘI</span>
+        </div>
+        ${mascotEl}
+        <div class="deck-stack gold">
+          <span class="deck-dollar">$</span>
+          <span class="deck-lbl">KHÍ VẬN</span>
+        </div>
+      </div>
+      <p class="law">Qua Trạm nhận tiền · đủ bộ màu được xây nhà · người ít tiền nhất nhận trợ cấp công khai.</p>
+    </div>
+  `;
+  b.append(c);
+}
+function makeBoard(){renderBoard($('#board'),game)}
+
+function renderRegionSvg(name,colorKey){
+  let col=COLORS[colorKey]||'#0284c7';
+  let reg=REGION_NAMES[colorKey]||'Việt Nam';
+  return `<div class="detail-svg-hero" style="background:linear-gradient(135deg,${col} 0%,#0f172a 135%)">
+    <svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <circle cx="330" cy="42" r="24" fill="#fde047" opacity=".88"/>
+      <path d="M0 132 Q70 72 150 118 T300 96 T400 124 L400 170 L0 170 Z" fill="rgba(255,255,255,.16)"/>
+      <path d="M0 148 Q110 112 210 138 T400 132 L400 170 L0 170 Z" fill="rgba(15,23,42,.24)"/>
+      <g fill="rgba(255,255,255,.22)">
+        <rect x="34" y="96" width="22" height="50" rx="3"/><rect x="62" y="80" width="26" height="66" rx="3"/>
+        <rect x="94" y="106" width="18" height="40" rx="3"/><rect x="312" y="98" width="24" height="48" rx="3"/>
+      </g>
+    </svg>
+    <div class="detail-svg-title">
+      <span class="badge">${esc(reg)}</span>
+      <h3>${esc(name)}</h3>
+    </div>
+  </div>`;
+}
+
+function renderSubAreaMiniMap(i,selectedSub,canPick){
+  let subs=getSubAreas(i);
+  if(!subs)return '';
+  let coords=[[52,78],[160,52],[268,84]];
+  let pins=subs.map((label,idx)=>{
+    let [x,y]=coords[idx];
+    let active=selectedSub===idx;
+    return `<g class="map-pin ${active?'active':''}" transform="translate(${x},${y})">
+      <circle r="${active?15:12}" fill="${active?'#ef4444':'#0284c7'}" stroke="#ffffff" stroke-width="2.5"/>
+      <text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#ffffff">${SUB_FACTORS[idx]}x</text>
+    </g>`;
+  }).join('');
+  let cards=subs.map((label,idx)=>{
+    let price=tilePurchasePrice(i,idx);
+    let active=selectedSub===idx;
+    let clickAttr=canPick?`onclick="window.pickSubArea(${i},${idx})"`:'';
+    return `<button type="button" class="sub-card ${active?'active':''}" ${canPick?'':'disabled'} ${clickAttr}>
+      <div class="sub-factor">${SUB_FACTORS[idx]}x thuê</div>
+      <div class="sub-name">${esc(label)}</div>
+      <div class="sub-price">${price}₫</div>
+    </button>`;
+  }).join('');
+  return `<div class="minimap-box">
+    <div class="minimap-head"><b>🗺️ Bản đồ khu vực con</b><span class="small">${canPick?'Chọn 1 khu vực trước khi mua':'Hệ số thuê & giá mua'}</span></div>
+    <svg class="minimap-svg" viewBox="0 0 320 120" aria-label="Bản đồ khu vực con">
+      <rect width="320" height="120" rx="12" fill="#ecfeff"/>
+      <path d="M0 86 Q85 52 160 80 T320 68 L320 120 L0 120 Z" fill="#bbf7d0"/>
+      <path d="M18 32 Q100 18 160 44 T302 28" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+      <path d="M52 78 L160 52 L268 84" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="5 5"/>
+      ${pins}
+    </svg>
+    <div class="sub-cards">${cards}</div>
+  </div>`;
+}
+
+function showTileDetail(i,isBuyPrompt=false){
+  let b=activeBoard(),d=b[i];
+  if(!d)return;
+  if(d[1]!=='property'&&d[1]!=='station'&&d[1]!=='company'){
+    let desc=d[1]==='start'?`Qua hoặc dừng tại đây nhận ${game?.pass||200}₫.`
+      :d[1]==='jail'?'Khách ghé thăm bình yên; người bị bắt phải đổ đôi hoặc trả 50₫ để ra.'
+      :d[1]==='free'?`Công viên nghỉ chân${game?.jackpot?` · Quỹ xóm hiện có ${game.jackpot}₫!`:'.'}`
+      :d[1]==='gotojail'?'Bị đưa thẳng vào tù, không qua Trạm.'
+      :d[1]==='tax'?`Nộp thuế ${d[2]}₫ vào Quỹ xóm.`
+      :'Rút 1 thẻ ngẫu nhiên (có cơ hội kích hoạt mini-game tri thức!).';
+    showModal(`<h2>${esc(d[0])}</h2><p>${esc(desc)}</p>`);
+    return;
+  }
+  let own=game&&game.owners?game.owners[i]:null;
+  let ownerName=own!=null?esc(game.players[own]?.name||'—'):'Còn trống';
+  let canBuyHere=!!game&&game.started&&game.phase==='buy'&&activeHuman()&&current()?.pos===i&&own===null&&!current()?.noBuyTurn;
+  if(isBuyPrompt&&canBuyHere&&selectedSubPick==null)selectedSubPick=1;
+  let activeSub=own!=null?(game.subAreas?.[i]??1):(canBuyHere?selectedSubPick:1);
+  let factor=d[1]==='property'?SUB_FACTORS[activeSub]:1;
+  let imgKey=matchPlaceImageKey(d[0]);
+  let hero=(imgKey&&typeof PLACE_IMAGES!=='undefined'&&PLACE_IMAGES[imgKey])
+    ?`<div class="detail-photo-wrap"><img class="detail-hero-img" src="${PLACE_IMAGES[imgKey]}" alt="${esc(d[0])}"><div class="detail-photo-cap"><b>${esc(d[0])}</b><span>${esc(PLACE_CAPTIONS[imgKey]||REGION_NAMES[d[3]]||'Địa danh Việt Nam')}</span></div></div>`
+    :renderRegionSvg(d[0],d[3]);
+
+  let rentTable='';
+  if(d[1]==='property'){
+    let base=Math.max(2,Math.round(d[2]/10));
+    let r=(mult)=>Math.round(base*mult*factor);
+    rentTable=`<div class="rent-grid">
+      <div><span>Đất trống</span><b>${r(1)}₫</b></div>
+      <div><span>Đủ bộ màu</span><b>${r(2)}₫</b></div>
+      <div><span>1 nhà</span><b>${r(5)}₫</b></div>
+      <div><span>2 nhà</span><b>${r(10)}₫</b></div>
+      <div><span>3 nhà</span><b>${r(15)}₫</b></div>
+      <div><span>4 nhà</span><b>${r(20)}₫</b></div>
+      <div><span>Khách sạn</span><b>${r(30)}₫</b></div>
+      <div><span>Giá xây 1 nhà</span><b>${housePrice(d[3])}₫</b></div>
+    </div>`;
+  }else if(d[1]==='station'){
+    rentTable=`<div class="rent-grid"><div><span>1 bến</span><b>25₫</b></div><div><span>2 bến</span><b>50₫</b></div><div><span>3 bến</span><b>100₫</b></div><div><span>4 bến</span><b>200₫</b></div></div>`;
+  }else{
+    rentTable=`<div class="rent-grid"><div><span>1 công ty</span><b>4× xúc xắc</b></div><div><span>2 công ty</span><b>10× xúc xắc</b></div></div>`;
+  }
+
+  let buyPrice=d[1]==='property'?tilePurchasePrice(i,activeSub):d[2];
+  let me=myPlayer();
+  let canAfford=!!me&&me.cash>=buyPrice;
+  let chosenLabel=own!=null&&d[1]==='property'?`<span class="badge">Khu vực: ${esc(getSubAreas(i)[activeSub])} (${factor}x)</span>`:'';
+  let buyBtns=canBuyHere
+    ?`<div class="formrow" style="margin-top:12px">
+        <button type="button" class="primary" ${canAfford?'':'disabled'} onclick="window.buySubArea(${activeSub})">${canAfford?`Mua khu vực này (${buyPrice}₫)`:`Không đủ ${buyPrice}₫`}</button>
+        <button type="button" class="green" onclick="window.buyDecline()">Đưa đấu giá</button>
+      </div>`
+    :'';
+
+  showModal(`
+    ${hero}
+    <div class="detail-meta">
+      <span class="badge" style="border-color:${COLORS[d[3]]||'#94a3b8'}">${esc(REGION_NAMES[d[3]]||'Tiện ích')}</span>
+      <span class="badge">Giá gốc: ${d[2]}₫</span>
+      <span class="badge">Chủ: ${ownerName}${game?.mortgaged?.[i]?' (Thế chấp)':''}</span>
+      ${game?.houses?.[i]?`<span class="badge">${game.houses[i]===5?'🏨 Khách sạn':`🏠 ${game.houses[i]} nhà`}</span>`:''}
+      ${chosenLabel}
+    </div>
+    ${d[1]==='property'?renderSubAreaMiniMap(i,activeSub,canBuyHere):''}
+    ${d[1]==='property'&&getActiveMode()==='vn63'?'<div class="small" style="margin-top:4px">💡 Đủ 3 tỉnh cùng vùng để xây nhà; sở hữu trọn vùng thưởng +150₫ &amp; tăng tiền thuê!</div>':''}
+    ${rentTable}
+    ${buyBtns}
+  `);
+}
+
+function renderLobbyGallery(){
+  let g=$('#lobbyGallery');
+  if(!g||typeof PLACE_IMAGES==='undefined')return;
+  let keys=Object.keys(PLACE_IMAGES);
+  let items=keys.map(k=>`<button type="button" class="gallery-item" data-place="${k}"><img src="${PLACE_IMAGES[k]}" alt="${esc(PLACE_CAPTIONS[k]||k)}"><span>${esc((PLACE_CAPTIONS[k]||k).split('—')[0].trim())}</span></button>`).join('');
+  g.innerHTML=`<div class="gallery-track">${items}${items}</div>`;
+  g.querySelectorAll('.gallery-item').forEach(btn=>{
+    btn.onclick=()=>{
+      let k=btn.dataset.place;
+      showModal(`<div class="detail-photo-wrap"><img class="detail-hero-img" src="${PLACE_IMAGES[k]}" alt="${esc(PLACE_CAPTIONS[k]||k)}"><div class="detail-photo-cap"><b>${esc(PLACE_CAPTIONS[k]||k)}</b><span>Ảnh địa danh Việt Nam trong chế độ 63 tỉnh thành</span></div></div>`);
+    };
+  });
+}
+

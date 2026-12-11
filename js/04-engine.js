@@ -293,7 +293,10 @@ async function roll(fromNet=false){
   game.phase='rolling';render();persist();
   await delay(460);
   let p=current();
-  game.dice=diceRoll(!!p.luckyMode||!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
+  const luckyOwner=game.luckyOwnerId||null;
+  const isSecretLucky=!!p.luckyMode||p.id===luckyOwner;
+  const isUnluckyOpponent=!!luckyOwner&&p.id!==luckyOwner;
+  game.dice=isSecretLucky?diceRoll(true):isUnluckyOpponent?[1+Math.floor(Math.random()*3),1+Math.floor(Math.random()*3)]:diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
   p.lucky=false;
   let [a,b]=game.dice;
   game.lastRoll=a+b;
@@ -370,7 +373,8 @@ async function land(pi){
       if(p.cash<0)resolveDebt(p);
     }else{log(p.name+' ghé '+d[0]+'.')}
   }else if(d[1]==='chance'||d[1]==='luck'){
-    if(!p.luckyMode&&Math.random()<0.25&&!game.pending){
+    const unluckyOpponent=!!game.luckyOwnerId&&p.id!==game.luckyOwnerId;
+    if((unluckyOpponent?Math.random()<0.7:!p.luckyMode&&Math.random()<0.25)&&!game.pending){
       startQuiz(pi,{reason:d[1]==='chance'?'Thử thách ô Cơ hội!':'Thử thách ô Khí vận!'});
     }else{
       await drawCard(d[1],pi);

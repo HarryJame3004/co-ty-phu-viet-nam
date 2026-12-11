@@ -294,6 +294,7 @@ async function roll(fromNet=false){
   if(online&&isHost)broadcastState();
   // Giữ hiệu ứng đủ lâu để người chơi chọn đôi hoặc mở danh sách ô đích.
   await delay(3500);
+  if(typeof clearLuckyDestinationMode==='function')clearLuckyDestinationMode();
   let p=current();
   const luckyOwner=game.luckyOwnerId||null;
   const isSecretLucky=!!p.luckyMode||p.id===luckyOwner;

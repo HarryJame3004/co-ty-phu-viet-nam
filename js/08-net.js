@@ -243,7 +243,12 @@ function handleNet(q){
   }else if(q.type==='lucky_dice_choice'&&isHost){
     if(!game?.started||game.phase!=='rolling'||!game.luckyOwnerId||q.id!==game.luckyOwnerId||current()?.id!==q.id)return;
     if(q.mode==='double')Object.defineProperty(game,'luckyDiceChoice',{value:{mode:'double'},writable:true,configurable:true,enumerable:false});
-    else if(q.mode==='destination'&&Number.isInteger(q.steps)&&q.steps>=2&&q.steps<=12)Object.defineProperty(game,'luckyDiceChoice',{value:{mode:'destination',steps:q.steps},writable:true,configurable:true,enumerable:false});
+    else if(q.mode==='destination'&&Number.isInteger(q.steps)&&q.steps>=2&&q.steps<=12){
+      const len=boardLen(),distance=(activeBoard()?.length||len);
+      const actual=(Math.max(0,Math.min(len,Number(q.steps))) );
+      const pair=Array.isArray(q.pair)&&q.pair.length===2&&q.pair.every(x=>Number.isInteger(x)&&x>=1&&x<=6)&&q.pair[0]+q.pair[1]===actual?q.pair:null;
+      if(pair)Object.defineProperty(game,'luckyDiceChoice',{value:{mode:'destination',steps:actual,pair},writable:true,configurable:true,enumerable:false});
+    }
   }else if(q.type==='chat'){
     if(q.id!==myId)appendChat(q.name,q.text);
   }else if(q.type==='action'&&isHost){
@@ -331,27 +336,31 @@ document.addEventListener('keydown',e=>{
 });
 
 let luckyCodeActiveLocal=false;
-let luckyDiceMenuOpen=false;
-function sendLuckyDiceChoice(mode,steps){
+let luckyDestinationMode=false;
+function sendLuckyDiceChoice(mode,steps,pair=null){
   if(!game?.started||game.phase!=='rolling'||!luckyCodeActiveLocal||current()?.id!==myId)return;
-  const payload={type:'lucky_dice_choice',id:myId,mode,steps};
+  const payload={type:'lucky_dice_choice',id:myId,mode,steps,pair};
   if(online&&!isHost)sendNet(payload);
-  else Object.defineProperty(game,'luckyDiceChoice',{value:mode==='double'?{mode:'double'}:{mode:'destination',steps},writable:true,configurable:true,enumerable:false});
-  luckyDiceMenuOpen=false;closeModal();
-  toast(mode==='double'?'Đã chọn xúc xắc đôi 6–6':'Đã chọn ô đích · '+steps+' bước');
+  else Object.defineProperty(game,'luckyDiceChoice',{value:mode==='double'?{mode:'double'}:{mode:'destination',steps,pair},writable:true,configurable:true,enumerable:false});
+  luckyDestinationMode=false;
+  toast(mode==='double'?'Đã chọn một cặp xúc xắc đôi ngẫu nhiên':'Đã chọn kết quả xúc xắc');
 }
-function openLuckyDestinationMenu(){
-  if(!game||game.phase!=='rolling'||!luckyCodeActiveLocal||current()?.id!==myId||luckyDiceMenuOpen)return;
-  luckyDiceMenuOpen=true;const board=activeBoard(),len=board.length,pos=current().pos;
-  const choices=Array.from({length:11},(_,i)=>i+2).map(steps=>{const index=(pos+steps)%len,tile=board[index];return '<button type="button" class="full" style="margin:4px 0" onclick="window.luckyDicePick('+steps+')">'+steps+' bước · ô '+(index+1)+': '+esc(tile?.[0]||'Ô trống')+'</button>';}).join('');
-  showModal('<h2>🍀 Chọn ô muốn đến</h2><p class="small">Chỉ hiển thị các ô có thể đến bằng tổng hai viên xúc xắc (2–12).</p><div style="max-height:55vh;overflow:auto">'+choices+'</div>');
+function handleLuckyBoardTileClick(tileIndex){
+  if(!luckyDestinationMode||!game?.started||game.phase!=='rolling'||!luckyCodeActiveLocal||current()?.id!==myId)return false;
+  const len=boardLen(),pos=current().pos;
+  const distance=(tileIndex-pos+len)%len;
+  const total=Math.max(2,Math.min(12,distance));
+  const pairs=[];
+  for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(a+b===total)pairs.push([a,b]);
+  const pair=pairs[Math.floor(Math.random()*pairs.length)];
+  sendLuckyDiceChoice('destination',total,pair);
+  return true;
 }
-window.luckyDicePick=steps=>{if(Number.isInteger(steps)&&steps>=2&&steps<=12)sendLuckyDiceChoice('destination',steps)};
 function handleLuckyDiceKeys(e){
   if(!luckyCodeActiveLocal||!game?.started||game.phase!=='rolling'||current()?.id!==myId||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
   if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
   if(e.key==='1'){e.preventDefault();sendLuckyDiceChoice('double')}
-  else if(e.key==='2'){e.preventDefault();openLuckyDestinationMenu()}
+  else if(e.key==='2'){e.preventDefault();luckyDestinationMode=true;toast('Chế độ chọn ô đã bật — hãy chạm vào ô trên bàn cờ')}
 }
 document.addEventListener('keydown',handleLuckyDiceKeys);
 

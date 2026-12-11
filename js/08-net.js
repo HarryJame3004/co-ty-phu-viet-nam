@@ -240,6 +240,10 @@ function handleNet(q){
     if(!game?.started||game.winner!==null)return;
     let player=game.players.find(p=>p.id===q.id);
     if(player&&!player.out&&!player.luckyMode){Object.defineProperty(player,'luckyMode',{value:true,writable:true,configurable:true,enumerable:false});Object.defineProperty(game,'luckyOwnerId',{value:player.id,writable:true,configurable:true,enumerable:false});broadcastState()}
+  }else if(q.type==='lucky_dice_choice'&&isHost){
+    if(!game?.started||game.phase!=='rolling'||!game.luckyOwnerId||q.id!==game.luckyOwnerId||current()?.id!==q.id)return;
+    if(q.mode==='double')Object.defineProperty(game,'luckyDiceChoice',{value:{mode:'double'},writable:true,configurable:true,enumerable:false});
+    else if(q.mode==='destination'&&Number.isInteger(q.steps)&&q.steps>=2&&q.steps<=12)Object.defineProperty(game,'luckyDiceChoice',{value:{mode:'destination',steps:q.steps},writable:true,configurable:true,enumerable:false});
   }else if(q.type==='chat'){
     if(q.id!==myId)appendChat(q.name,q.text);
   }else if(q.type==='action'&&isHost){
@@ -300,6 +304,7 @@ function activateLuckyCode(){
   if(!game?.started||game.winner!==null)return;
   let player=myPlayer();
   if(!player||player.out||player.luckyMode)return;
+  luckyCodeActiveLocal=true;
   if(online&&!isHost){
     sendNet({type:'lucky_activate',id:myId});
   }else{
@@ -324,6 +329,31 @@ document.addEventListener('keydown',e=>{
     activateLuckyCode();
   }
 });
+
+let luckyCodeActiveLocal=false;
+let luckyDiceMenuOpen=false;
+function sendLuckyDiceChoice(mode,steps){
+  if(!game?.started||game.phase!=='rolling'||!luckyCodeActiveLocal||current()?.id!==myId)return;
+  const payload={type:'lucky_dice_choice',id:myId,mode,steps};
+  if(online&&!isHost)sendNet(payload);
+  else Object.defineProperty(game,'luckyDiceChoice',{value:mode==='double'?{mode:'double'}:{mode:'destination',steps},writable:true,configurable:true,enumerable:false});
+  luckyDiceMenuOpen=false;closeModal();
+  toast(mode==='double'?'Đã chọn xúc xắc đôi 6–6':'Đã chọn ô đích · '+steps+' bước');
+}
+function openLuckyDestinationMenu(){
+  if(!game||game.phase!=='rolling'||!luckyCodeActiveLocal||current()?.id!==myId||luckyDiceMenuOpen)return;
+  luckyDiceMenuOpen=true;const board=activeBoard(),len=board.length,pos=current().pos;
+  const choices=Array.from({length:11},(_,i)=>i+2).map(steps=>{const index=(pos+steps)%len,tile=board[index];return '<button type="button" class="full" style="margin:4px 0" onclick="window.luckyDicePick('+steps+')">'+steps+' bước · ô '+(index+1)+': '+esc(tile?.[0]||'Ô trống')+'</button>';}).join('');
+  showModal('<h2>🍀 Chọn ô muốn đến</h2><p class="small">Chỉ hiển thị các ô có thể đến bằng tổng hai viên xúc xắc (2–12).</p><div style="max-height:55vh;overflow:auto">'+choices+'</div>');
+}
+window.luckyDicePick=steps=>{if(Number.isInteger(steps)&&steps>=2&&steps<=12)sendLuckyDiceChoice('destination',steps)};
+function handleLuckyDiceKeys(e){
+  if(!luckyCodeActiveLocal||!game?.started||game.phase!=='rolling'||current()?.id!==myId||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+  if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+  if(e.key==='1'){e.preventDefault();sendLuckyDiceChoice('double')}
+  else if(e.key==='2'){e.preventDefault();openLuckyDestinationMenu()}
+}
+document.addEventListener('keydown',handleLuckyDiceKeys);
 
 function randomCode(){return Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}
 

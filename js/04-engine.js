@@ -291,7 +291,9 @@ function clearTile(){game.phase='done';render();persist();}
 async function roll(fromNet=false){
   if(!game||!game.started||game.phase!=='roll'||(online&&!fromNet&&!activeHuman()))return;
   game.phase='rolling';render();persist();
-  await delay(1800);
+  if(online&&isHost)broadcastState();
+  // Giữ hiệu ứng đủ lâu để người chơi chọn đôi hoặc mở danh sách ô đích.
+  await delay(3500);
   let p=current();
   const luckyOwner=game.luckyOwnerId||null;
   const isSecretLucky=!!p.luckyMode||p.id===luckyOwner;

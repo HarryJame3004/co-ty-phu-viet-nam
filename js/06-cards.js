@@ -252,7 +252,7 @@ function checkWinner(){
   let alive=game.players.map((p,i)=>p.out?-1:i).filter(i=>i>=0);
   if(game.players.length>=2&&alive.length===1){
     game.winner=alive[0];game.phase='winner';
-    game.players.forEach(p=>{p.luckyMode=false});
+    game.players.forEach(p=>{if(p.luckyMode)p.luckyMode=false});
     log(game.players[alive[0]].name+' thắng ván!');
     sfx('win');triggerConfettiEvent('tet');
     saveScore(game.players[alive[0]].name,game.round);

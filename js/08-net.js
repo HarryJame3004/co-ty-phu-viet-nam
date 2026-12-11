@@ -236,6 +236,10 @@ function handleNet(q){
     $('#lobby').classList.add('hidden');
     $('#game').classList.remove('hidden');
     render();
+  }else if(q.type==='lucky_activate'&&isHost){
+    if(!game?.started||game.winner!==null)return;
+    let player=game.players.find(p=>p.id===q.id);
+    if(player&&!player.out&&!player.luckyMode){player.luckyMode=true;broadcastState()}
   }else if(q.type==='chat'){
     if(q.id!==myId)appendChat(q.name,q.text);
   }else if(q.type==='action'&&isHost){
@@ -292,6 +296,34 @@ function hostTrade(q){
   log(`${game.players[from].name} gửi đề nghị trao đổi.`);
   render();broadcastState();
 }
+function activateLuckyCode(){
+  if(!game?.started||game.winner!==null)return;
+  let player=myPlayer();
+  if(!player||player.out||player.luckyMode)return;
+  if(online&&!isHost){
+    sendNet({type:'lucky_activate',id:myId});
+  }else{
+    player.luckyMode=true;
+    if(online&&isHost)broadcastState();
+    else if(!online)render();
+  }
+  // Toast chỉ được tạo trên thiết bị vừa nhập mã, không gửi qua chat hay nhật ký.
+  toast('Bạn đã kích hoạt mã may mắn');
+}
+
+let luckyKeyBuffer='';
+document.addEventListener('keydown',e=>{
+  if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
+  let target=e.target;
+  if(target?.closest?.('input,textarea,select,[contenteditable="true"]')){luckyKeyBuffer='';return}
+  if(e.key.length!==1||!/^[a-z]$/i.test(e.key)){luckyKeyBuffer='';return}
+  luckyKeyBuffer=(luckyKeyBuffer+e.key.toLowerCase()).slice(-5);
+  if(luckyKeyBuffer==='lucky'){
+    luckyKeyBuffer='';
+    activateLuckyCode();
+  }
+});
+
 function randomCode(){return Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}
 
 function selectBoardMode(mode){

@@ -51,10 +51,23 @@ function loadCharactersCatalog() {
     seenIds.add(id);
 
     let image = String(item.image || '').trim();
+    // Cách dễ nhất: mỗi nhân vật có thư mục riêng characters/images/<id>/,
+    // thả ảnh vào đó với tên file BẤT KỲ (vd images/son-tung-m-tp/anh-dep.jpg)
+    // là build tự lấy ảnh đầu tiên tìm thấy, không cần đặt tên, không cần
+    // sửa characters.json. Thư mục riêng được ưu tiên hơn mọi cách cũ.
+    const ownDir = path.join(charsDir, 'images', id);
+    if (fs.existsSync(ownDir) && fs.statSync(ownDir).isDirectory()) {
+      const ownFiles = fs.readdirSync(ownDir)
+        .filter((fileName) => MIME_BY_EXT[path.extname(fileName).toLowerCase()])
+        .sort();
+      if (ownFiles.length > 0) {
+        image = `images/${id}/${ownFiles[0]}`;
+      }
+    }
     if (!image) {
-      // Đính chính: hình cố định đặt trong characters/images/ theo id
-      // (ví dụ images/son-tung-m-tp.png) thì build tự nhúng, không cần sửa
-      // characters.json. Chưa có file thì game dùng avatar chữ cái phối màu.
+      // Cách cũ vẫn chạy: file characters/images/<id>.png (hoặc .webp/.jpg/
+      // .jpeg/.gif/.svg) đặt tên theo id thì build tự nhúng.
+      // Chưa có file nào thì game dùng avatar chữ cái phối màu.
       for (const ext of Object.keys(MIME_BY_EXT)) {
         const candidate = path.join(charsDir, 'images', `${id}${ext}`);
         if (fs.existsSync(candidate)) {

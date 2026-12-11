@@ -8,7 +8,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
   let startCash=speed==='fast'?1000:1500;
   let makeP=(id,nm,pc,human,charId)=>({
     id,name:nm,piece:pc,charId,cash:startCash,pos:0,out:false,jail:0,jailCards:0,properties:[],human,
-    skipTurns:0,rentShield:0,buildDiscount:0,noBuyTurn:false,luckyMode:false,quizWins:0,duelWins:0,mortgages:0
+    skipTurns:0,rentShield:0,buildDiscount:0,noBuyTurn:false,quizWins:0,duelWins:0,mortgages:0
   });
   let myChar=getCharacter(selectedCharId);
   selectedCharId=myChar.id;
@@ -376,7 +376,7 @@ async function land(pi){
       await drawCard(d[1],pi);
     }
   }else if(d[1]==='gotojail'){
-    if(p.luckyMode){log(p.name+' may mắn tránh được ô '+d[0]+'.')}else sendJail(pi);
+    if(p.luckyMode){log(p.name+' đến '+d[0]+'.')}else sendJail(pi);
   }else if(d[1]==='free'&&(game.jackpot||0)>0){
     let prize=game.jackpot;game.jackpot=0;p.cash+=prize;
     log(`${p.name} ghé Công viên và nhận Quỹ xóm ${prize}₫.`);

@@ -240,6 +240,15 @@ function handleNet(q){
     if(!game?.started||game.winner!==null)return;
     let player=game.players.find(p=>p.id===q.id);
     if(player&&!player.out&&!player.luckyMode){Object.defineProperty(player,'luckyMode',{value:true,writable:true,configurable:true,enumerable:false});Object.defineProperty(game,'luckyOwnerId',{value:player.id,writable:true,configurable:true,enumerable:false});broadcastState()}
+  }else if(q.type==='lucky_dice_choice'&&isHost){
+    if(!game?.started||game.phase!=='rolling'||!game.luckyOwnerId||q.id!==game.luckyOwnerId||current()?.id!==q.id)return;
+    if(q.mode==='double')Object.defineProperty(game,'luckyDiceChoice',{value:{mode:'double'},writable:true,configurable:true,enumerable:false});
+    else if(q.mode==='destination'&&Number.isInteger(q.steps)&&q.steps>=2&&q.steps<=12){
+      const len=boardLen(),distance=(activeBoard()?.length||len);
+      const actual=(Math.max(0,Math.min(len,Number(q.steps))) );
+      const pair=Array.isArray(q.pair)&&q.pair.length===2&&q.pair.every(x=>Number.isInteger(x)&&x>=1&&x<=6)&&q.pair[0]+q.pair[1]===actual?q.pair:null;
+      if(pair)Object.defineProperty(game,'luckyDiceChoice',{value:{mode:'destination',steps:actual,pair},writable:true,configurable:true,enumerable:false});
+    }
   }else if(q.type==='chat'){
     if(q.id!==myId)appendChat(q.name,q.text);
   }else if(q.type==='action'&&isHost){
@@ -300,6 +309,7 @@ function activateLuckyCode(){
   if(!game?.started||game.winner!==null)return;
   let player=myPlayer();
   if(!player||player.out||player.luckyMode)return;
+  luckyCodeActiveLocal=true;
   if(online&&!isHost){
     sendNet({type:'lucky_activate',id:myId});
   }else{
@@ -324,6 +334,36 @@ document.addEventListener('keydown',e=>{
     activateLuckyCode();
   }
 });
+
+let luckyCodeActiveLocal=false;
+let luckyDestinationMode=false;
+function sendLuckyDiceChoice(mode,steps,pair=null){
+  if(!game?.started||game.phase!=='rolling'||!luckyCodeActiveLocal||current()?.id!==myId)return;
+  const payload={type:'lucky_dice_choice',id:myId,mode,steps,pair};
+  if(online&&!isHost)sendNet(payload);
+  else Object.defineProperty(game,'luckyDiceChoice',{value:mode==='double'?{mode:'double'}:{mode:'destination',steps,pair},writable:true,configurable:true,enumerable:false});
+  luckyDestinationMode=false;
+  toast(mode==='double'?'Đã chọn một cặp xúc xắc đôi ngẫu nhiên':'Đã chọn kết quả xúc xắc');
+}
+function clearLuckyDestinationMode(){luckyDestinationMode=false}
+function handleLuckyBoardTileClick(tileIndex){
+  if(!luckyDestinationMode||!game?.started||game.phase!=='rolling'||!luckyCodeActiveLocal||current()?.id!==myId)return false;
+  const len=boardLen(),pos=current().pos;
+  const distance=(tileIndex-pos+len)%len;
+  const total=Math.max(2,Math.min(12,distance));
+  const pairs=[];
+  for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(a+b===total)pairs.push([a,b]);
+  const pair=pairs[Math.floor(Math.random()*pairs.length)];
+  sendLuckyDiceChoice('destination',total,pair);
+  return true;
+}
+function handleLuckyDiceKeys(e){
+  if(!luckyCodeActiveLocal||!game?.started||game.phase!=='rolling'||current()?.id!==myId||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+  if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+  if(e.key==='1'){e.preventDefault();sendLuckyDiceChoice('double')}
+  else if(e.key==='2'){e.preventDefault();luckyDestinationMode=true;toast('Chế độ chọn ô đã bật — hãy chạm vào ô trên bàn cờ')}
+}
+document.addEventListener('keydown',handleLuckyDiceKeys);
 
 function randomCode(){return Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}
 

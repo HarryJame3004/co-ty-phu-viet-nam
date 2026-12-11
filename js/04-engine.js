@@ -291,12 +291,23 @@ function clearTile(){game.phase='done';render();persist();}
 async function roll(fromNet=false){
   if(!game||!game.started||game.phase!=='roll'||(online&&!fromNet&&!activeHuman()))return;
   game.phase='rolling';render();persist();
-  await delay(460);
+  if(online&&isHost)broadcastState();
+  // Giữ hiệu ứng đủ lâu để người chơi chọn đôi hoặc mở danh sách ô đích.
+  await delay(3500);
+  if(typeof clearLuckyDestinationMode==='function')clearLuckyDestinationMode();
   let p=current();
   const luckyOwner=game.luckyOwnerId||null;
   const isSecretLucky=!!p.luckyMode||p.id===luckyOwner;
   const isUnluckyOpponent=!!luckyOwner&&p.id!==luckyOwner;
-  game.dice=isSecretLucky?diceRoll(true):isUnluckyOpponent?[1+Math.floor(Math.random()*3),1+Math.floor(Math.random()*3)]:diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
+  const chosen=game.luckyDiceChoice;
+  if(isSecretLucky&&chosen?.mode==='double'){
+    const double=Math.floor(Math.random()*6)+1;
+    game.dice=[double,double];
+  }else if(isSecretLucky&&chosen?.mode==='destination'&&Number.isInteger(chosen.steps)&&chosen.steps>=2&&chosen.steps<=12){
+    const pair=chosen.pair;
+    game.dice=Array.isArray(pair)&&pair.length===2&&pair[0]+pair[1]===chosen.steps?pair:diceRoll(true);
+  }else game.dice=isSecretLucky?diceRoll(true):isUnluckyOpponent?[1+Math.floor(Math.random()*3),1+Math.floor(Math.random()*3)]:diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
+  if(Object.prototype.hasOwnProperty.call(game,'luckyDiceChoice'))delete game.luckyDiceChoice;
   p.lucky=false;
   let [a,b]=game.dice;
   game.lastRoll=a+b;

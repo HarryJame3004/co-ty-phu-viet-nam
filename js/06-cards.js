@@ -227,7 +227,15 @@ async function moveForwardSteps(p,steps){
 
 async function drawCard(type,pi){
   let deck=decks[type],ix=game.deck[type]++%deck.length,p=game.players[pi];
-  if(p.luckyMode||p.lucky||(game.cay?.active&&game.cay.player===p.id)){
+  const secretLucky=!!p.luckyMode||p.id===game.luckyOwnerId;
+  const unluckyOpponent=!!game.luckyOwnerId&&p.id!==game.luckyOwnerId;
+  if(unluckyOpponent){
+    const bad=deck.map((x,i)=>/mất|mất tiền|nộp|phạt|đóng|trả|lùi|vào tù|thất thoát|hỏng|bồi thường|tai nạn|trừ|thuế|bị/i.test(x[0])?i:-1).filter(i=>i>=0);
+    const good=deck.map((x,i)=>/nhận|thưởng|trúng|tiến|miễn|quà|hoàn tiền|được giảm|lì xì|may mắn/i.test(x[0])?i:-1).filter(i=>i>=0);
+    if(bad.length)ix=bad[Math.floor(Math.random()*bad.length)];
+    else if(good.length)ix=good[Math.floor(Math.random()*good.length)];
+  }
+  if(secretLucky||p.lucky||(game.cay?.active&&game.cay.player===p.id)){
     let good=deck.map((x,i)=>x[0].match(/Nhận|nhận|thưởng|Trúng|Tiến|Ra tù|miễn|quà|Sổ đỏ|quý nhân|Lương|Mẹ|sale|Đặc sản|Cò đất|lì xì|Lễ hội|Công viên|hoàn tiền|được giảm/i)?i:-1).filter(i=>i>=0);
     if(good.length)ix=good[Math.floor(Math.random()*good.length)];
     if(!p.luckyMode)p.lucky=false;

@@ -13,7 +13,7 @@ import urllib.parse
 
 CATALOG = {
     "son-tung-m-tp": ["Son Tung M-TP (2014).jpg", "Son Tung M-TP 1 (2021).png"],
-    "jack-j97": ["Jack - J97.png"], "k-icm": ["K-ICM BMT.png"],
+    "jack-j97": ["JackBMT.png", "Jack - J97.png"], "k-icm": ["K-ICM BMT.png"],
     "ronaldo": ["Cristiano Ronaldo Croatia v Portugal 2 July 2026-075 (cropped).jpg", "2025 Cristiano Ronaldo (cropped).jpg"],
     "messi": ["Lionel Messi 2025.jpg", "Leo Messi Argentina v Egypt 7 July 2026-1.jpg"],
     "donald-trump": ["Official Presidential Portrait of President Donald J. Trump (2025).jpg"],

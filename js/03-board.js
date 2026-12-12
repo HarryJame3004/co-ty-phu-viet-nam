@@ -33,7 +33,7 @@ function renderLandmarkPhoto(tile,area=1,compact=false){
   if(!src)return '';
   const context=secondary?'Ảnh minh họa Vùng ven':'Ảnh đại diện tỉnh, không phải ảnh riêng của khu vực';
   return `<figure class="landmark-photo${compact?' landmark-photo-compact':''}">
-    <img src="${esc(src)}" alt="${esc(photo.name||tile[0])}" ${compact?'loading="lazy" ':''}decoding="async">
+    <img src="${esc(src)}" alt="${esc(photo.name||tile[0])}" decoding="async">
     <figcaption><b>${esc(photo.name||tile[0])}</b><small>${context}</small>${renderLandmarkCredits(photo)}</figcaption>
   </figure>`;
 }
@@ -44,7 +44,7 @@ function getLandmarkBoardStyles(board){
   const indexes=new Set();
   board.forEach((tile,i)=>{
     const photo=landmarkPhotoFor(tile), sprite=Number.isInteger(photo?.spriteIndex)&&photo.spriteIndex>=0&&photo.spriteIndex<64;
-    const src=sprite?'landmarks/board-grid-v1.webp':landmarkImageUrl(photo?.thumb||photo?.image);
+    const src=sprite?'landmarks/board-grid-v2.webp':landmarkImageUrl(photo?.thumb||photo?.image);
     if(!src)return;
     // JSON quoting keeps URLs with percent escapes safe in a CSS string.
     const position=sprite?`;--landmark-position:${(photo.spriteIndex%8)/7*100}% ${Math.floor(photo.spriteIndex/8)/7*100}%;--landmark-size:800% 800%`:'';
@@ -303,6 +303,7 @@ function showPropertyPurchase(i,selected){
       <p class="purchase-region"><i style="--region-color:${COLORS[tile[3]]||'#648271'}"></i>${esc(region)} · Đất trống</p>
       <h2 id="purchaseTitle">${esc(tile[0])}</h2>
     </header>
+    <section class="purchase-landmark"></section>
     <fieldset class="purchase-options">
       <legend>Chọn 1 khu vực</legend>
       ${names.map((label,j)=>`<label class="purchase-option" title="${esc(label)}"><input type="radio" name="buy-area" value="${j}" ${j===selected?'checked':''}><span>${short[j]}</span><b>${tilePurchasePrice(i,j)}₫</b><small>Thuê ×${SUB_FACTORS[j].toFixed(1)}</small></label>`).join('')}
@@ -319,7 +320,6 @@ function showPropertyPurchase(i,selected){
       <div><span>Thuê đất trống</span><b class="purchase-base-rent"></b></div>
       <div><span>Chi phí xây một nhà</span><b>${housePrice(tile[3])}₫</b></div>
       <p>${progress}. Ba khu vực trên chỉ là lựa chọn cho cùng một ô đất.</p>
-      <section class="purchase-landmark"></section>
     </details>`, 'purchase-sheet');
   const sheet=$('#dialog');
   sheet.dataset.purchaseTile=String(i);
@@ -338,8 +338,9 @@ function showPropertyPurchase(i,selected){
     sheet.querySelector('.purchase-base-rent').textContent=Math.round(Math.max(2,Math.round(tile[2]/10))*SUB_FACTORS[choice])+'₫';
     if(choice!==lastPhotoChoice){
       const photo=sheet.querySelector('.purchase-landmark');
-      photo.innerHTML=renderLandmarkPhoto(tile,choice,true);
-      photo.hidden=!photo.innerHTML;
+      const markup=renderLandmarkPhoto(tile,choice,true);
+      if(photo.dataset.photoMarkup!==markup){photo.innerHTML=markup;photo.dataset.photoMarkup=markup;}
+      photo.hidden=!markup;
       lastPhotoChoice=choice;
     }
   };

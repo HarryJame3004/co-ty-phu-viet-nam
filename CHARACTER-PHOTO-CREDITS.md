@@ -5,6 +5,7 @@
 | Nhân vật | Trang nguồn Wikimedia Commons | Tác giả / ghi công | Giấy phép |
 | --- | --- | --- | --- |
 | Sơn Tùng M-TP | [Ảnh gốc](https://commons.wikimedia.org/wiki/File:Son_Tung_M-TP_%282014%29.jpg) | Galaxy Studio | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | <!-- portrait:son-tung-m-tp -->
+| Jack J97 | [Ảnh gốc](https://commons.wikimedia.org/wiki/File:JackBMT.png) | Cats Home | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | <!-- portrait:jack-j97 -->
 | K-ICM | [Ảnh gốc](https://commons.wikimedia.org/wiki/File:K-ICM_BMT.png) | Cats Home | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | <!-- portrait:k-icm -->
 | Ronaldo | [Ảnh gốc](https://commons.wikimedia.org/wiki/File:Cristiano_Ronaldo_Croatia_v_Portugal_2_July_2026-075_%28cropped%29.jpg) | Bryan Berlin / WikiPortraits / Bryan Berlin | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | <!-- portrait:ronaldo -->
 | Messi | [Ảnh gốc](https://commons.wikimedia.org/wiki/File:Lionel_Messi_2025.jpg) | Andy Witchger | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | <!-- portrait:messi -->
@@ -36,4 +37,23 @@
 
 Ảnh có sẵn do dự án cung cấp, được giữ nguyên: Albert Einstein.
 
-Mục vẫn dùng avatar chữ: Jack J97 (chưa xác minh được ảnh phù hợp), Quang Linh Vlogs (chưa xác minh được ảnh phù hợp), Lâm Vlog (chưa xác minh được ảnh phù hợp), Hằng Du Mục (chưa xác minh được ảnh phù hợp), Bình Gold (chưa xác minh được ảnh phù hợp), ViruSs (chưa xác minh được ảnh phù hợp).
+## Logo hãng siêu xe
+
+Logo được hiển thị để nhận diện hãng trong bộ chọn, không hàm ý tài trợ. Nhãn hiệu thuộc về chủ sở hữu tương ứng. Tệp tối ưu tham khảo từ [Car Logos Dataset](https://github.com/filippofilip95/car-logos-dataset/tree/e3abce1356030bda9f4a611f632d96127ae1a93a).
+
+| Hãng | Ảnh nguồn |
+| --- | --- |
+| Lamborghini | [Nguồn logo](https://www.carlogos.org/car-logos/lamborghini-logo-1998-640.png) |
+| Ferrari | [Nguồn logo](https://www.carlogos.org/car-logos/ferrari-logo-2002-640.png) |
+| Bugatti | [Nguồn logo](https://www.carlogos.org/logo/Bugatti-logo-1024x768.png) |
+| McLaren | [Nguồn logo](https://www.carlogos.org/logo/McLaren-logo-2002-2560x1440.png) |
+| Porsche | [Nguồn logo](https://www.carlogos.org/car-logos/porsche-logo-2014-full-640.png) |
+| Koenigsegg | [Nguồn logo](https://www.carlogos.org/logo/Koenigsegg-logo-1994-2048x2048.png) |
+| Pagani | [Nguồn logo](https://www.carlogos.org/logo/Pagani-logo-1992-1440x900.png) |
+| Aston Martin | [Nguồn logo](https://www.carlogos.org/logo/Aston-Martin-logo-2003-6000x3000.png) |
+| Rolls-Royce | [Nguồn logo](https://www.carlogos.org/logo/Rolls-Royce-logo-2048x2048.png) |
+| Bentley | [Nguồn logo](https://www.carlogos.org/car-logos/bentley-logo-2002-640.png) |
+
+## Hình minh họa trong game
+
+Học sinh và 15 trường dùng hình minh họa do trò chơi vẽ, không phải ảnh chụp hay logo chính thức của trường. Quang Linh Vlogs, Lâm Vlog, Hằng Du Mục, Bình Gold và ViruSs dùng biểu tượng chủ đề, không phải ảnh chân dung.

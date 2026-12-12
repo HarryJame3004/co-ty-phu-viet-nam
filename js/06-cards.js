@@ -32,7 +32,51 @@ function findFeatureTile(){
   return idx>=0?idx:boardSpecial('vacation');
 }
 
+// Mỗi vòng 20 lá có 10 hên / 10 xui, tổng tiền đúng bằng 0.
+// Không lưu thứ tự lá vào state gửi sang người chơi.
+const NHAN_PHAM_EVENTS=[
+  ['Chú giữ xe thối lại đúng tiền lẻ',15,'gift'],
+  ['Mua bánh mì sáng được cô bán tặng thêm',20,'momfood'],
+  ['Quán cơm quen giảm giá ngày mưa',25,'specialty'],
+  ['Đổi chai nhựa lấy phiếu mua đồ',30,'gift'],
+  ['Chủ trọ hoàn tiền điện thu dư',35,'electric'],
+  ['Tìm thấy tiền lẻ trong túi áo khoác cũ',40,'wallet'],
+  ['Bạn cùng xóm gửi tiền chia chuyến xe',45,'station'],
+  ['Phiên chợ cuối tuần hoàn tiền mua hàng',50,'gift'],
+  ['Giúp trang trí hội xóm, nhận tiền cảm ơn',55,'festival'],
+  ['Bán thanh lý chiếc ghế không dùng nữa',60,'salary'],
+  ['Máy bán nước nuốt mất tiền lẻ',-15,'wallet'],
+  ['Đi chợ gặp mưa, mua vội áo mưa',-20,'rain'],
+  ['Quên mang bình nước, phải mua một chai',-25,'sun'],
+  ['Lỡ chuyến xe, mất tiền mua vé mới',-30,'station'],
+  ['Xe đạp xì lốp, trả tiền vá',-35,'crash'],
+  ['Làm rơi cáp sạc, phải mua sợi mới',-40,'electric'],
+  ['Shipper giao lại vì ghi nhầm địa chỉ',-45,'lost'],
+  ['Cúp mạng đúng giờ làm, mua gói 4G',-50,'wifi'],
+  ['Gió lớn làm bung mái hiên, góp tiền sửa',-55,'storm'],
+  ['Vũng nước bắn bẩn đồ, trả tiền giặt',-60,'flood']
+];
+const nhanPhamBags=new WeakMap();
+const nhanPhamDeck=NHAN_PHAM_EVENTS.map(([description,amount,art])=>[
+  `${amount>0?'Hên':'Xui'} · ${description}: ${amount>0?'+':''}${amount}₫`,
+  p=>{p.cash+=amount},art
+]);
+
+function takeNhanPhamCard(state){
+  let bag=nhanPhamBags.get(state);
+  if(!bag?.length){
+    bag=[...nhanPhamDeck];
+    for(let i=bag.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [bag[i],bag[j]]=[bag[j],bag[i]];
+    }
+    nhanPhamBags.set(state,bag);
+  }
+  return bag.pop();
+}
+
 const decks={
+  nhanpham:nhanPhamDeck,
   chance:[
     ['Sổ đỏ thần tốc: được giảm 50% tiền xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Cò đất: bán 1 đất chưa xây nhà cho ngân hàng giá 1.5×!',(p,pi)=>startBrokerSell(pi),'broker'],
@@ -263,7 +307,9 @@ async function drawCard(type,pi,{quiz=false}={}){
   const state=game,deck=decks[type],p=state?.players[pi];
   if(!deck?.length||!p||p.out||state.winner!==null||state.phase==='card')return;
   let card;
-  if(quiz){
+  if(type==='nhanpham'){
+    card=takeNhanPhamCard(state);
+  }else if(quiz){
     const reason=type==='chance'?'Thử thách ô Cơ hội!':'Thử thách ô Khí vận!';
     card=['Thử thách trí tuệ Bác sĩ Tú! Giải đúng nhận thưởng, sai bị phạt.',()=>startQuiz(pi,{reason}),'quiz'];
   }else{
@@ -279,11 +325,12 @@ async function drawCard(type,pi,{quiz=false}={}){
   }
   const [txt,fn,art='gift']=card, priorPos=p.pos;
   state.cardSeq=(state.cardSeq||0)+1;
-  const reveal={seq:state.cardSeq,title:type==='chance'?'CƠ HỘI':'KHÍ VẬN',txt,art,playerName:p.name};
+  const kindLabel=type==='chance'?'Cơ hội':type==='nhanpham'?'Nhân phẩm':'Khí vận';
+  const reveal={seq:state.cardSeq,title:kindLabel.toLocaleUpperCase('vi'),txt,art,playerName:p.name};
   state.lastCard=reveal;
   lastShownCardSeq=reveal.seq;
   state.phase='card';
-  log(`${type==='chance'?'Cơ hội':'Khí vận'}: ${txt}.`);
+  log(`${kindLabel}: ${txt}.`);
   render();persist();
   await cardFlip(reveal.title,txt,art,p.name);
   if(game!==state||state.lastCard!==reveal||state.winner!==null)return;

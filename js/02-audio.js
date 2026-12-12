@@ -77,7 +77,7 @@ function stampBuy(){let e=el('div','stamp','ĐÃ MUA');document.body.append(e);s
 
 // === Minh họa SVG gốc vẽ bằng path/hình khối cho từng thẻ Cơ hội / Khí vận ===
 function cardIllustrationSvg(art='gift',type='chance'){
-  let bg=type==='chance'?'#ffe4e6':'#fef3c7';
+  let bg=type==='chance'?'#ffe4e6':type==='nhanpham'?'#e8edf8':'#fef3c7';
   let stroke='#18181b';
   const scenes={
     redbook:`<rect x="34" y="18" width="92" height="74" rx="8" fill="#dc2626" stroke="${stroke}" stroke-width="3"/><rect x="44" y="28" width="72" height="54" rx="4" fill="#fef2f2" stroke="#fca5a5" stroke-width="2"/><polygon points="80,36 86,48 99,50 89,58 92,71 80,64 68,71 71,58 61,50 74,48" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>`,
@@ -126,8 +126,7 @@ function cardIllustrationSvg(art='gift',type='chance'){
 function cardFlip(title,txt,art='gift',drawerName=''){
   let old=document.querySelector('.card-flip-modal');
   if(old){if(typeof old.dismissCard==='function')old.dismissCard();else old.remove()}
-  let isChance=title==='CƠ HỘI';
-  let type=isChance?'chance':'luck';
+  const type=title==='CƠ HỘI'?'chance':title==='NHÂN PHẨM'?'nhanpham':'luck';
   let e=el('div','modal card-flip-modal');
   e.style.zIndex=35;
   e.innerHTML=`<div class="dialog card-flip-dialog ${type}" role="dialog" aria-modal="true" aria-label="${esc(title)}">

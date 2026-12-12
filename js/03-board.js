@@ -301,6 +301,7 @@ function showTileDetail(i,isBuyPrompt=false){
       :d[1]==='travel'?'Du lịch: đáp vào được chọn bay tới ô bất kỳ, ô đích xử lý như đáp bình thường.'
       :d[1]==='gotojail'?'Bị đưa thẳng vào tù, không qua Trạm.'
       :d[1]==='tax'?`Nộp thuế ${d[2]}₫ vào Quỹ xóm.`
+      :d[1]==='nhanpham'?'Rút 1 thẻ Nhân phẩm: nhận hoặc mất từ 15₫ đến 60₫. Mỗi bộ có 10 thẻ may và 10 thẻ xui.'
       :'Rút 1 thẻ ngẫu nhiên (có cơ hội kích hoạt mini-game tri thức!).';
     showModal(`<h2>${esc(d[0])}</h2><p>${esc(desc)}</p>`);
     return;

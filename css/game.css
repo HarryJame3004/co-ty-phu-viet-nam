@@ -1238,3 +1238,9 @@ body{background:#e9e5d9;color:var(--ink)}
 .purchase-details div b{text-align:right}
 .purchase-details p{margin:7px 0 0}
 @media(max-width:650px){#dialog.purchase-sheet{width:100%;max-width:440px;padding:13px 13px calc(9px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;margin-inline:auto}}
+
+/* Nhân phẩm: nhận dạng riêng, giữ nguyên ô Cơ hội và Khí vận còn lại. */
+.tile[data-kind="nhanpham"]{background:linear-gradient(160deg,#edf0fa,#d6e1f6);border-color:#879bc4}
+.tile[data-kind="nhanpham"] .nm{color:#293e6d;font-weight:900}
+.tile[data-kind="nhanpham"] .nm::before{content:"✦";display:block;color:#536fa8;font-size:1.65em;line-height:.95}
+.card-flip-dialog.nhanpham{background:linear-gradient(180deg,#f5f7fe,#e0e8fa)}

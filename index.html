@@ -1246,6 +1246,12 @@ body{background:#e9e5d9;color:var(--ink)}
 .purchase-details div b{text-align:right}
 .purchase-details p{margin:7px 0 0}
 @media(max-width:650px){#dialog.purchase-sheet{width:100%;max-width:440px;padding:13px 13px calc(9px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;margin-inline:auto}}
+
+/* Nhân phẩm: nhận dạng riêng, giữ nguyên ô Cơ hội và Khí vận còn lại. */
+.tile[data-kind="nhanpham"]{background:linear-gradient(160deg,#edf0fa,#d6e1f6);border-color:#879bc4}
+.tile[data-kind="nhanpham"] .nm{color:#293e6d;font-weight:900}
+.tile[data-kind="nhanpham"] .nm::before{content:"✦";display:block;color:#536fa8;font-size:1.65em;line-height:.95}
+.card-flip-dialog.nhanpham{background:linear-gradient(180deg,#f5f7fe,#e0e8fa)}
 </style>
 </head>
 <body>
@@ -1439,7 +1445,7 @@ const VN63_DATA=[
   ['Khánh Hòa','property',340,'namtrungbo','Khánh Hòa'],
   ['Ninh Thuận','property',150,'namtrungbo','N.Thuận'],
   ['Bình Thuận','property',210,'namtrungbo','B.Thuận'],
-  ['Cơ hội','chance',0,null,'CƠ HỘI'],
+  ['Nhân phẩm','nhanpham',0,null,'NHÂN PHẨM'],
   ['Kon Tum','property',110,'taynguyen','Kon Tum'],
   ['Gia Lai','property',140,'taynguyen','Gia Lai'],
   ['Đắk Lắk','property',190,'taynguyen','Đắk Lắk'],
@@ -1713,7 +1719,7 @@ function stampBuy(){let e=el('div','stamp','ĐÃ MUA');document.body.append(e);s
 
 // === Minh họa SVG gốc vẽ bằng path/hình khối cho từng thẻ Cơ hội / Khí vận ===
 function cardIllustrationSvg(art='gift',type='chance'){
-  let bg=type==='chance'?'#ffe4e6':'#fef3c7';
+  let bg=type==='chance'?'#ffe4e6':type==='nhanpham'?'#e8edf8':'#fef3c7';
   let stroke='#18181b';
   const scenes={
     redbook:`<rect x="34" y="18" width="92" height="74" rx="8" fill="#dc2626" stroke="${stroke}" stroke-width="3"/><rect x="44" y="28" width="72" height="54" rx="4" fill="#fef2f2" stroke="#fca5a5" stroke-width="2"/><polygon points="80,36 86,48 99,50 89,58 92,71 80,64 68,71 71,58 61,50 74,48" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>`,
@@ -1762,8 +1768,7 @@ function cardIllustrationSvg(art='gift',type='chance'){
 function cardFlip(title,txt,art='gift',drawerName=''){
   let old=document.querySelector('.card-flip-modal');
   if(old){if(typeof old.dismissCard==='function')old.dismissCard();else old.remove()}
-  let isChance=title==='CƠ HỘI';
-  let type=isChance?'chance':'luck';
+  const type=title==='CƠ HỘI'?'chance':title==='NHÂN PHẨM'?'nhanpham':'luck';
   let e=el('div','modal card-flip-modal');
   e.style.zIndex=35;
   e.innerHTML=`<div class="dialog card-flip-dialog ${type}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -2420,6 +2425,7 @@ function showTileDetail(i,isBuyPrompt=false){
       :d[1]==='travel'?'Du lịch: đáp vào được chọn bay tới ô bất kỳ, ô đích xử lý như đáp bình thường.'
       :d[1]==='gotojail'?'Bị đưa thẳng vào tù, không qua Trạm.'
       :d[1]==='tax'?`Nộp thuế ${d[2]}₫ vào Quỹ xóm.`
+      :d[1]==='nhanpham'?'Rút 1 thẻ Nhân phẩm: nhận hoặc mất từ 15₫ đến 60₫. Mỗi bộ có 10 thẻ may và 10 thẻ xui.'
       :'Rút 1 thẻ ngẫu nhiên (có cơ hội kích hoạt mini-game tri thức!).';
     showModal(`<h2>${esc(d[0])}</h2><p>${esc(desc)}</p>`);
     return;
@@ -2961,6 +2967,9 @@ async function land(pi,opts={}){
     p.cash-=d[2];game.jackpot=(game.jackpot||0)+d[2];
     log(`${p.name} nộp ${d[2]}₫ vào Quỹ xóm (đang có ${game.jackpot}₫).`);
     if(p.cash<0)resolveDebt(p);
+  }else if(d[1]==='nhanpham'){
+    await drawCard('nhanpham',pi);
+    if(game!==landingGame)return;
   }else if(d[1]==='chance'||d[1]==='luck'){
     await drawCard(d[1],pi,{quiz:!luckyBias(p)&&Math.random()<0.25&&!game.pending});
     if(game!==landingGame)return;
@@ -3168,7 +3177,51 @@ function findFeatureTile(){
   return idx>=0?idx:boardSpecial('vacation');
 }
 
+// Mỗi vòng 20 lá có 10 hên / 10 xui, tổng tiền đúng bằng 0.
+// Không lưu thứ tự lá vào state gửi sang người chơi.
+const NHAN_PHAM_EVENTS=[
+  ['Chú giữ xe thối lại đúng tiền lẻ',15,'gift'],
+  ['Mua bánh mì sáng được cô bán tặng thêm',20,'momfood'],
+  ['Quán cơm quen giảm giá ngày mưa',25,'specialty'],
+  ['Đổi chai nhựa lấy phiếu mua đồ',30,'gift'],
+  ['Chủ trọ hoàn tiền điện thu dư',35,'electric'],
+  ['Tìm thấy tiền lẻ trong túi áo khoác cũ',40,'wallet'],
+  ['Bạn cùng xóm gửi tiền chia chuyến xe',45,'station'],
+  ['Phiên chợ cuối tuần hoàn tiền mua hàng',50,'gift'],
+  ['Giúp trang trí hội xóm, nhận tiền cảm ơn',55,'festival'],
+  ['Bán thanh lý chiếc ghế không dùng nữa',60,'salary'],
+  ['Máy bán nước nuốt mất tiền lẻ',-15,'wallet'],
+  ['Đi chợ gặp mưa, mua vội áo mưa',-20,'rain'],
+  ['Quên mang bình nước, phải mua một chai',-25,'sun'],
+  ['Lỡ chuyến xe, mất tiền mua vé mới',-30,'station'],
+  ['Xe đạp xì lốp, trả tiền vá',-35,'crash'],
+  ['Làm rơi cáp sạc, phải mua sợi mới',-40,'electric'],
+  ['Shipper giao lại vì ghi nhầm địa chỉ',-45,'lost'],
+  ['Cúp mạng đúng giờ làm, mua gói 4G',-50,'wifi'],
+  ['Gió lớn làm bung mái hiên, góp tiền sửa',-55,'storm'],
+  ['Vũng nước bắn bẩn đồ, trả tiền giặt',-60,'flood']
+];
+const nhanPhamBags=new WeakMap();
+const nhanPhamDeck=NHAN_PHAM_EVENTS.map(([description,amount,art])=>[
+  `${amount>0?'Hên':'Xui'} · ${description}: ${amount>0?'+':''}${amount}₫`,
+  p=>{p.cash+=amount},art
+]);
+
+function takeNhanPhamCard(state){
+  let bag=nhanPhamBags.get(state);
+  if(!bag?.length){
+    bag=[...nhanPhamDeck];
+    for(let i=bag.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [bag[i],bag[j]]=[bag[j],bag[i]];
+    }
+    nhanPhamBags.set(state,bag);
+  }
+  return bag.pop();
+}
+
 const decks={
+  nhanpham:nhanPhamDeck,
   chance:[
     ['Sổ đỏ thần tốc: được giảm 50% tiền xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Cò đất: bán 1 đất chưa xây nhà cho ngân hàng giá 1.5×!',(p,pi)=>startBrokerSell(pi),'broker'],
@@ -3399,7 +3452,9 @@ async function drawCard(type,pi,{quiz=false}={}){
   const state=game,deck=decks[type],p=state?.players[pi];
   if(!deck?.length||!p||p.out||state.winner!==null||state.phase==='card')return;
   let card;
-  if(quiz){
+  if(type==='nhanpham'){
+    card=takeNhanPhamCard(state);
+  }else if(quiz){
     const reason=type==='chance'?'Thử thách ô Cơ hội!':'Thử thách ô Khí vận!';
     card=['Thử thách trí tuệ Bác sĩ Tú! Giải đúng nhận thưởng, sai bị phạt.',()=>startQuiz(pi,{reason}),'quiz'];
   }else{
@@ -3415,11 +3470,12 @@ async function drawCard(type,pi,{quiz=false}={}){
   }
   const [txt,fn,art='gift']=card, priorPos=p.pos;
   state.cardSeq=(state.cardSeq||0)+1;
-  const reveal={seq:state.cardSeq,title:type==='chance'?'CƠ HỘI':'KHÍ VẬN',txt,art,playerName:p.name};
+  const kindLabel=type==='chance'?'Cơ hội':type==='nhanpham'?'Nhân phẩm':'Khí vận';
+  const reveal={seq:state.cardSeq,title:kindLabel.toLocaleUpperCase('vi'),txt,art,playerName:p.name};
   state.lastCard=reveal;
   lastShownCardSeq=reveal.seq;
   state.phase='card';
-  log(`${type==='chance'?'Cơ hội':'Khí vận'}: ${txt}.`);
+  log(`${kindLabel}: ${txt}.`);
   render();persist();
   await cardFlip(reveal.title,txt,art,p.name);
   if(game!==state||state.lastCard!==reveal||state.winner!==null)return;
@@ -4003,6 +4059,7 @@ $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Cần từ 3 tỉnh cùng vùng để xây nhà, sở hữu trọn vùng nhận thêm thưởng +150₫ và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả 50₫/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng cả phòng và nhiều thẻ Việt Nam vui nhộn.</p>
+  <p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ 15–60₫. Trộn lại khi hết bộ.</p>
   <p><b>Phòng trực tuyến (1–8 người, 1 người chơi solo test được):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
 $('#joinRoom').onclick=()=>{

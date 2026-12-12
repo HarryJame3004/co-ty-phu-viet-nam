@@ -67,7 +67,7 @@ const VN63_DATA=[
   ['Khánh Hòa','property',340,'namtrungbo','Khánh Hòa'],
   ['Ninh Thuận','property',150,'namtrungbo','N.Thuận'],
   ['Bình Thuận','property',210,'namtrungbo','B.Thuận'],
-  ['Cơ hội','chance',0,null,'CƠ HỘI'],
+  ['Nhân phẩm','nhanpham',0,null,'NHÂN PHẨM'],
   ['Kon Tum','property',110,'taynguyen','Kon Tum'],
   ['Gia Lai','property',140,'taynguyen','Gia Lai'],
   ['Đắk Lắk','property',190,'taynguyen','Đắk Lắk'],

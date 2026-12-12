@@ -421,6 +421,9 @@ async function land(pi,opts={}){
     p.cash-=d[2];game.jackpot=(game.jackpot||0)+d[2];
     log(`${p.name} nộp ${d[2]}₫ vào Quỹ xóm (đang có ${game.jackpot}₫).`);
     if(p.cash<0)resolveDebt(p);
+  }else if(d[1]==='nhanpham'){
+    await drawCard('nhanpham',pi);
+    if(game!==landingGame)return;
   }else if(d[1]==='chance'||d[1]==='luck'){
     await drawCard(d[1],pi,{quiz:!luckyBias(p)&&Math.random()<0.25&&!game.pending});
     if(game!==landingGame)return;

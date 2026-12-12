@@ -126,7 +126,7 @@ function render(){
     :game.winner!==null
       ?`${game.players[game.winner].name} thắng ván!`
       :game.pending
-        ?`👉 Chọn đáp án bên dưới`
+        ?`🎯 Đang có thử thách`
         :game.phase==='card'
           ?`${current().name} đang lật thẻ…`
         :game.phase==='buy'
@@ -175,8 +175,6 @@ function render(){
 
   renderLog();
   renderTrade();
-  $('#pendingBox').innerHTML=game.pending?pendingUI():'';
-  syncMiniTimerBar();
   actions();
   const auctionInfo=$('#auctionInfo'),sale=game.auction;
   if(auctionInfo)auctionInfo.innerHTML=sale?.kind==='debt'
@@ -192,6 +190,7 @@ function render(){
     lastShownCardSeq=game.lastCard.seq;
     cardFlip(game.lastCard.title,game.lastCard.txt,game.lastCard.art,game.lastCard.playerName);
   }
+  renderPendingPopup();
   if((game.confettiSeq||0)>lastConfettiSeq){
     lastConfettiSeq=game.confettiSeq;
     launchConfetti(game.confettiKind||'fest');

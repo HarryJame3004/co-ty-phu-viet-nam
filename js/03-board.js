@@ -41,6 +41,22 @@ function renderBoard(b,state=null){
   let mascotEl=mascotSrc
     ?`<img class="center-mascot" src="${mascotSrc}" alt="Bác sĩ Tú">`
     :`<div class="center-mascot">${ORIGINAL_CHAR_SVGS['bac-si-tu']||''}</div>`;
+  // Vào ván: hình giữa bàn = nhân vật đang tới lượt, đổi ngay khi chuyển
+  // lượt (state.turn do host broadcast nên mọi máy thấy giống nhau).
+  // Chưa bắt đầu/chờ phòng thì giữ Bác sĩ Tú + slogan như cũ.
+  let turnPlayer=state&&state.started?state.players[state.turn]:null;
+  if(turnPlayer){
+    let ch=getCharacter(turnPlayer.charId);
+    let turnKey=`${turnPlayer.id}:${ch.id}`;
+    let changed=window.__centerTurnKey!==turnKey;
+    window.__centerTurnKey=turnKey;
+    mascotEl=`<div class="center-turn${changed?' center-turn-pop':''}" data-turn-char="${esc(ch.id)}" data-turn-player="${esc(turnPlayer.name)}">
+      <span class="center-turn-img" style="--char-col:${charColor(ch)}">${charMediaInner(ch)}</span>
+      <span class="center-turn-label">Lượt của ${esc(turnPlayer.name)}<small>${esc(ch.name)}</small></span>
+    </div>`;
+  }else{
+    window.__centerTurnKey='';
+  }
   let c=el('div','center');
   c.innerHTML=`
     <svg class="center-scene" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

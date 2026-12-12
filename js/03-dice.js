@@ -8,7 +8,7 @@ let diceStageTimer=null;
 function diceFaceHtml(n,cls){
   let cells='';
   for(let i=0;i<9;i++)cells+=`<i class="${DICE_PIPS[n].includes(i)?'pip':''}"></i>`;
-  return `<div class="die-face ${cls}">${cells}</div>`;
+  return `<div class="die-face ${cls}" data-face="${n}">${cells}</div>`;
 }
 function diceCubeHtml(value,index){
   const [rx,ry]=DICE_FACE_ROT[value];
@@ -33,7 +33,7 @@ function showDiceRoll(a,b){
   const stage=$('#diceStage');
   if(!stage)return;
   clearTimeout(diceStageTimer);
-  stage.innerHTML=`<div class="dice-stage-inner"><div class="dice-table-shadow"></div><div class="dice-stage-cubes">${diceCubeHtml(a,0)}${diceCubeHtml(b,1)}</div><div class="dice-sum"><span>${a} + ${b}</span><span>=</span><strong>${a+b}</strong></div></div>`;
+  stage.innerHTML=`<div class="dice-stage-inner"><div class="dice-landing" aria-hidden="true"></div><div class="dice-stage-cubes">${diceCubeHtml(a,0)}${diceCubeHtml(b,1)}</div><div class="dice-sum"><span>${a} + ${b}</span><span>=</span><strong>${a+b}</strong></div></div>`;
   stage.classList.remove('hidden');
   diceStageTimer=setTimeout(clearDiceStage,DICE_STAGE_MS);
 }

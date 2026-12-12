@@ -320,19 +320,6 @@ practiceButton.textContent='Chơi thử với Bot';
 practiceButton.id='practiceBot';
 $('#rulesBtn').after(practiceButton);
 practiceButton.onclick=()=>startLocalTest();
-const practiceForm=document.createElement('form');
-practiceForm.id='practiceCodeForm';
-practiceForm.className='chatrow hidden';
-practiceForm.innerHTML='<input type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Mã thử nghiệm" aria-label="Mã thử nghiệm"><button type="submit">Nhập mã</button>';
-$('#actions').after(practiceForm);
-practiceForm.onsubmit=e=>{
-  e.preventDefault();
-  const input=practiceForm.querySelector('input');
-  const accepted=activateLucky(input.value);
-  input.value='';
-  if(!accepted) toast('Mã thử nghiệm không hợp lệ');
-};
-
 const _render=render;
-render=function(){ _render(); scheduleBot(); practiceForm.classList.toggle('hidden',!canUseLucky(game)); };
+render=function(){ _render(); scheduleBot(); };
 })();

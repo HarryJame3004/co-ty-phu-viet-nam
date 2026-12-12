@@ -29,8 +29,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     log:[],round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,diceSeq:0,
     auction:null,trade:null,event:null,eventRounds:0,deck:{chance:0,luck:0},winner:null,jackpot:0,seq:0,
     lastCard:null,cardSeq:0,confettiSeq:0,confettiKind:'fest',
-    started:!net,roomCode:net?room:'',
-    cay:{active:false,player:null,proposal:null}
+    started:!net,roomCode:net?room:''
   };
   $('#lobby').classList.add('hidden');
   $('#game').classList.remove('hidden');
@@ -175,7 +174,6 @@ function render(){
 
   renderLog();
   renderTrade();
-  renderCay();
   $('#pendingBox').innerHTML=game.pending?pendingUI():'';
   syncMiniTimerBar();
   actions();
@@ -204,43 +202,6 @@ function render(){
       }
     }
   }
-}
-
-function renderCay(){
-  let box=$('#cayBox');if(!box)return;
-  if(!online||!game.started){box.innerHTML='';return}
-  let c=game.cay||(game.cay={active:false,player:null,proposal:null});
-  let html=`<details class="cay-details" ${c.active||c.proposal?'open':''}><summary>🌶️ Chế độ cay: ${c.active?'ĐANG BẬT':c.proposal?'đang chờ đồng ý':'tắt'} <span class="small">(bấm để mở)</span></summary><div class="small">${c.active?`Đang bật cho ${esc(game.players.find(p=>p.id===c.player)?.name||'người chơi')} · may mắn tăng công khai.`:c.proposal?`Đề nghị bật cho ${esc(game.players.find(p=>p.id===c.proposal.player)?.name||'người chơi')} · đồng ý ${Object.keys(c.proposal.votes||{}).length}/${game.players.filter(p=>!p.out&&p.id!==c.proposal.player).length}.`:'Một người đề nghị; tất cả người còn lại phải đồng ý mới bật.'}</div>`;
-  if(c.active)html+='<button onclick="window.cayOff()">Tắt chế độ cay</button>';
-  else if(!c.proposal)html+='<button onclick="window.cayPropose()">Đề nghị bật cho mình</button>';
-  else if(c.proposal.player!==myId)html+='<button onclick="window.cayVote(true)">Đồng ý</button><button onclick="window.cayVote(false)">Không đồng ý</button>';
-  else html+='<span class="badge">Đang chờ mọi người</span>';
-  box.innerHTML=html+'</details>';
-}
-function caySend(action,yes){
-  if(!online||!game?.started)return;
-  if(isHost)handleCay({id:myId,action,yes});
-  else sendNet({type:'cay',id:myId,action,yes});
-}
-function handleCay(q){
-  if(!isHost||!game||!game.started)return;
-  let c=game.cay||(game.cay={active:false,player:null,proposal:null}),player=game.players.find(p=>p.id===q.id);
-  if(!player)return;
-  if(q.action==='off'){c.active=false;c.player=null;c.proposal=null;log(`${player.name} đã tắt chế độ cay.`)}
-  else if(q.action==='propose'&&!c.active&&!c.proposal){if(game.players.filter(p=>!p.out&&p.id!==q.id).length===0){c.active=true;c.player=q.id;log(`Chơi solo: chế độ cay bật cho ${player.name}.`)}else{c.proposal={player:q.id,votes:{}};log(`${player.name} đề nghị bật chế độ cay công khai.`)}}
-  else if(q.action==='vote'&&c.proposal&&q.id!==c.proposal.player){
-    if(!q.yes){log(`${player.name} không đồng ý; đề nghị cay đã khép lại.`);c.proposal=null}
-    else{
-      c.proposal.votes[q.id]=true;
-      let voters=game.players.filter(p=>!p.out&&p.id!==c.proposal.player);
-      if(voters.every(p=>c.proposal.votes[p.id])){
-        c.active=true;c.player=c.proposal.player;
-        log(`Cả phòng đồng ý: chế độ cay bật cho ${game.players.find(p=>p.id===c.player)?.name}.`);
-        c.proposal=null;
-      }
-    }
-  }
-  broadcastState();render();
 }
 
 function actions(){
@@ -373,7 +334,7 @@ async function roll(fromNet=false){
   const rollingGame=game;
   game.phase='rolling';render();persist();
   let p=current();
-  game.dice=diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id),p);
+  game.dice=diceRoll(!!p.lucky,p);
   p.lucky=false;
   let [a,b]=game.dice;
   game.lastRoll=a+b;

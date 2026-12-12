@@ -235,6 +235,62 @@ function renderSubAreaChoices(i,selectedSub,canPick){
   </div>`;
 }
 
+function showPropertyPurchase(i,selected){
+  const tile=activeBoard()[i],me=current(),names=getSubAreas(i);
+  const short=['Vùng ven','Trung tâm','Điểm nhấn'];
+  const region=REGION_NAMES[tile[3]]||'Đất trống';
+  const ids=activeBoard().flatMap((d,n)=>d[1]==='property'&&d[3]===tile[3]?[n]:[]);
+  const owned=ids.filter(n=>game.owners[n]===game.turn).length;
+  const requirement=Math.min(3,ids.length);
+  const progress=`${Math.min(owned,requirement)}/${requirement} tỉnh cùng vùng để xây nhà`;
+  showModal(`
+    <header class="purchase-head">
+      <p class="purchase-region"><i style="--region-color:${COLORS[tile[3]]||'#648271'}"></i>${esc(region)} · Đất trống</p>
+      <h2 id="purchaseTitle">${esc(tile[0])}</h2>
+    </header>
+    <fieldset class="purchase-options">
+      <legend>Chọn 1 khu vực</legend>
+      ${names.map((label,j)=>`<label class="purchase-option" title="${esc(label)}"><input type="radio" name="buy-area" value="${j}" ${j===selected?'checked':''}><span>${short[j]}</span><b>${tilePurchasePrice(i,j)}₫</b><small>Thuê ×${SUB_FACTORS[j].toFixed(1)}</small></label>`).join('')}
+    </fieldset>
+    <p class="purchase-balance" aria-live="polite"></p>
+    <div class="purchase-actions">
+      <button type="button" class="purchase-secondary">${auctionOn()?'Đưa ra đấu giá':'Bỏ qua'}</button>
+      <button type="button" class="purchase-confirm"></button>
+    </div>
+    <details class="purchase-details">
+      <summary>Chi tiết ô đất</summary>
+      <div><span>Khu vực đã chọn</span><b class="purchase-selected-label"></b></div>
+      <div><span>Giá gốc</span><b>${tile[2]}₫</b></div>
+      <div><span>Thuê đất trống</span><b class="purchase-base-rent"></b></div>
+      <div><span>Chi phí xây một nhà</span><b>${housePrice(tile[3])}₫</b></div>
+      <p>${progress}. Ba khu vực trên chỉ là lựa chọn cho cùng một ô đất.</p>
+    </details>`, 'purchase-sheet');
+  const sheet=$('#dialog');
+  sheet.dataset.purchaseTile=String(i);
+  const confirm=sheet.querySelector('.purchase-confirm');
+  const secondary=sheet.querySelector('.purchase-secondary');
+  let choice=selected;
+  const draw=()=>{
+    const price=tilePurchasePrice(i,choice);
+    const canAfford=me.cash>=price;
+    confirm.disabled=!canAfford;
+    confirm.textContent=`Mua ${price}₫`;
+    const balance=sheet.querySelector('.purchase-balance');
+    balance.textContent=canAfford?`Bạn có ${me.cash}₫ · Còn ${me.cash-price}₫ sau khi mua`:`Bạn có ${me.cash}₫ · Thiếu ${price-me.cash}₫`;
+    balance.classList.toggle('short',!canAfford);
+    sheet.querySelector('.purchase-selected-label').textContent=names[choice];
+    sheet.querySelector('.purchase-base-rent').textContent=Math.round(Math.max(2,Math.round(tile[2]/10))*SUB_FACTORS[choice])+'₫';
+  };
+  sheet.querySelector('.purchase-options').onchange=e=>{
+    const next=Number(e.target.value);
+    if(![0,1,2].includes(next))return;
+    selectedSubPick=choice=next;draw();
+  };
+  confirm.onclick=()=>{if(confirm.disabled)return;confirm.disabled=true;window.buySubArea(choice);};
+  secondary.onclick=()=>window.buyDecline();
+  draw();
+}
+
 function showTileDetail(i,isBuyPrompt=false){
   let b=activeBoard(),d=b[i];
   if(!d)return;
@@ -251,8 +307,9 @@ function showTileDetail(i,isBuyPrompt=false){
   }
   let own=game&&game.owners?game.owners[i]:null;
   let ownerName=own!=null?esc(game.players[own]?.name||'—'):'Còn trống';
-  let canBuyHere=!!game&&game.started&&game.phase==='buy'&&activeHuman()&&current()?.pos===i&&own===null&&!current()?.noBuyTurn;
+  let canBuyHere=!!game&&game.started&&game.phase==='buy'&&activeHuman()&&current()?.id===myId&&!current()?.isBot&&current()?.pos===i&&own===null&&!current()?.noBuyTurn;
   if(isBuyPrompt&&canBuyHere&&selectedSubPick==null)selectedSubPick=1;
+  if(canBuyHere&&d[1]==='property')return showPropertyPurchase(i,[0,1,2].includes(selectedSubPick)?selectedSubPick:1);
   let activeSub=own!=null?(game.subAreas?.[i]??1):(canBuyHere?selectedSubPick:1);
   let factor=d[1]==='property'?SUB_FACTORS[activeSub]:1;
   let imgKey=matchPlaceImageKey(d[0]);

@@ -179,6 +179,11 @@ function render(){
   $('#pendingBox').innerHTML=game.pending?pendingUI():'';
   syncMiniTimerBar();
   actions();
+  const purchaseTile=$('#dialog')?.dataset.purchaseTile;
+  if(purchaseTile!=null&&!$('#modal').classList.contains('hidden')&&(
+    !game.started||game.phase!=='buy'||game.winner!==null||
+    current()?.id!==myId||current().pos!==Number(purchaseTile)||game.owners[Number(purchaseTile)]!==null
+  ))closeModal();
 
   if(game.lastCard&&game.lastCard.seq>lastShownCardSeq){
     lastShownCardSeq=game.lastCard.seq;
@@ -188,7 +193,7 @@ function render(){
     lastConfettiSeq=game.confettiSeq;
     launchConfetti(game.confettiKind||'fest');
   }
-  if(game.started&&game.phase==='buy'&&activeHuman()&&!game.pending&&!current()?.noBuyTurn){
+  if(game.started&&game.phase==='buy'&&activeHuman()&&current()?.id===myId&&!current()?.isBot&&!game.pending&&!current()?.noBuyTurn){
     let pos=current().pos;
     if(board[pos]?.[1]==='property'){
       let key=`${game.round}-${game.turn}-${pos}`;
@@ -312,10 +317,7 @@ function actions(){
   }else if(game.phase==='buy'){
     let pos=current().pos,d=activeBoard()[pos];
     if(d[1]==='property'){
-      addLocal('Chọn khu vực & xem giá',()=>showTileDetail(pos,true),'full');
-      let pPrice=tilePurchasePrice(pos,selectedSubPick);
-      actBtn(`Mua ${pPrice}₫ · còn ${current().cash-pPrice}₫`,'buy',{doBuy:true,sub:selectedSubPick},()=>buy(true,false,selectedSubPick),'primary');
-      actBtn(auctionOn()?'Đưa đấu giá':'Bỏ qua (không mua)','buy',{doBuy:false},()=>buy(false),'green');
+      addLocal('Mở bảng mua đất',()=>showTileDetail(pos,true),'primary full');
     }else{
       actBtn(`Mua ${d[2]}₫ · còn ${current().cash-d[2]}₫`,'buy',{doBuy:true,sub:1},()=>buy(true),'primary');
       actBtn(auctionOn()?'Đưa đấu giá':'Bỏ qua (không mua)','buy',{doBuy:false},()=>buy(false),'green');

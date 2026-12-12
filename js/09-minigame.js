@@ -14,10 +14,13 @@ function pickQuizQuestion(subjects=null,round=0){
 function scheduleHostMiniTimeout(ms,onTimeout){
   clearTimeout(hostMiniTimeout);
   if(online&&!isHost)return;
-  hostMiniTimeout=setTimeout(()=>{
+  const round=game,pending=game?.pending;
+  const timer=setTimeout(()=>{
+    if(hostMiniTimeout!==timer)return;
     hostMiniTimeout=null;
-    if(game&&game.pending)onTimeout();
+    if(game===round&&game?.pending===pending&&pending)onTimeout();
   },ms+120);
+  hostMiniTimeout=timer;
 }
 
 function startQuiz(pi,opts={}){
@@ -158,6 +161,7 @@ function startSpeedQuiz(){
 
 function finishSpeedQuizTimeout(){
   if(!game||game.pending?.kind!=='speed_quiz')return;
+  clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
   let x=game.pending,sec=hostQuizSecret||{correctText:''};
   hostQuizSecret=null;
   log(`⏰ Rung chuông vàng hết giờ! Không ai trả lời đúng. Đáp án là: "${sec.correctText}".`);
@@ -217,11 +221,15 @@ function resolveRps(timedOut=false){
 
 function hostMinigamePending(q){
   if((online&&!isHost)||!game?.pending)return false;
-  let x=game.pending,idx=game.players.findIndex(p=>p.id===q.id);
-  if(idx<0)return true;
+  let x=game.pending,idx=game.players.findIndex(p=>p.id===q?.id);
+  if(idx<0||game.players[idx].out)return true;
+  const choice=q.data?.choice;
+  const validChoice=Number.isInteger(choice)&&choice>=0&&choice<(x.opts?.length||0);
+  const expired=Number.isFinite(x.endsAt)&&Date.now()>=x.endsAt;
 
   if(x.kind==='quiz'&&q.action==='quiz_answer'&&idx===x.player){
-    resolveQuizAnswer(idx,Number(q.data?.choice),false);
+    if(expired)resolveQuizAnswer(idx,-1,true);
+    else if(validChoice)resolveQuizAnswer(idx,choice,false);
     return true;
   }
 
@@ -248,17 +256,19 @@ function hostMinigamePending(q){
       return true;
     }
     if(x.stage==='answer'&&q.action==='duel_answer'&&idx===x.target){
-      resolveQuizDuel(Number(q.data?.choice),false);
+      if(expired)resolveQuizDuel(-1,true);
+      else if(validChoice)resolveQuizDuel(choice,false);
       return true;
     }
     return true;
   }
 
   if(x.kind==='speed_quiz'&&q.action==='speed_answer'){
-    if(game.players[idx].out||(x.locked||[]).includes(idx))return true;
+    if(expired){finishSpeedQuizTimeout();return true}
+    if(!validChoice||(x.locked||[]).includes(idx))return true;
     let sec=hostQuizSecret;
     if(!sec)return true;
-    let ch=Number(q.data?.choice);
+    let ch=choice;
     if(ch===sec.ans){
       clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
       hostQuizSecret=null;
@@ -302,6 +312,7 @@ function hostMinigamePending(q){
       return true;
     }
     if(x.stage==='play'&&q.action==='rps_move'&&(idx===x.player||idx===x.target)){
+      if(expired){resolveRps(true);return true}
       let mv=q.data?.move;
       if(!['rock','paper','scissors'].includes(mv))return true;
       hostRpsSecrets=hostRpsSecrets||{a:null,b:null};
@@ -339,17 +350,17 @@ function syncMiniTimerBar(){
     if(txt)txt.textContent=Math.ceil(left/1000)+'s';
     if(left<=0){clearInterval(miniTimerInterval);miniTimerInterval=null}
   };
+  if(Number(bar.dataset.ends)>Date.now())miniTimerInterval=setInterval(tick,200);
   tick();
-  miniTimerInterval=setInterval(tick,200);
 }
 
 function minigamePendingUI(q){
   if(!q)return '';
-  let myIdx=online?game.players.findIndex(p=>p.id===myId):game.turn;
+  const myIdx=game.players.findIndex(p=>p.id===myId);
   let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('');
 
   if(q.kind==='quiz'){
-    let canAns=!online||myIdx===q.player;
+    let canAns=myIdx===q.player;
     let optsHtml=q.opts.map((opt,idx)=>`<button type="button" class="quiz-opt" ${canAns?'':'disabled'} onclick="window.miniQuizAnswer(${idx})"><b>${['A','B','C','D'][idx]}.</b> ${esc(opt)}</button>`).join('');
     return `<div class="minigame-box">
       <div><b>🧠 ${esc(q.reason)}</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
@@ -362,7 +373,7 @@ function minigamePendingUI(q){
 
   if(q.kind==='quiz_duel'){
     if(q.stage==='pick'){
-      let isOwner=!online||myIdx===q.player;
+      let isOwner=myIdx===q.player;
       if(!isOwner)return `<div class="minigame-box"><b>⚔️ ${esc(game.players[q.player].name)} đang chọn đối thủ thách đấu…</b><div class="small">${esc(q.publicRule)}</div></div>`;
       return `<div class="minigame-box">
         <b>⚔️ Thách đấu chỉ định</b>
@@ -371,7 +382,7 @@ function minigamePendingUI(q){
         <button type="button" class="primary" onclick="window.miniDuelPick()">Gửi thách đấu!</button>
       </div>`;
     }
-    let canAns=!online||myIdx===q.target;
+    let canAns=myIdx===q.target;
     let optsHtml=q.opts.map((opt,idx)=>`<button type="button" class="quiz-opt" ${canAns?'':'disabled'} onclick="window.miniDuelAnswer(${idx})"><b>${['A','B','C','D'][idx]}.</b> ${esc(opt)}</button>`).join('');
     return `<div class="minigame-box">
       <div><b>⚔️ Thách đấu: ${esc(game.players[q.player].name)} 🆚 ${esc(game.players[q.target].name)}</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
@@ -383,7 +394,7 @@ function minigamePendingUI(q){
   }
 
   if(q.kind==='speed_quiz'){
-    let locked=(q.locked||[]).includes(myIdx)||game.players[myIdx]?.out;
+    let locked=myIdx<0||(q.locked||[]).includes(myIdx)||game.players[myIdx]?.out;
     let optsHtml=q.opts.map((opt,idx)=>`<button type="button" class="quiz-opt" ${locked?'disabled':''} onclick="window.miniSpeedAnswer(${idx})"><b>${['A','B','C','D'][idx]}.</b> ${esc(opt)}</button>`).join('');
     return `<div class="minigame-box">
       <div><b>🔔 Rung chuông vàng cả phòng!</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
@@ -396,7 +407,7 @@ function minigamePendingUI(q){
 
   if(q.kind==='rps'){
     if(q.stage==='pick'){
-      let isOwner=!online||myIdx===q.player;
+      let isOwner=myIdx===q.player;
       if(!isOwner)return `<div class="minigame-box"><b>✌️ ${esc(game.players[q.player].name)} đang chọn đối thủ Oẳn tù tì…</b></div>`;
       return `<div class="minigame-box">
         <b>✌️ Oẳn tù tì cược tiền</b>
@@ -407,7 +418,7 @@ function minigamePendingUI(q){
     }
     let isParticipant=myIdx===q.player||myIdx===q.target;
     let already=(q.submitted||[]).includes(myIdx);
-    let canPick=(!online||isParticipant)&&!already;
+    let canPick=isParticipant&&!already;
     return `<div class="minigame-box">
       <b>✌️ Oẳn tù tì (${q.bet}₫): ${esc(game.players[q.player].name)} 🆚 ${esc(game.players[q.target].name)}</b>
       <div class="small">Đã khóa: ${(q.submitted||[]).length}/2 người</div>

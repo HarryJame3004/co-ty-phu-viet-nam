@@ -18,44 +18,48 @@
   </div>
 </header>
 
-<main id="lobby" class="wrap">
-  <section class="board-wrap" aria-label="Xem trước bàn cờ">
-    <div id="previewBoard" class="board"></div>
+<main id="lobby" class="lobby-wrap">
+  <section class="card lobby-card">
+    <div class="lobby-head">
+      <div id="lobbyMascot" class="lobby-mascot" aria-hidden="true"></div>
+      <div>
+        <h1>Cờ Tỷ Phú Việt Nam</h1>
+        <p class="lobby-slogan">“Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú”</p>
+      </div>
+    </div>
+    <p class="lobby-sub">Chơi cùng 2–8 người thật. Không cần tài khoản — đặt tên, chọn nhân vật là vào chơi.</p>
+    <div id="inviteBanner" class="invite-banner hidden"></div>
+
+    <label class="lobby-label" for="onlineName">Tên của bạn</label>
+    <input id="onlineName" class="lobby-input" maxlength="18" placeholder="Ví dụ: Khôi" autocomplete="nickname">
+
+    <div class="char-lobby-box">
+      <div class="char-lobby-head"><b>🎭 Chọn nhân vật</b><span class="small">Không trùng trong phòng</span></div>
+      <div id="lobbyCharPreview" class="char-preview-card"></div>
+      <div id="lobbyCharStrip" class="char-strip" aria-label="Nhân vật"></div>
+    </div>
+
+    <div id="modeBox">
+      <div class="lobby-label">Chế độ bàn cờ <span class="small">(chủ phòng chọn)</span></div>
+      <div class="mode-picker" role="group" aria-label="Chọn chế độ bàn cờ">
+        <button type="button" id="modeClassicBtn" class="mode-btn active">🏙️ Cổ điển (40 ô)</button>
+        <button type="button" id="modeVn63Btn" class="mode-btn">🇻🇳 63 Tỉnh (72 ô)</button>
+      </div>
+      <button id="createRoom" class="primary lobby-big">🎲 Tạo phòng &amp; lấy link mời</button>
+    </div>
+
+    <div class="lobby-divider"><span>hoặc vào phòng của bạn bè</span></div>
+    <div class="formrow lobby-joinrow">
+      <input id="roomCode" class="lobby-input" maxlength="6" placeholder="Mã phòng" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button id="joinRoom" class="lobby-big" style="flex:0 0 auto">Vào phòng</button>
+    </div>
+
+    <div id="onlineInfo" class="small" style="margin-top:8px"></div>
+    <div class="formrow" style="margin-top:10px">
+      <button id="rulesBtn">📜 Luật chơi</button>
+    </div>
+    <p class="small lobby-note">Qua Trạm +200₫ · người ít tiền nhất nhận thêm 100₫ công khai · chế độ cay chỉ bật khi cả phòng đồng ý.</p>
   </section>
-  <aside class="side lobby-side">
-    <div id="lobbyGallery" class="lobby-gallery" aria-label="Địa danh Việt Nam"></div>
-    <section class="card">
-      <h1 style="color:var(--rust);margin-top:0">Cờ Tỷ Phú Việt Nam</h1>
-      <p class="lobby-slogan">“Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú”</p>
-      <p>Chơi cùng 2–8 người thật qua phòng trực tuyến. Host làm trọng tài; cả phòng thấy luật, lượt chơi và hành động đang chờ.</p>
-      <div class="formrow">
-        <button id="showOnline" class="primary">Tạo phòng / Vào phòng</button>
-        <button id="rulesBtn">📜 Luật chơi</button>
-      </div>
-      <div id="onlineSetup">
-        <h3>Chế độ bàn cờ &amp; Phòng trực tuyến</h3>
-        <div class="mode-picker" role="group" aria-label="Chọn chế độ bàn cờ">
-          <button type="button" id="modeClassicBtn" class="mode-btn active">🏙️ Cổ điển (40 ô)</button>
-          <button type="button" id="modeVn63Btn" class="mode-btn">🇻🇳 63 Tỉnh (72 ô)</button>
-        </div>
-        <p class="small">Qua Trạm +200₫; người ít tiền nhất nhận thêm 100₫ công khai. Chế độ cay chỉ bật khi mọi người đồng ý.</p>
-        <div class="char-lobby-box">
-          <div class="char-lobby-head"><b>🎭 Chọn nhân vật</b><span class="small">Không trùng trong phòng · tối đa 8 người</span></div>
-          <div id="lobbyCharPreview" class="char-preview-card"></div>
-          <div id="lobbyCharStrip" class="char-strip" aria-label="Nhân vật gốc"></div>
-        </div>
-        <div class="formrow">
-          <input id="onlineName" maxlength="18" placeholder="Tên của bạn">
-          <button id="createRoom" class="primary" style="flex:0 0 auto">Tạo phòng</button>
-        </div>
-        <div class="formrow">
-          <input id="roomCode" maxlength="6" placeholder="Mã phòng">
-          <button id="joinRoom" style="flex:0 0 auto">Vào phòng</button>
-        </div>
-        <div id="onlineInfo" class="small" style="margin-top:8px"></div>
-      </div>
-    </section>
-  </aside>
 </main>
 
 <main id="game" class="wrap hidden">
@@ -63,7 +67,7 @@
     <div id="board" class="board"></div>
   </section>
   <aside class="side">
-    <section class="card">
+    <section class="card control-card">
       <div id="roomBar" class="room-bar hidden"></div>
       <div class="status" id="status"></div>
       <div id="eventBanner" class="event-banner hidden"></div>
@@ -73,19 +77,26 @@
       <div id="pendingBox"></div>
       <div id="cayBox" class="caybox"></div>
     </section>
-    <section class="card">
+    <nav class="side-tabs" aria-label="Chi tiết ván đấu">
+      <button type="button" data-tab="players" class="active">👥 Người chơi</button>
+      <button type="button" data-tab="assets">🏠 Đất</button>
+      <button type="button" data-tab="trade">🤝 Đổi</button>
+      <button type="button" data-tab="chat">💬 Chat</button>
+      <button type="button" data-tab="log">📜 Log</button>
+    </nav>
+    <section class="card tab-card" data-tab="players">
       <h3>Người chơi</h3>
       <div id="players" class="players"></div>
     </section>
-    <section class="card">
+    <section class="card tab-card" data-tab="assets">
       <h3>Đất của bạn</h3>
       <div id="assets"></div>
     </section>
-    <section class="card">
+    <section class="card tab-card" data-tab="trade">
       <h3>Trao đổi</h3>
       <div id="tradeArea" class="tradebox"></div>
     </section>
-    <section class="card">
+    <section class="card tab-card" data-tab="chat">
       <h3>Trò chuyện</h3>
       <div class="chatlog" id="chatlog"></div>
       <div class="chatrow">
@@ -102,7 +113,7 @@
         <button data-emoji="🫵 hết tiền chưa?">🫵 cà khịa</button>
       </div>
     </section>
-    <section class="card logcard">
+    <section class="card logcard tab-card" data-tab="log">
       <h3>Nhật ký ván đấu</h3>
       <div id="log" class="log"></div>
     </section>

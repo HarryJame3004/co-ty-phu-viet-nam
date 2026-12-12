@@ -33,6 +33,8 @@ game/
 
 ## Các tính năng đã triển khai
 
+0. **Sảnh vào game đơn giản + link mời**: mở trang chỉ thấy thẻ vào game căn giữa (không preview bàn cờ/dải ảnh), không tài khoản — đặt tên, chọn nhân vật, tạo phòng hoặc vào phòng. Host tạo phòng xong thấy link mời `kernova.click/?room=MÃ` kèm nút Chép link/Chia sẻ trong phòng chờ; khách mở link thì mã tự điền, ẩn chọn chế độ bàn, chỉ đặt tên + chọn nhân vật + bấm Vào phòng. Vẫn nhập mã thủ công được. Tối ưu điện thoại (một cột, nút to, không tràn ngang) và laptop (thẻ căn giữa).
+
 1. **Hai chế độ bàn cờ chọn ở sảnh**:
    - **Cổ điển (40 ô)** và **63 Tỉnh Thành Việt Nam (72 ô, lưới 19×19)** chia theo 8 vùng miền (`Tây Bắc`, `Đông Bắc`, `Đồng bằng sông Hồng`, `Bắc Trung Bộ`, `Nam Trung Bộ`, `Tây Nguyên`, `Đông Nam Bộ`, `Tây Nam Bộ`).
    - Engine tổng quát hóa độ dài bàn (`boardLen()`), vị trí góc (`boardSpecial()`) và đồng bộ `boardMode` từ host sang khách.
@@ -40,7 +42,6 @@ game/
 2. **Panel chi tiết ô đất + Mini-map khu vực con + Ảnh địa danh**:
    - Bấm bất kỳ ô nào hoặc khi đáp vào ô chưa chủ đều mở panel chi tiết có ảnh thật (12 địa danh từ `PLACE_IMAGES`) hoặc SVG phong cảnh theo vùng miền.
    - Mỗi ô đất có **3 khu vực con** (`0.8×` / `1.0×` / `1.3×`), chọn trực tiếp trên mini-map SVG trước khi mua; đấu giá giữ giá gốc `1.0×`.
-   - Sảnh có dải ảnh địa danh chạy ngang bấm xem phóng to.
 3. **Mini-game kiến thức & Ngân hàng 160 câu hỏi (`09-questions.js` + `09-minigame.js`)**:
    - 10 môn học × 16 câu = **160 câu** (Toán, Văn, Lý, Hóa, Sử, Địa, Sinh chia 3 mức lớp 1-5 / 6-9 / 10-12; thêm Lập trình Python/C++/JS/thuật toán, Tiếng Anh và Tiếng Đức).
    - Kích hoạt qua thẻ hoặc 25% xác suất khi đáp ô Cơ hội / Khí vận, đồng hồ đếm ngược 12–15 giây; đáp án đúng chỉ host giữ (`hostQuizSecret`), không broadcast cho khách trước khi chấm.
@@ -49,12 +50,17 @@ game/
    - Đủ các thẻ bắt buộc (`Sổ đỏ thần tốc`, `Cò đất 1.5×`, `Kẹt xe mất lượt`, `Mưa rào`, `Trúng vé số xóm`, `Hàng xóm tốt bụng`, `Bão lũ tốc mái`, `Đặc sản quê nhà`, `Lạc đường lùi 3 ô`, `Gặp quý nhân`) cùng loạt thẻ đời thường Việt Nam hài hước (`Hít bụi nhập viện`, `Ngộ độc trà sữa`, `Té xe`, `Mất điện thoại`, `Quên ví`, `Say nắng`, `Mưa ngập chết máy xe`, `Kẹt thang máy`, `Hết xăng`, `Bị chó rượt`, `Mẹ gửi đồ ăn`, `Lương về`, `Tiền điện`, `Đứt cáp Wi-Fi`, `Karaoke khuya`, `Trà đá vỉa hè`, `Shipper giao nhầm`, `Săn sale 0đ`...).
    - Quản lý trạng thái phụ `skipTurns`, `rentShield`, `buildDiscount`, `noBuyTurn` hiển thị thành huy hiệu trong panel người chơi.
    - Mỗi thẻ có minh họa vector SVG gốc riêng (`cardIllustrationSvg`) và modal lật thẻ lớn đồng bộ cho cả phòng.
-5. **Tính năng mở rộng (Brainstorm)**:
+5. **Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi (cả 2 chế độ bàn)**:
+   - **Nhà tù**: vào tù giam tối đa 3 lượt; đổ xúc xắc đôi ra ngay và đi tiếp số ô đó (không được đổ thêm), hết 3 lượt tự ra; trả 50₫/thẻ ra tù vẫn dùng được.
+   - **Ô Kỳ nghỉ** (thay ô Công viên cũ): đáp vào mất 1 lượt đi, vẫn nhận Quỹ xóm nếu có.
+   - **Ô Du lịch** (thay 1 ô Khí vận): đáp vào hiện danh sách chọn bay tới ô bất kỳ, ô đích xử lý như đáp bình thường.
+   - **Xúc xắc đôi**: xử lý xong ô đáp (mua/đấu giá/thẻ/mini-game) được đổ tiếp một lượt; đôi 3 lần liên tiếp vào tù.
+6. **Tính năng mở rộng (Brainstorm)**:
    - **Rung chuông vàng cả phòng (`speed_quiz`)**: định kỳ mỗi 6 lượt, ai bấm đúng đầu tiên nhận +100₫.
    - **Oẳn tù tì cược tiền (`rps`)**: chọn bí mật Búa/Bao/Kéo (host giữ bí mật `hostRpsSecrets`).
    - **Sự kiện thời tiết & Mùa Tết (`#eventBanner`)**: Lễ hội, Mưa bão, Mưa ngập, Kẹt xe, Mùa Tết (+50₫ lì xì qua Trạm).
    - **Combo Đủ Vùng (63 tỉnh)** & **Danh hiệu cuối ván mở rộng** (`Học bá`, `Vua thách đấu`...).
-6. **Nhân vật & Phòng tối đa 8 người**:
+7. **Nhân vật & Phòng tối đa 8 người**:
    - Chọn nhân vật ở sảnh (nút "Chọn nhân vật" mở danh sách 69 mục có tìm kiếm/lọc nhóm: 8 nhân vật gốc vẽ SVG riêng — Bác sĩ Tú dùng hình cố định `characters/images/bac-si-tu.png`, cô gái áo dài, anh nông dân, chị bán hàng, chú công an giao thông vui, em học sinh, bà bán trà đá, anh shipper — cùng các mục trống ảnh người nổi tiếng/hãng siêu xe/trường đại học hiện placeholder chữ cái phối màu, không ảnh/logo thật).
    - Hình cố định đặt trong `characters/images/` theo `id` (ví dụ `images/son-tung-m-tp.png`) được `build.mjs` tự nhúng; người chơi chỉ chọn nhân vật, không tải ảnh riêng.
    - Mỗi người một nhân vật không trùng trong phòng: host kiểm tra khi khách vào phòng (trùng thì tự đổi nhân vật trống + báo rõ) và khi đổi nhân vật lúc chờ (trùng thì báo rõ, giữ nguyên). Nhân vật hiện làm quân cờ trên bàn và avatar trong danh sách người chơi.

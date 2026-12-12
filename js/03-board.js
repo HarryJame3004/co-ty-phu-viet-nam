@@ -34,7 +34,7 @@ function renderBoard(b,state=null){
     let turnId=state&&state.started?state.players[state.turn]?.id:null;
     x.innerHTML=`${d[1]==='start'?'<div class="tileinner">':''}${d[3]?'<div class="stripe"></div>':''}${d[1]==='gotojail'?'<svg viewBox="0 0 40 38" width="28" height="25" aria-label="Cảnh sát"><path d="M7 35V18a13 13 0 0 1 26 0v17" fill="#a94f35" stroke="#292d25" stroke-width="2"/><circle cx="20" cy="13" r="7" fill="#d7a77a" stroke="#292d25"/><path d="M10 10h20l-3-6H13z" fill="#53684a" stroke="#292d25"/><path d="M15 21v14m10-14v14" stroke="#f2dfbd" stroke-width="3"/></svg>':''}<div class="nm">${esc(label)}</div><div class="price">${d[2]?d[2]+'₫':''}</div><div class="owner">${own!=null?esc(state.players[own]?.name||'')+subTag:''}</div><div class="houses">${state&&state.houses?.[i]?state.houses[i]===5?'⌂':'⌂'.repeat(state.houses[i]):''}</div><div class="tokens">${state?state.players.filter(q=>!q.out&&q.pos===i).map(q=>renderCharToken(q,q.id===turnId)).join(''):''}</div>${d[1]==='start'?'</div>':''}`;
     if(state&&state.started&&state.players[state.turn]?.pos===i)x.classList.add('current');
-    x.onclick=()=>{if(typeof handleLuckyBoardTileClick==='function'&&handleLuckyBoardTileClick(i))return;showTileDetail(i,false)};
+    x.onclick=()=>showTileDetail(i,false);
     b.append(x);
   });
   let mascotSrc=getCharacter('bac-si-tu')?.image||'';
@@ -240,8 +240,9 @@ function showTileDetail(i,isBuyPrompt=false){
   if(!d)return;
   if(d[1]!=='property'&&d[1]!=='station'&&d[1]!=='company'){
     let desc=d[1]==='start'?`Qua hoặc dừng tại đây nhận ${game?.pass||200}₫.`
-      :d[1]==='jail'?'Khách ghé thăm bình yên; người bị bắt phải đổ đôi hoặc trả 50₫ để ra.'
-      :d[1]==='free'?`Công viên nghỉ chân${game?.jackpot?` · Quỹ xóm hiện có ${game.jackpot}₫!`:'.'}`
+      :d[1]==='jail'?'Khách ghé thăm bình yên; người bị bắt giam tối đa 3 lượt, đổ đôi ra ngay, hết 3 lượt tự ra (hoặc trả 50₫/dùng thẻ).'
+      :d[1]==='vacation'?`Kỳ nghỉ: đáp vào mất 1 lượt đi${game?.jackpot?` · nhận Quỹ xóm ${game.jackpot}₫`:''}.`
+      :d[1]==='travel'?'Du lịch: đáp vào được chọn bay tới ô bất kỳ, ô đích xử lý như đáp bình thường.'
       :d[1]==='gotojail'?'Bị đưa thẳng vào tù, không qua Trạm.'
       :d[1]==='tax'?`Nộp thuế ${d[2]}₫ vào Quỹ xóm.`
       :'Rút 1 thẻ ngẫu nhiên (có cơ hội kích hoạt mini-game tri thức!).';
@@ -306,17 +307,4 @@ function showTileDetail(i,isBuyPrompt=false){
   `);
 }
 
-function renderLobbyGallery(){
-  let g=$('#lobbyGallery');
-  if(!g||typeof PLACE_IMAGES==='undefined')return;
-  let keys=Object.keys(PLACE_IMAGES);
-  let items=keys.map(k=>`<button type="button" class="gallery-item" data-place="${k}"><img src="${PLACE_IMAGES[k]}" alt="${esc(PLACE_CAPTIONS[k]||k)}"><span>${esc((PLACE_CAPTIONS[k]||k).split('—')[0].trim())}</span></button>`).join('');
-  g.innerHTML=`<div class="gallery-track">${items}${items}</div>`;
-  g.querySelectorAll('.gallery-item').forEach(btn=>{
-    btn.onclick=()=>{
-      let k=btn.dataset.place;
-      showModal(`<div class="detail-photo-wrap"><img class="detail-hero-img" src="${PLACE_IMAGES[k]}" alt="${esc(PLACE_CAPTIONS[k]||k)}"><div class="detail-photo-cap"><b>${esc(PLACE_CAPTIONS[k]||k)}</b><span>Ảnh địa danh Việt Nam trong chế độ 63 tỉnh thành</span></div></div>`);
-    };
-  });
-}
 

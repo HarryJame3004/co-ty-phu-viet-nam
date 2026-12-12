@@ -90,6 +90,7 @@ window.swapSecret=x=>submitPending('secret',{secret:x});
 window.swapGuess=x=>submitPending('guess',{guess:x});
 window.swapExecute=()=>submitPending(game.pending.kind,{target:+$('#swapTo').value,own:+($('#swapOwn')?.value||-1),other:+($('#swapOther')?.value||-1)});
 window.refreshPending=()=>render();
+window.travelPick=i=>{if(online&&!isHost){closeModal();sendNet({type:'action',id:myId,action:'travel',value:i})}else travelTo(i)};
 window.cayPropose=()=>caySend('propose');
 window.cayVote=yes=>caySend('vote',yes);
 window.cayOff=()=>caySend('off');

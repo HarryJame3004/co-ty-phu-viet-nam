@@ -98,7 +98,7 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
 .board.board-72 .tile[data-kind="luck"] .nm::before{width:1.6em;height:1.15em}
 .board.board-72 .tile[data-kind="start"] .nm::before{font-size:1.35em}
 .board.board-72 .tile[data-kind="jail"] .nm::before{width:1.6em;height:1.25em}
-.board.board-72 .tile[data-kind="free"] .nm::before{font-size:1.45em}
+.board.board-72 .tile[data-kind="vacation"] .nm::before{font-size:1.45em}
 .board.board-72 .tile[data-kind="tax"] .nm::before{font-size:1.15em}
 .board.board-72 .tile[data-kind="gotojail"] svg{width:52%;min-width:14px}
 .tile.clickable{cursor:pointer}
@@ -207,12 +207,12 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
   background:repeating-linear-gradient(90deg,#1e293b 0 13%,#fff7ed 13% 30%);
   box-shadow:0 2px 0 rgba(0,0,0,.15);
 }
-.tile[data-kind="free"]{
+.tile[data-kind="vacation"]{
   background:linear-gradient(135deg,#bbf7d0 0%,#4ade80 100%);
 }
-.tile[data-kind="free"] .nm{color:#14532d;font-weight:900}
-.tile[data-kind="free"] .nm::before{
-  content:"🌳";display:block;font-size:2.2em;line-height:1.05;
+.tile[data-kind="vacation"] .nm{color:#14532d;font-weight:900}
+.tile[data-kind="vacation"] .nm::before{
+  content:"🏖️";display:block;font-size:2.2em;line-height:1.05;
   filter:drop-shadow(0 1px 0 #ffffff);
 }
 .tile[data-kind="gotojail"]{
@@ -579,6 +579,196 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
   .char-avatar-lg{width:54px;height:54px}
   .char-chip{width:66px}
 }
+
+.tile[data-kind="travel"]{
+  background:linear-gradient(135deg,#bae6fd 0%,#38bdf8 100%);
+}
+.tile[data-kind="travel"] .nm{color:#075985;font-weight:900}
+.tile[data-kind="travel"] .nm::before{
+  content:"✈️";display:block;font-size:2em;line-height:1.05;
+  filter:drop-shadow(0 1px 0 #ffffff);
+}
+.travel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;max-height:52vh;overflow:auto;padding:2px}
+.travel-opt{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;padding:7px 9px}
+.travel-opt small{opacity:.75;font-size:.78em}
+
+/* Sảnh vào game: một thẻ căn giữa, không preview bàn cờ */
+.lobby-wrap{display:grid;place-items:center;min-height:calc(100dvh - 76px);padding:18px 14px 28px}
+.lobby-card{width:min(540px,100%);padding:22px;border-width:3px}
+.lobby-head{display:flex;align-items:center;gap:14px}
+.lobby-head h1{margin:0 0 6px;font-size:clamp(24px,5.4vw,34px);line-height:1.08}
+.lobby-mascot{flex:0 0 auto;width:76px;height:76px;display:grid;place-items:center}
+.lobby-mascot img,.lobby-mascot svg{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 5px rgba(15,23,42,.25))}
+.lobby-card .lobby-slogan{margin:0;text-align:left;font-size:13px}
+.lobby-sub{margin:12px 0 4px;color:var(--muted);font-weight:700}
+.lobby-label{display:block;margin:14px 0 6px;font-weight:900;color:#0369a1}
+.lobby-input{width:100%;min-height:52px;font-size:16px;padding:12px 14px;border-radius:12px}
+#roomCode{text-transform:uppercase;letter-spacing:.18em;font-weight:900;text-align:center}
+.lobby-big{width:100%;min-height:54px;font-size:17px;border-radius:14px;margin-top:10px}
+.lobby-joinrow{align-items:stretch;margin:0}
+.lobby-joinrow .lobby-big{width:auto;margin-top:0;padding:0 22px}
+.lobby-divider{display:flex;align-items:center;gap:10px;margin:18px 0 12px;color:var(--muted);font-size:13px;font-weight:800}
+.lobby-divider::before,.lobby-divider::after{content:"";flex:1;border-top:2px dashed #cbd5e1}
+.invite-banner{margin-top:12px;padding:11px 13px;border:2px solid #16a34a;background:#dcfce7;border-radius:12px;font-weight:800;color:#14532d}
+.lobby-note{margin:10px 0 0;text-align:center}
+.lobby-card .char-strip{max-width:100%}
+.invite-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%}
+.invite-row input{flex:1 1 180px;min-width:0;font-size:13px;padding:8px 10px}
+.invite-row button{flex:0 0 auto}
+@media(max-width:560px){
+  .lobby-wrap{place-items:start center;min-height:0;padding:10px 8px 20px}
+  .lobby-card{padding:16px 14px;border-radius:16px}
+  .lobby-mascot{width:58px;height:58px}
+  .lobby-head{gap:10px}
+  .lobby-joinrow{flex-wrap:nowrap}
+  .lobby-joinrow .lobby-big{padding:0 16px}
+  .mode-picker{grid-template-columns:1fr 1fr}
+  .mode-btn{min-height:48px}
+}
+html,body{overflow-x:hidden}
+.lobby-wrap>*{min-width:0}
+.lobby-card{min-width:0;max-width:100%}
+.lobby-head>div{min-width:0}
+.char-lobby-box{min-width:0;max-width:100%}
+@media(max-width:560px){
+  .top{gap:8px;padding:8px 10px}
+  .brand{min-width:0;font-size:16px}
+  .brand small{font-size:9px;letter-spacing:.06em}
+  .top button{padding:7px 9px;font-size:12.5px;white-space:nowrap}
+}
+
+/* ===== Bố cục MỘT MÀN HÌNH: trang không cuộn khi chơi ===== */
+html,body{height:100dvh}
+body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.top{flex:0 0 auto;position:static;padding:7px 16px}
+.brand{font-size:19px}
+.brand small{display:inline;margin-left:10px;font-size:10.5px}
+.top button{padding:7px 12px}
+.lobby-wrap{flex:1 1 auto;min-height:0;overflow-y:auto}
+.wrap{
+  flex:1 1 auto;min-height:0;width:100%;max-width:none;margin:0;
+  padding:10px 14px;gap:14px;
+  grid-template-columns:minmax(0,1fr) 364px;align-items:stretch;
+}
+.board-wrap{
+  align-self:center;justify-self:center;
+  width:min(100%,calc(100dvh - 96px),920px);
+  max-width:920px;container-type:inline-size;
+}
+/* Chữ ô co theo kích thước bàn thật (cqw), không theo chiều ngang cửa sổ */
+.tile{font-size:clamp(5.5px,1.5cqw,11px)}
+.board.board-72 .tile{font-size:clamp(4.2px,.92cqw,8.5px)}
+.tokens{font-size:clamp(10px,2.3cqw,17px)}
+.char-token{width:clamp(13px,3cqw,22px);height:clamp(13px,3cqw,22px)}
+.board.board-72 .char-token{width:clamp(9px,2cqw,16px);height:clamp(9px,2cqw,16px)}
+.center h1{font-size:clamp(18px,7.2cqw,52px)}
+.center .subtitle{font-size:clamp(7px,1.7cqw,12px)}
+.center .law{font-size:clamp(7.5px,1.7cqw,12px)}
+.deck-stack{width:clamp(40px,12cqw,88px);height:clamp(54px,16cqw,116px);font-size:clamp(8px,1.9cqw,14px)}
+.deck-dollar{width:clamp(18px,4.6cqw,36px);height:clamp(18px,4.6cqw,36px);font-size:clamp(12px,3cqw,23px)}
+.side{min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 4px 6px 2px;gap:10px}
+.side-tabs{display:none}
+.control-card{flex:0 0 auto}
+.dice{font-size:34px;min-height:42px;line-height:1.15}
+.actions button{min-height:52px;font-size:16px}
+.actions button.primary,.actions button.green{min-height:64px;font-size:20px;border-radius:16px}
+.invite-row button{min-height:44px;font-size:14.5px;padding:9px 14px}
+#copyInviteBtn{flex:1 1 auto}
+.log{height:150px}
+.chatlog{height:76px}
+
+/* Điện thoại dọc: bàn trên, điều khiển + tab dưới, trang không cuộn */
+@media(max-width:850px){
+  .top{padding:5px 10px}
+  .brand{font-size:16px}
+  .brand small{display:none}
+  .top button{padding:6px 9px;font-size:12.5px;min-height:36px}
+  .wrap{display:flex;flex-direction:column;padding:6px;gap:6px}
+  .board-wrap{
+    flex:0 0 auto;width:min(100%,calc(100dvh - 378px));
+    padding:3px;border-width:3px;border-radius:12px;
+    box-shadow:0 5px 0 #0284c7,0 10px 20px rgba(15,23,42,.18);
+  }
+  .side{
+    flex:1 1 auto;min-height:0;width:100%;
+    display:flex;flex-direction:column;overflow:hidden;padding:0;gap:6px;
+  }
+  .control-card{padding:8px 10px;border-radius:14px}
+  .room-bar{font-size:12.5px;margin-bottom:5px;padding-bottom:5px;gap:5px}
+  .invite-row input{flex:1 1 120px;padding:7px 8px}
+  .invite-row button{min-height:42px;padding:8px 10px}
+  .status{font-size:14.5px;min-height:20px}
+  .dice{font-size:30px;min-height:36px}
+  .actions{gap:6px}
+  .actions button{min-height:46px;font-size:14.5px;padding:8px}
+  .actions button.primary,.actions button.green{min-height:62px;font-size:20px}
+  .side-tabs{display:flex;flex:0 0 auto;gap:5px}
+  .side-tabs button{
+    flex:1;min-height:42px;padding:6px 2px;font-size:12.5px;border-radius:11px;
+    background:#ffffff;box-shadow:0 3px 0 #18181b;
+  }
+  .side-tabs button.active{background:linear-gradient(180deg,#fef08a,#facc15)}
+  .side .tab-card{display:none}
+  .side .tab-card.tab-open{
+    display:flex;flex-direction:column;flex:1 1 auto;min-height:0;
+    overflow-y:auto;padding:9px 11px;border-radius:14px;
+  }
+  .side .tab-card h3{font-size:15px;margin-bottom:6px}
+  .players{gap:5px}
+  .player{padding:5px 7px;grid-template-columns:34px 1fr auto}
+  .char-avatar-sm{width:28px;height:28px}
+  .log{flex:1 1 auto;min-height:0;height:auto}
+  .chatlog{flex:1 1 auto;min-height:34px;height:auto}
+  .card:first-child,.card.logcard{grid-column:auto}
+}
+@media(max-width:430px){
+  .board{gap:1.5px;border-width:1.5px}
+  .tile{padding:1px;line-height:1.04}
+  .tile .stripe{margin:-1px -1px 1px;min-height:3px;border-bottom-width:1px}
+  .board.board-72 .tile .price{display:none}
+  .board.board-72 .tile .stripe{min-height:2px}
+  .center-content{padding:1% 0 5%}
+  .center-art{gap:4%}
+}
+/* Điện thoại ngang / màn thấp: bàn trái, panel phải cuộn nội bộ */
+@media(max-height:540px) and (min-width:560px){
+  .brand small{display:none}
+  .wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;padding:6px;gap:10px}
+  .board-wrap{width:min(100%,calc(100dvh - 84px))}
+  .side{overflow-y:auto}
+  .side-tabs{display:none}
+  .side .tab-card{display:block}
+  .dice{font-size:28px;min-height:34px}
+  .actions button.primary,.actions button.green{min-height:56px;font-size:18px}
+}
+.board-wrap{min-height:0;overflow:hidden}
+.board{grid-template-columns:repeat(11,minmax(0,1fr));grid-template-rows:repeat(11,minmax(0,1fr))}
+.board.board-72{grid-template-columns:repeat(19,minmax(0,1fr));grid-template-rows:repeat(19,minmax(0,1fr))}
+.tile{min-height:0}
+@media(max-width:850px){
+  .board-wrap{width:min(100%,calc(100dvh - 414px))}
+  .control-card{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}
+  .control-card>*{grid-column:1/-1;min-width:0}
+  .control-card>.status{grid-column:1}
+  .control-card>.dice{grid-column:2;font-size:26px;min-height:32px}
+  .invite-row{flex-wrap:nowrap}
+  .invite-row input{display:none}
+  #copyInviteBtn{flex:1 1 auto}
+  .room-bar{flex-wrap:nowrap}
+  .room-bar>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:850px){
+  .room-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .room-bar .invite-row{grid-column:1/-1}
+  .room-bar button{white-space:nowrap;min-height:40px}
+  .invite-row button{white-space:nowrap}
+}
+@media(max-width:850px){
+  .board-wrap{width:min(100%,calc(100dvh - 442px))}
+  .side-tabs button{font-size:11.5px;white-space:nowrap;min-height:40px}
+  .actions button{min-height:42px}
+  .control-card{padding:7px 9px}
+}
 </style>
 </head>
 <body>
@@ -590,44 +780,48 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
   </div>
 </header>
 
-<main id="lobby" class="wrap">
-  <section class="board-wrap" aria-label="Xem trước bàn cờ">
-    <div id="previewBoard" class="board"></div>
+<main id="lobby" class="lobby-wrap">
+  <section class="card lobby-card">
+    <div class="lobby-head">
+      <div id="lobbyMascot" class="lobby-mascot" aria-hidden="true"></div>
+      <div>
+        <h1>Cờ Tỷ Phú Việt Nam</h1>
+        <p class="lobby-slogan">“Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú”</p>
+      </div>
+    </div>
+    <p class="lobby-sub">Chơi cùng 2–8 người thật. Không cần tài khoản — đặt tên, chọn nhân vật là vào chơi.</p>
+    <div id="inviteBanner" class="invite-banner hidden"></div>
+
+    <label class="lobby-label" for="onlineName">Tên của bạn</label>
+    <input id="onlineName" class="lobby-input" maxlength="18" placeholder="Ví dụ: Khôi" autocomplete="nickname">
+
+    <div class="char-lobby-box">
+      <div class="char-lobby-head"><b>🎭 Chọn nhân vật</b><span class="small">Không trùng trong phòng</span></div>
+      <div id="lobbyCharPreview" class="char-preview-card"></div>
+      <div id="lobbyCharStrip" class="char-strip" aria-label="Nhân vật"></div>
+    </div>
+
+    <div id="modeBox">
+      <div class="lobby-label">Chế độ bàn cờ <span class="small">(chủ phòng chọn)</span></div>
+      <div class="mode-picker" role="group" aria-label="Chọn chế độ bàn cờ">
+        <button type="button" id="modeClassicBtn" class="mode-btn active">🏙️ Cổ điển (40 ô)</button>
+        <button type="button" id="modeVn63Btn" class="mode-btn">🇻🇳 63 Tỉnh (72 ô)</button>
+      </div>
+      <button id="createRoom" class="primary lobby-big">🎲 Tạo phòng &amp; lấy link mời</button>
+    </div>
+
+    <div class="lobby-divider"><span>hoặc vào phòng của bạn bè</span></div>
+    <div class="formrow lobby-joinrow">
+      <input id="roomCode" class="lobby-input" maxlength="6" placeholder="Mã phòng" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button id="joinRoom" class="lobby-big" style="flex:0 0 auto">Vào phòng</button>
+    </div>
+
+    <div id="onlineInfo" class="small" style="margin-top:8px"></div>
+    <div class="formrow" style="margin-top:10px">
+      <button id="rulesBtn">📜 Luật chơi</button>
+    </div>
+    <p class="small lobby-note">Qua Trạm +200₫ · người ít tiền nhất nhận thêm 100₫ công khai · chế độ cay chỉ bật khi cả phòng đồng ý.</p>
   </section>
-  <aside class="side lobby-side">
-    <div id="lobbyGallery" class="lobby-gallery" aria-label="Địa danh Việt Nam"></div>
-    <section class="card">
-      <h1 style="color:var(--rust);margin-top:0">Cờ Tỷ Phú Việt Nam</h1>
-      <p class="lobby-slogan">“Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú”</p>
-      <p>Chơi cùng 2–8 người thật qua phòng trực tuyến. Host làm trọng tài; cả phòng thấy luật, lượt chơi và hành động đang chờ.</p>
-      <div class="formrow">
-        <button id="showOnline" class="primary">Tạo phòng / Vào phòng</button>
-        <button id="rulesBtn">📜 Luật chơi</button>
-      </div>
-      <div id="onlineSetup">
-        <h3>Chế độ bàn cờ &amp; Phòng trực tuyến</h3>
-        <div class="mode-picker" role="group" aria-label="Chọn chế độ bàn cờ">
-          <button type="button" id="modeClassicBtn" class="mode-btn active">🏙️ Cổ điển (40 ô)</button>
-          <button type="button" id="modeVn63Btn" class="mode-btn">🇻🇳 63 Tỉnh (72 ô)</button>
-        </div>
-        <p class="small">Qua Trạm +200₫; người ít tiền nhất nhận thêm 100₫ công khai. Chế độ cay chỉ bật khi mọi người đồng ý.</p>
-        <div class="char-lobby-box">
-          <div class="char-lobby-head"><b>🎭 Chọn nhân vật</b><span class="small">Không trùng trong phòng · tối đa 8 người</span></div>
-          <div id="lobbyCharPreview" class="char-preview-card"></div>
-          <div id="lobbyCharStrip" class="char-strip" aria-label="Nhân vật gốc"></div>
-        </div>
-        <div class="formrow">
-          <input id="onlineName" maxlength="18" placeholder="Tên của bạn">
-          <button id="createRoom" class="primary" style="flex:0 0 auto">Tạo phòng</button>
-        </div>
-        <div class="formrow">
-          <input id="roomCode" maxlength="6" placeholder="Mã phòng">
-          <button id="joinRoom" style="flex:0 0 auto">Vào phòng</button>
-        </div>
-        <div id="onlineInfo" class="small" style="margin-top:8px"></div>
-      </div>
-    </section>
-  </aside>
 </main>
 
 <main id="game" class="wrap hidden">
@@ -635,7 +829,7 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
     <div id="board" class="board"></div>
   </section>
   <aside class="side">
-    <section class="card">
+    <section class="card control-card">
       <div id="roomBar" class="room-bar hidden"></div>
       <div class="status" id="status"></div>
       <div id="eventBanner" class="event-banner hidden"></div>
@@ -645,19 +839,26 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
       <div id="pendingBox"></div>
       <div id="cayBox" class="caybox"></div>
     </section>
-    <section class="card">
+    <nav class="side-tabs" aria-label="Chi tiết ván đấu">
+      <button type="button" data-tab="players" class="active">👥 Người chơi</button>
+      <button type="button" data-tab="assets">🏠 Đất</button>
+      <button type="button" data-tab="trade">🤝 Đổi</button>
+      <button type="button" data-tab="chat">💬 Chat</button>
+      <button type="button" data-tab="log">📜 Log</button>
+    </nav>
+    <section class="card tab-card" data-tab="players">
       <h3>Người chơi</h3>
       <div id="players" class="players"></div>
     </section>
-    <section class="card">
+    <section class="card tab-card" data-tab="assets">
       <h3>Đất của bạn</h3>
       <div id="assets"></div>
     </section>
-    <section class="card">
+    <section class="card tab-card" data-tab="trade">
       <h3>Trao đổi</h3>
       <div id="tradeArea" class="tradebox"></div>
     </section>
-    <section class="card">
+    <section class="card tab-card" data-tab="chat">
       <h3>Trò chuyện</h3>
       <div class="chatlog" id="chatlog"></div>
       <div class="chatrow">
@@ -674,7 +875,7 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
         <button data-emoji="🫵 hết tiền chưa?">🫵 cà khịa</button>
       </div>
     </section>
-    <section class="card logcard">
+    <section class="card logcard tab-card" data-tab="log">
       <h3>Nhật ký ván đấu</h3>
       <div id="log" class="log"></div>
     </section>
@@ -719,15 +920,15 @@ const data=[
   ['Thuế lợi tức','tax',200],['Bến xe Lục Tỉnh','station',200],['Thị Nghè','property',100,'light'],['Cơ hội','chance'],
   ['Hàng Xanh','property',100,'light'],['Cầu Kiệu','property',120,'light'],['Thăm tù','jail'],['Phan Đình Phùng','property',140,'pink'],
   ['Công ty điện lực','company',150],['Trịnh Minh Thế','property',140,'pink'],['Lý Thái Tổ','property',160,'pink'],['Bến xe lam Chợ Lớn','station',200],
-  ['Đại lộ Hùng Vương','property',180,'orange'],['Khí vận','luck'],['Đại lộ Gia Long','property',180,'orange'],['Nguyễn Huệ','property',200,'orange'],
-  ['Công viên','free'],['Đường Công Lý','property',220,'red'],['Cơ hội','chance'],['Đại lộ Thống Nhất','property',220,'red'],
+  ['Đại lộ Hùng Vương','property',180,'orange'],['Du lịch','travel'],['Đại lộ Gia Long','property',180,'orange'],['Nguyễn Huệ','property',200,'orange'],
+  ['Kỳ nghỉ','vacation'],['Đường Công Lý','property',220,'red'],['Cơ hội','chance'],['Đại lộ Thống Nhất','property',220,'red'],
   ['Đại lộ Cộng Hòa','property',240,'red'],['Bến xe An Đông','station',200],['Đại lộ Hồng Thập Tự','property',260,'yellow'],['Hai Bà Trưng','property',260,'yellow'],
   ['Công ty thủy cục','company',150],['Xa lộ Biên Hòa','property',280,'yellow'],['Vô tù','gotojail'],['Phan Thanh Giản','property',300,'green'],
   ['Lê Văn Duyệt','property',300,'green'],['Khí vận','luck'],['Nguyễn Thái Học','property',320,'green'],['Bến xe lam Sài Gòn','station',200],
   ['Cơ hội','chance'],['Nha Trang','property',350,'dark'],['Thuế lương bổng','tax',100],['Cố đô Huế','property',400,'dark']
 ];
 
-// 63 Provinces & Municipalities board (72 tiles = 63 properties + 4 corners + 2 chance + 2 luck + 1 tax)
+// 63 Provinces & Municipalities board (72 tiles = 63 properties + 4 corners + 2 chance + 1 luck + 1 travel + 1 tax)
 // Each entry: [fullName, kind, price, colorGroup, shortName]
 const VN63_DATA=[
   ['Trạm khởi hành','start',0,null,'KHỞI HÀNH'],
@@ -766,7 +967,7 @@ const VN63_DATA=[
   ['Quảng Bình','property',200,'bactrungbo','Q.Bình'],
   ['Quảng Trị','property',130,'bactrungbo','Q.Trị'],
   ['Thừa Thiên Huế','property',300,'bactrungbo','TT.Huế'],
-  ['Công viên','free',0,null,'CÔNG VIÊN'],
+  ['Kỳ nghỉ','vacation',0,null,'KỲ NGHỈ'],
   ['Đà Nẵng','property',360,'namtrungbo','Đà Nẵng'],
   ['Quảng Nam','property',260,'namtrungbo','Q.Nam'],
   ['Quảng Ngãi','property',150,'namtrungbo','Q.Ngãi'],
@@ -793,7 +994,7 @@ const VN63_DATA=[
   ['Bến Tre','property',150,'taynambo','Bến Tre'],
   ['Trà Vinh','property',120,'taynambo','Trà Vinh'],
   ['Vĩnh Long','property',140,'taynambo','Vĩnh Long'],
-  ['Khí vận','luck',0,null,'KHÍ VẬN'],
+  ['Du lịch','travel',0,null,'DU LỊCH'],
   ['Đồng Tháp','property',150,'taynambo','Đ.Tháp'],
   ['An Giang','property',180,'taynambo','An Giang'],
   ['Kiên Giang','property',300,'taynambo','K.Giang'],
@@ -1688,8 +1889,9 @@ function showTileDetail(i,isBuyPrompt=false){
   if(!d)return;
   if(d[1]!=='property'&&d[1]!=='station'&&d[1]!=='company'){
     let desc=d[1]==='start'?`Qua hoặc dừng tại đây nhận ${game?.pass||200}₫.`
-      :d[1]==='jail'?'Khách ghé thăm bình yên; người bị bắt phải đổ đôi hoặc trả 50₫ để ra.'
-      :d[1]==='free'?`Công viên nghỉ chân${game?.jackpot?` · Quỹ xóm hiện có ${game.jackpot}₫!`:'.'}`
+      :d[1]==='jail'?'Khách ghé thăm bình yên; người bị bắt giam tối đa 3 lượt, đổ đôi ra ngay, hết 3 lượt tự ra (hoặc trả 50₫/dùng thẻ).'
+      :d[1]==='vacation'?`Kỳ nghỉ: đáp vào mất 1 lượt đi${game?.jackpot?` · nhận Quỹ xóm ${game.jackpot}₫`:''}.`
+      :d[1]==='travel'?'Du lịch: đáp vào được chọn bay tới ô bất kỳ, ô đích xử lý như đáp bình thường.'
       :d[1]==='gotojail'?'Bị đưa thẳng vào tù, không qua Trạm.'
       :d[1]==='tax'?`Nộp thuế ${d[2]}₫ vào Quỹ xóm.`
       :'Rút 1 thẻ ngẫu nhiên (có cơ hội kích hoạt mini-game tri thức!).';
@@ -1754,19 +1956,6 @@ function showTileDetail(i,isBuyPrompt=false){
   `);
 }
 
-function renderLobbyGallery(){
-  let g=$('#lobbyGallery');
-  if(!g||typeof PLACE_IMAGES==='undefined')return;
-  let keys=Object.keys(PLACE_IMAGES);
-  let items=keys.map(k=>`<button type="button" class="gallery-item" data-place="${k}"><img src="${PLACE_IMAGES[k]}" alt="${esc(PLACE_CAPTIONS[k]||k)}"><span>${esc((PLACE_CAPTIONS[k]||k).split('—')[0].trim())}</span></button>`).join('');
-  g.innerHTML=`<div class="gallery-track">${items}${items}</div>`;
-  g.querySelectorAll('.gallery-item').forEach(btn=>{
-    btn.onclick=()=>{
-      let k=btn.dataset.place;
-      showModal(`<div class="detail-photo-wrap"><img class="detail-hero-img" src="${PLACE_IMAGES[k]}" alt="${esc(PLACE_CAPTIONS[k]||k)}"><div class="detail-photo-cap"><b>${esc(PLACE_CAPTIONS[k]||k)}</b><span>Ảnh địa danh Việt Nam trong chế độ 63 tỉnh thành</span></div></div>`);
-    };
-  });
-}
 
 function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=false){
   clearMiniTimers();
@@ -1796,7 +1985,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     boardMode:mode,
     players:ps,turn:0,owners:Array(len).fill(null),houses:Array(len).fill(0),mortgaged:Array(len).fill(false),
     subAreas:{},regionBonusClaimed:{},
-    log:[],round:0,doubles:0,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,
+    log:[],round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,
     auction:null,trade:null,event:null,eventRounds:0,deck:{chance:0,luck:0},winner:null,jackpot:0,seq:0,
     lastCard:null,cardSeq:0,confettiSeq:0,confettiKind:'fest',
     started:!net,roomCode:net?room:'',
@@ -1861,8 +2050,13 @@ function render(){
   if(online){
     rb.classList.remove('hidden');
     let rc=game.roomCode||room;
-    rb.innerHTML=`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · ${game.players.length}/${MAX_PLAYERS}${game.started?' · Đang chơi':' · Chờ'}</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`;
+    rb.innerHTML=`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · ${game.players.length}/${MAX_PLAYERS}${game.started?' · Đang chơi':' · Chờ'}</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`
+      +`<div class="invite-row"><input id="inviteLinkInput" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng"><button type="button" id="copyInviteBtn" class="green">🔗 Chép link mời</button><button type="button" id="shareInviteBtn">📤 Chia sẻ</button></div>`
+      +(game.started?'':'<div class="small" style="width:100%">Gửi link mời cho bạn bè — họ mở link, đặt tên, chọn nhân vật là vào phòng.</div>');
     $('#copyCodeBtn').onclick=copyRoomCode;
+    $('#copyInviteBtn').onclick=()=>copyInviteLink(rc);
+    $('#shareInviteBtn').onclick=()=>shareInviteLink(rc);
+    $('#inviteLinkInput').onclick=e=>e.target.select();
   }else rb.classList.add('hidden');
 
   let curTileName=board[current()?.pos||0]?.[0]||'';
@@ -1882,6 +2076,10 @@ function render(){
             ?`Đấu giá · lượt ${game.auction?.bidder>=0?game.players[game.auction.bidder].name:'kết thúc'}`
             :game.phase==='jail'
               ?`${current().name} đang trong tù`
+              :game.phase==='travel'
+                ?`${current().name} chọn ô để du lịch tới`
+                :game.phase==='done'&&game.extraRoll
+                  ?`${current().name} đổ đôi — được đổ tiếp`
               :game.phase==='trade'
                 ?`${game.players[game.trade?.to]?.name||'Người chơi'} xem đề nghị trao đổi`
                 :game.phase==='done'
@@ -2052,12 +2250,43 @@ function actions(){
   }else if(game.phase==='jail'){
     actBtn('Đổ đôi để ra tù','jail',null,()=>jailRoll(),'primary');
     actBtn('Trả 50₫','payjail',null,()=>payJail());
+  }else if(game.phase==='travel'){
+    addLocal('✈️ Chọn ô để du lịch tới',openTravelPicker,'primary full');
   }else if(game.phase==='done'){
-    actBtn('Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
+    if(game.extraRoll&&!current().jail&&!current().out){
+      actBtn('🎲 Đổ tiếp (xúc xắc đôi)','extraroll',null,()=>extraRoll(),'primary full');
+    }else actBtn('Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
   }
 }
 
 function clearTile(){game.phase='done';render();persist();}
+function extraRoll(fromNet=false){
+  if(!game||game.phase!=='done'||!game.extraRoll||(online&&!fromNet&&!activeHuman()))return;
+  if(current().jail||current().out){game.extraRoll=false;render();persist();return}
+  game.extraRoll=false;game.phase='roll';
+  log(`${current().name} đổ tiếp nhờ xúc xắc đôi.`);
+  render();persist();return roll(fromNet);
+}
+function openTravelPicker(){
+  if(!game||game.phase!=='travel'||!activeHuman())return;
+  let board=activeBoard(),p=current();
+  let btns=board.map((d,i)=>i===p.pos?'':`<button type="button" class="travel-opt" onclick="window.travelPick(${i})"><b>${esc(d[4]||d[0])}</b><small>${d[2]&&d[1]!=='tax'?d[2]+'₫':esc({start:'Nhận tiền',jail:'Thăm tù',vacation:'Mất 1 lượt',gotojail:'Vào tù',chance:'Rút thẻ',luck:'Rút thẻ',tax:'Nộp '+d[2]+'₫'}[d[1]]||'')}</small></button>`).join('');
+  showModal(`<h2>✈️ Du lịch — chọn ô muốn tới</h2><p class="small">Bay thẳng tới ô bất kỳ, ô đích xử lý như đáp bình thường (mua đất, trả thuê, rút thẻ, vào tù…).</p><div class="travel-grid">${btns}</div>`);
+}
+async function travelTo(i,fromNet=false){
+  if(!game||game.phase!=='travel'||(online&&!fromNet&&!activeHuman()))return;
+  let board=activeBoard(),p=current();
+  i=Number(i);
+  if(!Number.isInteger(i)||i<0||i>=board.length||i===p.pos)return;
+  closeModal();
+  game.phase='rolling';
+  log(`✈️ ${p.name} du lịch tới ${board[i][0]}.`);
+  p.pos=i;sfx('bonus');render();persist();
+  await delay(350);
+  await land(game.turn,{viaTravel:true});
+  if(current().jail||current().out)game.extraRoll=false;
+  render();persist();
+}
 async function roll(fromNet=false){
   if(!game||!game.started||game.phase!=='roll'||(online&&!fromNet&&!activeHuman()))return;
   game.phase='rolling';render();persist();
@@ -2069,16 +2298,22 @@ async function roll(fromNet=false){
   game.lastRoll=a+b;
   log(`${p.name} đổ ${a} + ${b} = ${a+b}.`);sfx('dice');
   if(p.jail){
-    if(a===b){p.jail=0;log(`${p.name} đổ đôi, ra tù.`);sfx('jail');}
-    else{p.jail--;log(`${p.name} vẫn ở tù (${p.jail} lượt còn lại).`);game.phase='done';render();persist();return}
+    if(a===b){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp ${a+b} ô.`);sfx('jail');}
+    else{
+      p.jail--;
+      if(p.jail<=0){p.jail=0;log(`${p.name} đã ở tù đủ 3 lượt, được ra tù. Lượt sau đổ bình thường.`)}
+      else log(`${p.name} vẫn ở tù (còn tối đa ${p.jail} lượt nữa).`);
+      game.phase='done';render();persist();return;
+    }
   }else if(a===b){
     game.doubles++;
-    if(game.doubles>=3){sendJail(game.turn);game.doubles=0;clearTile();return}
+    if(game.doubles>=3){log(`${p.name} đổ đôi 3 lần liên tiếp!`);sendJail(game.turn);clearTile();return}
+    game.extraRoll=true;
+    log(`${p.name} đổ xúc xắc đôi (${game.doubles}/3) — xử lý xong ô này được đổ tiếp một lượt.`);
   }
   await moveSteps(game.turn,a+b);
-  if(game.phase==='roll'){if(a===b){game.phase='roll';render();}else clearTile()}
-  else if(game.phase==='done'&&a===b){game.phase='roll';render()}
-  else render();
+  if(current().jail||current().out)game.extraRoll=false;
+  render();
   persist();
 }
 function delay(ms){return new Promise(r=>setTimeout(r,ms))}
@@ -2105,7 +2340,7 @@ async function moveSteps(pi,count){
   await land(pi);
 }
 
-async function land(pi){
+async function land(pi,opts={}){
   let board=activeBoard(),p=game.players[pi],d=board[p.pos],own=game.owners[p.pos];
   if(d[1]==='property'||d[1]==='station'||d[1]==='company'){
     if(own===null){
@@ -2145,13 +2380,26 @@ async function land(pi){
     }
   }else if(d[1]==='gotojail'){
     sendJail(pi);
-  }else if(d[1]==='free'&&(game.jackpot||0)>0){
-    let prize=game.jackpot;game.jackpot=0;p.cash+=prize;
-    log(`${p.name} ghé Công viên và nhận Quỹ xóm ${prize}₫.`);
-    triggerConfettiEvent('fest');sfx('bonus');
+  }else if(d[1]==='vacation'){
+    let prize=game.jackpot||0;
+    if(prize>0){game.jackpot=0;p.cash+=prize}
+    p.skipTurns=(p.skipTurns||0)+1;
+    log(`🏖️ ${p.name} vào ô Kỳ nghỉ${prize?`, nhận Quỹ xóm ${prize}₫`:''} — nghỉ dưỡng nên mất 1 lượt đi.`);
+    toast('Kỳ nghỉ: mất 1 lượt đi!');
+    if(prize)triggerConfettiEvent('fest');
+    sfx('bonus');
+  }else if(d[1]==='travel'){
+    game.phase='travel';
+    log(`✈️ ${p.name} đáp ô Du lịch — được chọn bay tới ô bất kỳ trên bàn.`);
+    toast('Ô Du lịch: chọn ô muốn tới!');
+    sfx('bonus');
+  }else if(d[1]==='start'&&opts.viaTravel){
+    p.cash+=game.pass;
+    log(`${p.name} du lịch về Trạm khởi hành, nhận ${game.pass}₫.`);
+    sfx('bonus');triggerConfettiEvent('fest');
   }else log(`${p.name} đến ${d[0]}.`);
   checkWinner();
-  if(game.phase!=='buy'&&game.phase!=='auction'&&game.phase!=='pending'&&game.phase!=='winner')game.phase='done';
+  if(game.phase!=='buy'&&game.phase!=='auction'&&game.phase!=='pending'&&game.phase!=='travel'&&game.phase!=='winner')game.phase='done';
   render();persist();
 }
 
@@ -2266,8 +2514,8 @@ function auctionContinue(){
   game.turn=q.bidder;render();persist();
 }
 function sendJail(pi){
-  let p=game.players[pi];p.pos=boardSpecial('jail');p.jail=3;
-  log(`${p.name} bị đưa vào tù: mặc áo sọc, ngồi đếm kiến đến hết lượt.`);
+  let p=game.players[pi];p.pos=boardSpecial('jail');p.jail=3;game.doubles=0;game.extraRoll=false;
+  log(`${p.name} bị đưa vào tù tối đa 3 lượt: đổ đôi thì ra ngay, hết 3 lượt tự ra.`);
   toast('Áo sọc lên đồ. Kiến trong sân đang chờ bạn đếm.');sfx('jail');
 }
 function payJail(fromNet=false){
@@ -2285,8 +2533,8 @@ function useJailCard(fromNet=false){
 async function jailRoll(fromNet=false){
   if(!game||game.phase!=='jail'||(online&&!fromNet&&!activeHuman()))return;
   let p=current();game.dice=diceRoll();render();await delay(300);
-  if(game.dice[0]===game.dice[1]){p.jail=0;log(`${p.name} đổ đôi, ra tù.`);await moveSteps(game.turn,game.dice[0]+game.dice[1]);}
-  else{p.jail--;log(`${p.name} chưa đổ được đôi.`);game.phase='done'}
+  if(game.dice[0]===game.dice[1]){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp.`);await moveSteps(game.turn,game.dice[0]+game.dice[1]);}
+  else{p.jail--;if(p.jail<=0){p.jail=0;log(`${p.name} đã ở tù đủ 3 lượt, được ra tù.`)}else log(`${p.name} chưa đổ được đôi, còn tối đa ${p.jail} lượt trong tù.`);game.phase='done'}
   render();persist();
 }
 function startBrokerSell(pi){
@@ -2320,7 +2568,7 @@ function findFeatureTile(){
   let board=activeBoard();
   if(getActiveMode()==='classic')return 19;
   let idx=board.findIndex(x=>x[0]==='TP. Hồ Chí Minh');
-  return idx>=0?idx:boardSpecial('free');
+  return idx>=0?idx:boardSpecial('vacation');
 }
 
 const decks={
@@ -2374,7 +2622,7 @@ const decks={
     ['Sổ đỏ thần tốc: giảm 50% chi phí xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Hàng xóm tốt bụng: miễn tiền thuê 1 lần',p=>{p.rentShield=(p.rentShield||0)+1},'shield'],
     ['Ra tù miễn phí: lưu thẻ phòng thân',p=>{p.jailCards++},'jail_free'],
-    ['Tiến đến Công viên nghỉ chân',async p=>await moveTo(p,boardSpecial('free')),'park'],
+    ['Tiến đến ô Kỳ nghỉ (mất 1 lượt)',async p=>await moveTo(p,boardSpecial('vacation')),'park'],
     ['Lễ hội xóm: nhận thưởng 100₫',p=>{p.cash+=100;triggerConfettiEvent('fest')},'festival'],
     ['Vào tù ngay, không qua Trạm',()=>sendJail(game.turn),'jail']
   ]
@@ -2566,7 +2814,7 @@ function nextTurn(fromNet=false){
     tries++;
   }while(tries<total*4);
 
-  game.round++;game.doubles=0;game.phase='roll';
+  game.round++;game.doubles=0;game.extraRoll=false;game.phase='roll';
   if(game.eventRounds){game.eventRounds--;if(!game.eventRounds)game.event=null}
   if(game.round>0&&game.round%8===0){
     let ev=['festival','storm','flood','traffic','tet'][Math.floor(Math.random()*5)];
@@ -2746,6 +2994,7 @@ window.swapSecret=x=>submitPending('secret',{secret:x});
 window.swapGuess=x=>submitPending('guess',{guess:x});
 window.swapExecute=()=>submitPending(game.pending.kind,{target:+$('#swapTo').value,own:+($('#swapOwn')?.value||-1),other:+($('#swapOther')?.value||-1)});
 window.refreshPending=()=>render();
+window.travelPick=i=>{if(online&&!isHost){closeModal();sendNet({type:'action',id:myId,action:'travel',value:i})}else travelTo(i)};
 window.cayPropose=()=>caySend('propose');
 window.cayVote=yes=>caySend('vote',yes);
 window.cayOff=()=>caySend('off');
@@ -2831,6 +3080,7 @@ function connect(code,host){
   const onChannelJoined=()=>{
     if(joined||ws!==sock||sock.readyState!==1)return;
     joined=true;
+    setRoomInUrl(room);
     clearTimeout(joinFallbackTimer);joinFallbackTimer=null;
     let myName=($('#onlineName').value||'').trim()||(isHost?'Chủ phòng':'Khách');
     if(isHost){
@@ -3032,6 +3282,8 @@ function hostAction(q){
     buy(doBuy,true,sub??1);
   }
   else if(q.action==='pass')nextTurn(true);
+  else if(q.action==='extraroll')extraRoll(true);
+  else if(q.action==='travel')travelTo(+q.value,true);
   else if(q.action==='bid')auctionBid(true);
   else if(q.action==='auctionpass')auctionPass(true);
   else if(q.action==='jail')jailRoll(true);
@@ -3051,21 +3303,51 @@ function hostTrade(q){
 }
 function randomCode(){return Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}
 
+// Link mời: kernova.click/?room=MÃ — mở link là mã tự điền, chỉ đặt tên + chọn nhân vật.
+function parseRoomCodeFromSearch(search){
+  try{
+    let c=(new URLSearchParams(search||'').get('room')||'').trim().toUpperCase();
+    return /^[A-Z0-9]{6}$/.test(c)?c:'';
+  }catch{return ''}
+}
+function inviteLink(code){
+  let base=(typeof location!=='undefined'&&location.origin&&location.origin!=='null')
+    ?location.origin+location.pathname
+    :'https://kernova.click/';
+  return base+'?room='+encodeURIComponent(code||room);
+}
+function copyTextFallback(text,okMsg){
+  if(navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast(okMsg)).catch(()=>toast(text));
+  }else toast(text);
+}
+function copyInviteLink(code){
+  copyTextFallback(inviteLink(code),'Đã sao chép link mời — gửi cho bạn bè là vào chơi!');
+}
+function shareInviteLink(code){
+  let url=inviteLink(code);
+  if(navigator.share){
+    navigator.share({title:'Cờ Tỷ Phú Việt Nam',text:'Vào chơi Cờ Tỷ Phú cùng Bác sĩ Tú nè!',url}).catch(()=>{});
+  }else copyInviteLink(code);
+}
+function setRoomInUrl(code){
+  try{history.replaceState(null,'','?room='+encodeURIComponent(code))}catch{}
+}
+
 function selectBoardMode(mode){
   selectedBoardMode=mode==='vn63'?'vn63':'classic';
   $('#modeClassicBtn')?.classList.toggle('active',selectedBoardMode==='classic');
   $('#modeVn63Btn')?.classList.toggle('active',selectedBoardMode==='vn63');
-  renderBoard($('#previewBoard'),null);
 }
 
 $('#modeClassicBtn')?.addEventListener('click',()=>selectBoardMode('classic'));
 $('#modeVn63Btn')?.addEventListener('click',()=>selectBoardMode('vn63'));
 
-$('#showOnline').onclick=()=>$('#onlineSetup').classList.toggle('hidden');
 $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
   <p><b>2 chế độ bàn cờ:</b> Cổ điển (40 ô) hoặc 63 Tỉnh Thành Việt Nam (72 ô, 8 vùng miền).</p>
   <p><b>Khu vực con:</b> Mỗi ô đất có 3 khu vực con (0.8× / 1.0× / 1.3×). Chọn khu vực trước khi bấm Mua; đấu giá giữ giá gốc (1.0×).</p>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Bản 40 ô cần đủ bộ màu; bản 63 tỉnh cần từ 3 tỉnh cùng vùng để xây nhà, sở hữu trọn vùng nhận thêm thưởng +150₫ và tăng tiền thuê!</p>
+  <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả 50₫/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng cả phòng và nhiều thẻ Việt Nam vui nhộn.</p>
   <p><b>Phòng trực tuyến (2–8 người):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); chế độ cay cần cả phòng đồng ý; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
@@ -3080,8 +3362,28 @@ document.querySelectorAll('[data-emoji]').forEach(b=>b.onclick=()=>sendChat(b.da
 $('#soundBtn').onclick=()=>{muted=!muted;$('#soundBtn').textContent=muted?'🔇 Tắt tiếng':'🔊 Âm thanh'};
 $('#menuBtn').onclick=()=>{if(confirm('Về sảnh? Ván hiện tại sẽ kết thúc.'))location.reload()};
 
-renderLobbyGallery();
-renderBoard($('#previewBoard'),null);
+(function initLobby(){
+  let m=$('#lobbyMascot');
+  if(m){
+    let src=getCharacter('bac-si-tu')?.image||'';
+    m.innerHTML=src?`<img src="${src}" alt="Bác sĩ Tú">`:(ORIGINAL_CHAR_SVGS['bac-si-tu']||'');
+  }
+  let invited=parseRoomCodeFromSearch(location.search);
+  if(invited){
+    $('#roomCode').value=invited;
+    let b=$('#inviteBanner');
+    b.innerHTML=`🎉 Bạn được mời vào phòng <b>${esc(invited)}</b>. Đặt tên, chọn nhân vật rồi bấm <b>Vào phòng</b> là chơi!`;
+    b.classList.remove('hidden');
+    $('#modeBox')?.classList.add('hidden');
+    setTimeout(()=>$('#onlineName')?.focus(),60);
+  }
+  $('#roomCode').onkeydown=e=>{if(e.key==='Enter')$('#joinRoom').click()};
+  $('#onlineName').onkeydown=e=>{
+    if(e.key!=='Enter')return;
+    if($('#roomCode').value.trim().length===6)$('#joinRoom').click();
+    else $('#createRoom').click();
+  };
+})();
 initCharacterUi();
 function clearMiniTimers(){
   if(hostMiniTimeout){clearTimeout(hostMiniTimeout);hostMiniTimeout=null}
@@ -3709,6 +4011,19 @@ const QUIZ_BANK=[
   {subject:'duc',diff:3,grade:'Nâng cao',q:'Giới từ nào luôn đi với cách 3 (Dativ)?',opts:['für','ohne','mit','durch'],ans:2},
   {subject:'duc',diff:3,grade:'Nâng cao',q:'Trong mệnh đề phụ bắt đầu bằng "weil" (bởi vì), động từ chia đứng ở đâu?',opts:['Đầu câu','Vị trí thứ hai','Cuối mệnh đề phụ','Sau giới từ'],ans:2}
 ];
+
+/* Bố cục một màn hình: tab chi tiết trên điện thoại (laptop hiện hết). */
+(function(){
+  var tabs=document.querySelectorAll('.side-tabs button[data-tab]');
+  var cards=document.querySelectorAll('.side .tab-card[data-tab]');
+  if(!tabs.length||!cards.length)return;
+  function show(name){
+    tabs.forEach(function(b){b.classList.toggle('active',b.dataset.tab===name);});
+    cards.forEach(function(c){c.classList.toggle('tab-open',c.dataset.tab===name);});
+  }
+  tabs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.tab);});});
+  show('players');
+})();
 })();
 </script>
 </body>

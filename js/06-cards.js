@@ -29,7 +29,7 @@ function findFeatureTile(){
   let board=activeBoard();
   if(getActiveMode()==='classic')return 19;
   let idx=board.findIndex(x=>x[0]==='TP. Hồ Chí Minh');
-  return idx>=0?idx:boardSpecial('free');
+  return idx>=0?idx:boardSpecial('vacation');
 }
 
 const decks={
@@ -83,7 +83,7 @@ const decks={
     ['Sổ đỏ thần tốc: giảm 50% chi phí xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Hàng xóm tốt bụng: miễn tiền thuê 1 lần',p=>{p.rentShield=(p.rentShield||0)+1},'shield'],
     ['Ra tù miễn phí: lưu thẻ phòng thân',p=>{p.jailCards++},'jail_free'],
-    ['Tiến đến Công viên nghỉ chân',async p=>await moveTo(p,boardSpecial('free')),'park'],
+    ['Tiến đến ô Kỳ nghỉ (mất 1 lượt)',async p=>await moveTo(p,boardSpecial('vacation')),'park'],
     ['Lễ hội xóm: nhận thưởng 100₫',p=>{p.cash+=100;triggerConfettiEvent('fest')},'festival'],
     ['Vào tù ngay, không qua Trạm',()=>sendJail(game.turn),'jail']
   ]
@@ -227,18 +227,10 @@ async function moveForwardSteps(p,steps){
 
 async function drawCard(type,pi){
   let deck=decks[type],ix=game.deck[type]++%deck.length,p=game.players[pi];
-  const secretLucky=!!p.luckyMode||p.id===game.luckyOwnerId;
-  const unluckyOpponent=!!game.luckyOwnerId&&p.id!==game.luckyOwnerId;
-  if(unluckyOpponent){
-    const bad=deck.map((x,i)=>/mất|mất tiền|nộp|phạt|đóng|trả|lùi|vào tù|thất thoát|hỏng|bồi thường|tai nạn|trừ|thuế|bị/i.test(x[0])?i:-1).filter(i=>i>=0);
-    const good=deck.map((x,i)=>/nhận|thưởng|trúng|tiến|miễn|quà|hoàn tiền|được giảm|lì xì|may mắn/i.test(x[0])?i:-1).filter(i=>i>=0);
-    if(bad.length)ix=bad[Math.floor(Math.random()*bad.length)];
-    else if(good.length)ix=good[Math.floor(Math.random()*good.length)];
-  }
-  if(secretLucky||p.lucky||(game.cay?.active&&game.cay.player===p.id)){
-    let good=deck.map((x,i)=>x[0].match(/Nhận|nhận|thưởng|Trúng|Tiến|Ra tù|miễn|quà|Sổ đỏ|quý nhân|Lương|Mẹ|sale|Đặc sản|Cò đất|lì xì|Lễ hội|Công viên|hoàn tiền|được giảm/i)?i:-1).filter(i=>i>=0);
+  if(p.lucky||(game.cay?.active&&game.cay.player===p.id)){
+    let good=deck.map((x,i)=>x[0].match(/Nhận|nhận|thưởng|Trúng|Tiến|Ra tù|miễn|quà|Sổ đỏ|quý nhân|Lương|Mẹ|sale|Đặc sản|Cò đất/i)?i:-1).filter(i=>i>=0);
     if(good.length)ix=good[Math.floor(Math.random()*good.length)];
-    if(!p.luckyMode)p.lucky=false;
+    p.lucky=false;
   }
   let [txt,fn,art]=deck[ix];
   game.cardSeq=(game.cardSeq||0)+1;
@@ -260,8 +252,7 @@ function checkWinner(){
   let alive=game.players.map((p,i)=>p.out?-1:i).filter(i=>i>=0);
   if(game.players.length>=2&&alive.length===1){
     game.winner=alive[0];game.phase='winner';
-    game.players.forEach(p=>{if(p.luckyMode)p.luckyMode=false});
-    log(game.players[alive[0]].name+' thắng ván!');
+    log(`${game.players[alive[0]].name} thắng ván!`);
     sfx('win');triggerConfettiEvent('tet');
     saveScore(game.players[alive[0]].name,game.round);
   }
@@ -284,7 +275,7 @@ function nextTurn(fromNet=false){
     tries++;
   }while(tries<total*4);
 
-  game.round++;game.doubles=0;game.phase='roll';
+  game.round++;game.doubles=0;game.extraRoll=false;game.phase='roll';
   if(game.eventRounds){game.eventRounds--;if(!game.eventRounds)game.event=null}
   if(game.round>0&&game.round%8===0){
     let ev=['festival','storm','flood','traffic','tet'][Math.floor(Math.random()*5)];

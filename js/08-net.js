@@ -74,6 +74,7 @@ function connect(code,host){
   const onChannelJoined=()=>{
     if(joined||ws!==sock||sock.readyState!==1)return;
     joined=true;
+    setRoomInUrl(room);
     clearTimeout(joinFallbackTimer);joinFallbackTimer=null;
     let myName=($('#onlineName').value||'').trim()||(isHost?'Chủ phòng':'Khách');
     if(isHost){
@@ -236,19 +237,6 @@ function handleNet(q){
     $('#lobby').classList.add('hidden');
     $('#game').classList.remove('hidden');
     render();
-  }else if(q.type==='lucky_activate'&&isHost){
-    if(!game?.started||game.winner!==null)return;
-    let player=game.players.find(p=>p.id===q.id);
-    if(player&&!player.out&&!player.luckyMode){Object.defineProperty(player,'luckyMode',{value:true,writable:true,configurable:true,enumerable:false});Object.defineProperty(game,'luckyOwnerId',{value:player.id,writable:true,configurable:true,enumerable:false});broadcastState()}
-  }else if(q.type==='lucky_dice_choice'&&isHost){
-    if(!game?.started||game.phase!=='rolling'||!game.luckyOwnerId||q.id!==game.luckyOwnerId||current()?.id!==q.id)return;
-    if(q.mode==='double')Object.defineProperty(game,'luckyDiceChoice',{value:{mode:'double'},writable:true,configurable:true,enumerable:false});
-    else if(q.mode==='destination'&&Number.isInteger(q.steps)&&q.steps>=2&&q.steps<=12){
-      const len=boardLen(),distance=(activeBoard()?.length||len);
-      const actual=(Math.max(0,Math.min(len,Number(q.steps))) );
-      const pair=Array.isArray(q.pair)&&q.pair.length===2&&q.pair.every(x=>Number.isInteger(x)&&x>=1&&x<=6)&&q.pair[0]+q.pair[1]===actual?q.pair:null;
-      if(pair)Object.defineProperty(game,'luckyDiceChoice',{value:{mode:'destination',steps:actual,pair},writable:true,configurable:true,enumerable:false});
-    }
   }else if(q.type==='chat'){
     if(q.id!==myId)appendChat(q.name,q.text);
   }else if(q.type==='action'&&isHost){
@@ -288,6 +276,8 @@ function hostAction(q){
     buy(doBuy,true,sub??1);
   }
   else if(q.action==='pass')nextTurn(true);
+  else if(q.action==='extraroll')extraRoll(true);
+  else if(q.action==='travel')travelTo(+q.value,true);
   else if(q.action==='bid')auctionBid(true);
   else if(q.action==='auctionpass')auctionPass(true);
   else if(q.action==='jail')jailRoll(true);
@@ -305,83 +295,53 @@ function hostTrade(q){
   log(`${game.players[from].name} gửi đề nghị trao đổi.`);
   render();broadcastState();
 }
-function activateLuckyCode(){
-  if(!game?.started||game.winner!==null)return;
-  let player=myPlayer();
-  if(!player||player.out||player.luckyMode)return;
-  luckyCodeActiveLocal=true;
-  if(online&&!isHost){
-    sendNet({type:'lucky_activate',id:myId});
-  }else{
-    Object.defineProperty(player,'luckyMode',{value:true,writable:true,configurable:true,enumerable:false});
-    Object.defineProperty(game,'luckyOwnerId',{value:player.id,writable:true,configurable:true,enumerable:false});
-    if(online&&isHost)broadcastState();
-    else if(!online)render();
-  }
-  // Toast chỉ được tạo trên thiết bị vừa nhập mã, không gửi qua chat hay nhật ký.
-  toast('Bạn đã kích hoạt mã may mắn');
-}
-
-let luckyKeyBuffer='';
-document.addEventListener('keydown',e=>{
-  if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
-  let target=e.target;
-  if(target?.closest?.('input,textarea,select,[contenteditable="true"]')){luckyKeyBuffer='';return}
-  if(e.key.length!==1||!/^[a-z]$/i.test(e.key)){luckyKeyBuffer='';return}
-  luckyKeyBuffer=(luckyKeyBuffer+e.key.toLowerCase()).slice(-5);
-  if(luckyKeyBuffer==='lucky'){
-    luckyKeyBuffer='';
-    activateLuckyCode();
-  }
-});
-
-let luckyCodeActiveLocal=false;
-let luckyDestinationMode=false;
-function sendLuckyDiceChoice(mode,steps,pair=null){
-  if(!game?.started||game.phase!=='rolling'||!luckyCodeActiveLocal||current()?.id!==myId)return;
-  const payload={type:'lucky_dice_choice',id:myId,mode,steps,pair};
-  if(online&&!isHost)sendNet(payload);
-  else Object.defineProperty(game,'luckyDiceChoice',{value:mode==='double'?{mode:'double'}:{mode:'destination',steps,pair},writable:true,configurable:true,enumerable:false});
-  luckyDestinationMode=false;
-  toast(mode==='double'?'Đã chọn một cặp xúc xắc đôi ngẫu nhiên':'Đã chọn kết quả xúc xắc');
-}
-function clearLuckyDestinationMode(){luckyDestinationMode=false}
-function handleLuckyBoardTileClick(tileIndex){
-  if(!luckyDestinationMode||!game?.started||game.phase!=='rolling'||!luckyCodeActiveLocal||current()?.id!==myId)return false;
-  const len=boardLen(),pos=current().pos;
-  const distance=(tileIndex-pos+len)%len;
-  const total=Math.max(2,Math.min(12,distance));
-  const pairs=[];
-  for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(a+b===total)pairs.push([a,b]);
-  const pair=pairs[Math.floor(Math.random()*pairs.length)];
-  sendLuckyDiceChoice('destination',total,pair);
-  return true;
-}
-function handleLuckyDiceKeys(e){
-  if(!luckyCodeActiveLocal||!game?.started||game.phase!=='rolling'||current()?.id!==myId||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
-  if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
-  if(e.key==='1'){e.preventDefault();sendLuckyDiceChoice('double')}
-  else if(e.key==='2'){e.preventDefault();luckyDestinationMode=true;toast('Chế độ chọn ô đã bật — hãy chạm vào ô trên bàn cờ')}
-}
-document.addEventListener('keydown',handleLuckyDiceKeys);
-
 function randomCode(){return Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}
+
+// Link mời: kernova.click/?room=MÃ — mở link là mã tự điền, chỉ đặt tên + chọn nhân vật.
+function parseRoomCodeFromSearch(search){
+  try{
+    let c=(new URLSearchParams(search||'').get('room')||'').trim().toUpperCase();
+    return /^[A-Z0-9]{6}$/.test(c)?c:'';
+  }catch{return ''}
+}
+function inviteLink(code){
+  let base=(typeof location!=='undefined'&&location.origin&&location.origin!=='null')
+    ?location.origin+location.pathname
+    :'https://kernova.click/';
+  return base+'?room='+encodeURIComponent(code||room);
+}
+function copyTextFallback(text,okMsg){
+  if(navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast(okMsg)).catch(()=>toast(text));
+  }else toast(text);
+}
+function copyInviteLink(code){
+  copyTextFallback(inviteLink(code),'Đã sao chép link mời — gửi cho bạn bè là vào chơi!');
+}
+function shareInviteLink(code){
+  let url=inviteLink(code);
+  if(navigator.share){
+    navigator.share({title:'Cờ Tỷ Phú Việt Nam',text:'Vào chơi Cờ Tỷ Phú cùng Bác sĩ Tú nè!',url}).catch(()=>{});
+  }else copyInviteLink(code);
+}
+function setRoomInUrl(code){
+  try{history.replaceState(null,'','?room='+encodeURIComponent(code))}catch{}
+}
 
 function selectBoardMode(mode){
   selectedBoardMode=mode==='vn63'?'vn63':'classic';
   $('#modeClassicBtn')?.classList.toggle('active',selectedBoardMode==='classic');
   $('#modeVn63Btn')?.classList.toggle('active',selectedBoardMode==='vn63');
-  renderBoard($('#previewBoard'),null);
 }
 
 $('#modeClassicBtn')?.addEventListener('click',()=>selectBoardMode('classic'));
 $('#modeVn63Btn')?.addEventListener('click',()=>selectBoardMode('vn63'));
 
-$('#showOnline').onclick=()=>$('#onlineSetup').classList.toggle('hidden');
 $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
   <p><b>2 chế độ bàn cờ:</b> Cổ điển (40 ô) hoặc 63 Tỉnh Thành Việt Nam (72 ô, 8 vùng miền).</p>
   <p><b>Khu vực con:</b> Mỗi ô đất có 3 khu vực con (0.8× / 1.0× / 1.3×). Chọn khu vực trước khi bấm Mua; đấu giá giữ giá gốc (1.0×).</p>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Bản 40 ô cần đủ bộ màu; bản 63 tỉnh cần từ 3 tỉnh cùng vùng để xây nhà, sở hữu trọn vùng nhận thêm thưởng +150₫ và tăng tiền thuê!</p>
+  <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả 50₫/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng cả phòng và nhiều thẻ Việt Nam vui nhộn.</p>
   <p><b>Phòng trực tuyến (2–8 người):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); chế độ cay cần cả phòng đồng ý; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
@@ -396,6 +356,26 @@ document.querySelectorAll('[data-emoji]').forEach(b=>b.onclick=()=>sendChat(b.da
 $('#soundBtn').onclick=()=>{muted=!muted;$('#soundBtn').textContent=muted?'🔇 Tắt tiếng':'🔊 Âm thanh'};
 $('#menuBtn').onclick=()=>{if(confirm('Về sảnh? Ván hiện tại sẽ kết thúc.'))location.reload()};
 
-renderLobbyGallery();
-renderBoard($('#previewBoard'),null);
+(function initLobby(){
+  let m=$('#lobbyMascot');
+  if(m){
+    let src=getCharacter('bac-si-tu')?.image||'';
+    m.innerHTML=src?`<img src="${src}" alt="Bác sĩ Tú">`:(ORIGINAL_CHAR_SVGS['bac-si-tu']||'');
+  }
+  let invited=parseRoomCodeFromSearch(location.search);
+  if(invited){
+    $('#roomCode').value=invited;
+    let b=$('#inviteBanner');
+    b.innerHTML=`🎉 Bạn được mời vào phòng <b>${esc(invited)}</b>. Đặt tên, chọn nhân vật rồi bấm <b>Vào phòng</b> là chơi!`;
+    b.classList.remove('hidden');
+    $('#modeBox')?.classList.add('hidden');
+    setTimeout(()=>$('#onlineName')?.focus(),60);
+  }
+  $('#roomCode').onkeydown=e=>{if(e.key==='Enter')$('#joinRoom').click()};
+  $('#onlineName').onkeydown=e=>{
+    if(e.key!=='Enter')return;
+    if($('#roomCode').value.trim().length===6)$('#joinRoom').click();
+    else $('#createRoom').click();
+  };
+})();
 initCharacterUi();

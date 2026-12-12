@@ -37,8 +37,8 @@ function auctionContinue(){
   game.turn=q.bidder;render();persist();
 }
 function sendJail(pi){
-  let p=game.players[pi];p.pos=boardSpecial('jail');p.jail=3;
-  log(`${p.name} bị đưa vào tù: mặc áo sọc, ngồi đếm kiến đến hết lượt.`);
+  let p=game.players[pi];p.pos=boardSpecial('jail');p.jail=3;game.doubles=0;game.extraRoll=false;
+  log(`${p.name} bị đưa vào tù tối đa 3 lượt: đổ đôi thì ra ngay, hết 3 lượt tự ra.`);
   toast('Áo sọc lên đồ. Kiến trong sân đang chờ bạn đếm.');sfx('jail');
 }
 function payJail(fromNet=false){
@@ -56,7 +56,7 @@ function useJailCard(fromNet=false){
 async function jailRoll(fromNet=false){
   if(!game||game.phase!=='jail'||(online&&!fromNet&&!activeHuman()))return;
   let p=current();game.dice=diceRoll();render();await delay(300);
-  if(game.dice[0]===game.dice[1]){p.jail=0;log(`${p.name} đổ đôi, ra tù.`);await moveSteps(game.turn,game.dice[0]+game.dice[1]);}
-  else{p.jail--;log(`${p.name} chưa đổ được đôi.`);game.phase='done'}
+  if(game.dice[0]===game.dice[1]){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp.`);await moveSteps(game.turn,game.dice[0]+game.dice[1]);}
+  else{p.jail--;if(p.jail<=0){p.jail=0;log(`${p.name} đã ở tù đủ 3 lượt, được ra tù.`)}else log(`${p.name} chưa đổ được đôi, còn tối đa ${p.jail} lượt trong tù.`);game.phase='done'}
   render();persist();
 }

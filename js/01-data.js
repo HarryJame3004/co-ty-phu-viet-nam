@@ -25,15 +25,15 @@ const data=[
   ['Thuế lợi tức','tax',200],['Bến xe Lục Tỉnh','station',200],['Thị Nghè','property',100,'light'],['Cơ hội','chance'],
   ['Hàng Xanh','property',100,'light'],['Cầu Kiệu','property',120,'light'],['Thăm tù','jail'],['Phan Đình Phùng','property',140,'pink'],
   ['Công ty điện lực','company',150],['Trịnh Minh Thế','property',140,'pink'],['Lý Thái Tổ','property',160,'pink'],['Bến xe lam Chợ Lớn','station',200],
-  ['Đại lộ Hùng Vương','property',180,'orange'],['Khí vận','luck'],['Đại lộ Gia Long','property',180,'orange'],['Nguyễn Huệ','property',200,'orange'],
-  ['Công viên','free'],['Đường Công Lý','property',220,'red'],['Cơ hội','chance'],['Đại lộ Thống Nhất','property',220,'red'],
+  ['Đại lộ Hùng Vương','property',180,'orange'],['Du lịch','travel'],['Đại lộ Gia Long','property',180,'orange'],['Nguyễn Huệ','property',200,'orange'],
+  ['Kỳ nghỉ','vacation'],['Đường Công Lý','property',220,'red'],['Cơ hội','chance'],['Đại lộ Thống Nhất','property',220,'red'],
   ['Đại lộ Cộng Hòa','property',240,'red'],['Bến xe An Đông','station',200],['Đại lộ Hồng Thập Tự','property',260,'yellow'],['Hai Bà Trưng','property',260,'yellow'],
   ['Công ty thủy cục','company',150],['Xa lộ Biên Hòa','property',280,'yellow'],['Vô tù','gotojail'],['Phan Thanh Giản','property',300,'green'],
   ['Lê Văn Duyệt','property',300,'green'],['Khí vận','luck'],['Nguyễn Thái Học','property',320,'green'],['Bến xe lam Sài Gòn','station',200],
   ['Cơ hội','chance'],['Nha Trang','property',350,'dark'],['Thuế lương bổng','tax',100],['Cố đô Huế','property',400,'dark']
 ];
 
-// 63 Provinces & Municipalities board (72 tiles = 63 properties + 4 corners + 2 chance + 2 luck + 1 tax)
+// 63 Provinces & Municipalities board (72 tiles = 63 properties + 4 corners + 2 chance + 1 luck + 1 travel + 1 tax)
 // Each entry: [fullName, kind, price, colorGroup, shortName]
 const VN63_DATA=[
   ['Trạm khởi hành','start',0,null,'KHỞI HÀNH'],
@@ -72,7 +72,7 @@ const VN63_DATA=[
   ['Quảng Bình','property',200,'bactrungbo','Q.Bình'],
   ['Quảng Trị','property',130,'bactrungbo','Q.Trị'],
   ['Thừa Thiên Huế','property',300,'bactrungbo','TT.Huế'],
-  ['Công viên','free',0,null,'CÔNG VIÊN'],
+  ['Kỳ nghỉ','vacation',0,null,'KỲ NGHỈ'],
   ['Đà Nẵng','property',360,'namtrungbo','Đà Nẵng'],
   ['Quảng Nam','property',260,'namtrungbo','Q.Nam'],
   ['Quảng Ngãi','property',150,'namtrungbo','Q.Ngãi'],
@@ -99,7 +99,7 @@ const VN63_DATA=[
   ['Bến Tre','property',150,'taynambo','Bến Tre'],
   ['Trà Vinh','property',120,'taynambo','Trà Vinh'],
   ['Vĩnh Long','property',140,'taynambo','Vĩnh Long'],
-  ['Khí vận','luck',0,null,'KHÍ VẬN'],
+  ['Du lịch','travel',0,null,'DU LỊCH'],
   ['Đồng Tháp','property',150,'taynambo','Đ.Tháp'],
   ['An Giang','property',180,'taynambo','An Giang'],
   ['Kiên Giang','property',300,'taynambo','K.Giang'],

@@ -26,7 +26,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     boardMode:mode,
     players:ps,turn:0,owners:Array(len).fill(null),houses:Array(len).fill(0),mortgaged:Array(len).fill(false),
     subAreas:{},regionBonusClaimed:{},
-    log:[],round:0,doubles:0,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,
+    log:[],round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,
     auction:null,trade:null,event:null,eventRounds:0,deck:{chance:0,luck:0},winner:null,jackpot:0,seq:0,
     lastCard:null,cardSeq:0,confettiSeq:0,confettiKind:'fest',
     started:!net,roomCode:net?room:'',
@@ -91,8 +91,13 @@ function render(){
   if(online){
     rb.classList.remove('hidden');
     let rc=game.roomCode||room;
-    rb.innerHTML=`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · ${game.players.length}/${MAX_PLAYERS}${game.started?' · Đang chơi':' · Chờ'}</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`;
+    rb.innerHTML=`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · ${game.players.length}/${MAX_PLAYERS}${game.started?' · Đang chơi':' · Chờ'}</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`
+      +`<div class="invite-row"><input id="inviteLinkInput" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng"><button type="button" id="copyInviteBtn" class="green">🔗 Chép link mời</button><button type="button" id="shareInviteBtn">📤 Chia sẻ</button></div>`
+      +(game.started?'':'<div class="small" style="width:100%">Gửi link mời cho bạn bè — họ mở link, đặt tên, chọn nhân vật là vào phòng.</div>');
     $('#copyCodeBtn').onclick=copyRoomCode;
+    $('#copyInviteBtn').onclick=()=>copyInviteLink(rc);
+    $('#shareInviteBtn').onclick=()=>shareInviteLink(rc);
+    $('#inviteLinkInput').onclick=e=>e.target.select();
   }else rb.classList.add('hidden');
 
   let curTileName=board[current()?.pos||0]?.[0]||'';
@@ -112,6 +117,10 @@ function render(){
             ?`Đấu giá · lượt ${game.auction?.bidder>=0?game.players[game.auction.bidder].name:'kết thúc'}`
             :game.phase==='jail'
               ?`${current().name} đang trong tù`
+              :game.phase==='travel'
+                ?`${current().name} chọn ô để du lịch tới`
+                :game.phase==='done'&&game.extraRoll
+                  ?`${current().name} đổ đôi — được đổ tiếp`
               :game.phase==='trade'
                 ?`${game.players[game.trade?.to]?.name||'Người chơi'} xem đề nghị trao đổi`
                 :game.phase==='done'
@@ -282,47 +291,70 @@ function actions(){
   }else if(game.phase==='jail'){
     actBtn('Đổ đôi để ra tù','jail',null,()=>jailRoll(),'primary');
     actBtn('Trả 50₫','payjail',null,()=>payJail());
+  }else if(game.phase==='travel'){
+    addLocal('✈️ Chọn ô để du lịch tới',openTravelPicker,'primary full');
   }else if(game.phase==='done'){
-    actBtn('Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
+    if(game.extraRoll&&!current().jail&&!current().out){
+      actBtn('🎲 Đổ tiếp (xúc xắc đôi)','extraroll',null,()=>extraRoll(),'primary full');
+    }else actBtn('Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
   }
 }
 
 function clearTile(){game.phase='done';render();persist();}
+function extraRoll(fromNet=false){
+  if(!game||game.phase!=='done'||!game.extraRoll||(online&&!fromNet&&!activeHuman()))return;
+  if(current().jail||current().out){game.extraRoll=false;render();persist();return}
+  game.extraRoll=false;game.phase='roll';
+  log(`${current().name} đổ tiếp nhờ xúc xắc đôi.`);
+  render();persist();return roll(fromNet);
+}
+function openTravelPicker(){
+  if(!game||game.phase!=='travel'||!activeHuman())return;
+  let board=activeBoard(),p=current();
+  let btns=board.map((d,i)=>i===p.pos?'':`<button type="button" class="travel-opt" onclick="window.travelPick(${i})"><b>${esc(d[4]||d[0])}</b><small>${d[2]&&d[1]!=='tax'?d[2]+'₫':esc({start:'Nhận tiền',jail:'Thăm tù',vacation:'Mất 1 lượt',gotojail:'Vào tù',chance:'Rút thẻ',luck:'Rút thẻ',tax:'Nộp '+d[2]+'₫'}[d[1]]||'')}</small></button>`).join('');
+  showModal(`<h2>✈️ Du lịch — chọn ô muốn tới</h2><p class="small">Bay thẳng tới ô bất kỳ, ô đích xử lý như đáp bình thường (mua đất, trả thuê, rút thẻ, vào tù…).</p><div class="travel-grid">${btns}</div>`);
+}
+async function travelTo(i,fromNet=false){
+  if(!game||game.phase!=='travel'||(online&&!fromNet&&!activeHuman()))return;
+  let board=activeBoard(),p=current();
+  i=Number(i);
+  if(!Number.isInteger(i)||i<0||i>=board.length||i===p.pos)return;
+  closeModal();
+  game.phase='rolling';
+  log(`✈️ ${p.name} du lịch tới ${board[i][0]}.`);
+  p.pos=i;sfx('bonus');render();persist();
+  await delay(350);
+  await land(game.turn,{viaTravel:true});
+  if(current().jail||current().out)game.extraRoll=false;
+  render();persist();
+}
 async function roll(fromNet=false){
   if(!game||!game.started||game.phase!=='roll'||(online&&!fromNet&&!activeHuman()))return;
   game.phase='rolling';render();persist();
-  if(online&&isHost)broadcastState();
-  // Giữ hiệu ứng đủ lâu để người chơi chọn đôi hoặc mở danh sách ô đích.
-  await delay(3500);
-  if(typeof clearLuckyDestinationMode==='function')clearLuckyDestinationMode();
+  await delay(460);
   let p=current();
-  const luckyOwner=game.luckyOwnerId||null;
-  const isSecretLucky=!!p.luckyMode||p.id===luckyOwner;
-  const isUnluckyOpponent=!!luckyOwner&&p.id!==luckyOwner;
-  const chosen=game.luckyDiceChoice;
-  if(isSecretLucky&&chosen?.mode==='double'){
-    const double=Math.floor(Math.random()*6)+1;
-    game.dice=[double,double];
-  }else if(isSecretLucky&&chosen?.mode==='destination'&&Number.isInteger(chosen.steps)&&chosen.steps>=2&&chosen.steps<=12){
-    const pair=chosen.pair;
-    game.dice=Array.isArray(pair)&&pair.length===2&&pair[0]+pair[1]===chosen.steps?pair:diceRoll(true);
-  }else game.dice=isSecretLucky?diceRoll(true):isUnluckyOpponent?[1+Math.floor(Math.random()*3),1+Math.floor(Math.random()*3)]:diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
-  if(Object.prototype.hasOwnProperty.call(game,'luckyDiceChoice'))delete game.luckyDiceChoice;
+  game.dice=diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
   p.lucky=false;
   let [a,b]=game.dice;
   game.lastRoll=a+b;
   log(`${p.name} đổ ${a} + ${b} = ${a+b}.`);sfx('dice');
   if(p.jail){
-    if(a===b){p.jail=0;log(`${p.name} đổ đôi, ra tù.`);sfx('jail');}
-    else{p.jail--;log(`${p.name} vẫn ở tù (${p.jail} lượt còn lại).`);game.phase='done';render();persist();return}
+    if(a===b){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp ${a+b} ô.`);sfx('jail');}
+    else{
+      p.jail--;
+      if(p.jail<=0){p.jail=0;log(`${p.name} đã ở tù đủ 3 lượt, được ra tù. Lượt sau đổ bình thường.`)}
+      else log(`${p.name} vẫn ở tù (còn tối đa ${p.jail} lượt nữa).`);
+      game.phase='done';render();persist();return;
+    }
   }else if(a===b){
     game.doubles++;
-    if(game.doubles>=3){sendJail(game.turn);game.doubles=0;clearTile();return}
+    if(game.doubles>=3){log(`${p.name} đổ đôi 3 lần liên tiếp!`);sendJail(game.turn);clearTile();return}
+    game.extraRoll=true;
+    log(`${p.name} đổ xúc xắc đôi (${game.doubles}/3) — xử lý xong ô này được đổ tiếp một lượt.`);
   }
   await moveSteps(game.turn,a+b);
-  if(game.phase==='roll'){if(a===b){game.phase='roll';render();}else clearTile()}
-  else if(game.phase==='done'&&a===b){game.phase='roll';render()}
-  else render();
+  if(current().jail||current().out)game.extraRoll=false;
+  render();
   persist();
 }
 function delay(ms){return new Promise(r=>setTimeout(r,ms))}
@@ -349,7 +381,7 @@ async function moveSteps(pi,count){
   await land(pi);
 }
 
-async function land(pi){
+async function land(pi,opts={}){
   let board=activeBoard(),p=game.players[pi],d=board[p.pos],own=game.owners[p.pos];
   if(d[1]==='property'||d[1]==='station'||d[1]==='company'){
     if(own===null){
@@ -363,7 +395,7 @@ async function land(pi){
         if(p.cash<minPrice){log(`${p.name} không đủ tiền mua ${d[0]}; đưa ra đấu giá.`);startAuction()}
         else log(`${d[0]} còn trống, giá gốc ${d[2]}₫.`);
       }
-    }else if(own!==pi&&!game.mortgaged[p.pos]&&!p.luckyMode){
+    }else if(own!==pi&&!game.mortgaged[p.pos]){
       let rent=rentFor(p.pos,game.lastRoll);
       if(game.event==='festival')rent=Math.ceil(rent*1.5);
       if(game.event==='storm'&&d[1]==='property')rent=Math.ceil(rent*.5);
@@ -378,27 +410,37 @@ async function land(pi){
       }
     }else log(`${p.name} ghé thăm ${d[0]}.`);
   }else if(d[1]==='tax'){
-    if(!p.luckyMode){
-      p.cash-=d[2];game.jackpot=(game.jackpot||0)+d[2];
-      log(p.name+' nộp '+d[2]+'₫ vào Quỹ xóm (đang có '+game.jackpot+'₫).');
-      if(p.cash<0)resolveDebt(p);
-    }else{log(p.name+' ghé '+d[0]+'.')}
+    p.cash-=d[2];game.jackpot=(game.jackpot||0)+d[2];
+    log(`${p.name} nộp ${d[2]}₫ vào Quỹ xóm (đang có ${game.jackpot}₫).`);
+    if(p.cash<0)resolveDebt(p);
   }else if(d[1]==='chance'||d[1]==='luck'){
-    const unluckyOpponent=!!game.luckyOwnerId&&p.id!==game.luckyOwnerId;
-    if((unluckyOpponent?Math.random()<0.7:!p.luckyMode&&Math.random()<0.25)&&!game.pending){
+    if(Math.random()<0.25&&!game.pending){
       startQuiz(pi,{reason:d[1]==='chance'?'Thử thách ô Cơ hội!':'Thử thách ô Khí vận!'});
     }else{
       await drawCard(d[1],pi);
     }
   }else if(d[1]==='gotojail'){
-    if(p.luckyMode){log(p.name+' đến '+d[0]+'.')}else sendJail(pi);
-  }else if(d[1]==='free'&&(game.jackpot||0)>0){
-    let prize=game.jackpot;game.jackpot=0;p.cash+=prize;
-    log(`${p.name} ghé Công viên và nhận Quỹ xóm ${prize}₫.`);
-    triggerConfettiEvent('fest');sfx('bonus');
+    sendJail(pi);
+  }else if(d[1]==='vacation'){
+    let prize=game.jackpot||0;
+    if(prize>0){game.jackpot=0;p.cash+=prize}
+    p.skipTurns=(p.skipTurns||0)+1;
+    log(`🏖️ ${p.name} vào ô Kỳ nghỉ${prize?`, nhận Quỹ xóm ${prize}₫`:''} — nghỉ dưỡng nên mất 1 lượt đi.`);
+    toast('Kỳ nghỉ: mất 1 lượt đi!');
+    if(prize)triggerConfettiEvent('fest');
+    sfx('bonus');
+  }else if(d[1]==='travel'){
+    game.phase='travel';
+    log(`✈️ ${p.name} đáp ô Du lịch — được chọn bay tới ô bất kỳ trên bàn.`);
+    toast('Ô Du lịch: chọn ô muốn tới!');
+    sfx('bonus');
+  }else if(d[1]==='start'&&opts.viaTravel){
+    p.cash+=game.pass;
+    log(`${p.name} du lịch về Trạm khởi hành, nhận ${game.pass}₫.`);
+    sfx('bonus');triggerConfettiEvent('fest');
   }else log(`${p.name} đến ${d[0]}.`);
   checkWinner();
-  if(game.phase!=='buy'&&game.phase!=='auction'&&game.phase!=='pending'&&game.phase!=='winner')game.phase='done';
+  if(game.phase!=='buy'&&game.phase!=='auction'&&game.phase!=='pending'&&game.phase!=='travel'&&game.phase!=='winner')game.phase='done';
   render();persist();
 }
 

@@ -14,6 +14,7 @@ function humanIdx(){ return game?game.players.findIndex(p=>!p.isBot):-1; }
 function botIdx(){ return game?game.players.findIndex(p=>p.isBot):-1; }
 function otherHumans(){ return game?game.players.filter(p=>p.human&&!p.isBot&&p.id!==myId).length:0; }
 function testAllowed(){
+  if(startingCashWaiting())return false;
   if(!game) return true;                       /* ở sảnh: được tạo ván test local */
   if(!online) return true;                     /* ván local/solo */
   return isHost && otherHumans()===0;          /* phòng online chỉ mình (+bot) */
@@ -28,18 +29,18 @@ function ensureBot(){
   let takenChars=new Set(game.players.map(p=>p.charId).filter(Boolean));
   let ch=pickAvailableChar(takenChars);
   game.players.push({
-    id:'bot-test',name:'Bot Test 🤖',piece:pc,charId:ch.id,cash:1500,pos:0,out:false,
+    id:'bot-test',name:'Bot Test 🤖',piece:pc,charId:ch.id,cash:startingCashWaiting()?0:(game.startingCash?.amount??1500),pos:0,out:false,
     jail:0,jailCards:0,properties:[],human:false,isBot:true,
     skipTurns:0,rentShield:0,buildDiscount:0,noBuyTurn:false,quizWins:0,duelWins:0,mortgages:0
   });
   log('🤖 Bot Test đã vào ván để test cùng bạn.');
   return game.players.length-1;
 }
-function startLocalTest(){
+function startLocalTest({spin=false}={}){
   if(online && otherHumans()>0) return refuse();
   let name=($('#onlineName')?.value||'').trim()||'Sếp';
   cleanupNet(true); online=false; isHost=false; room='';
-  newGame(0,'normal',name,colors[0],false);
+  newGame(0,'normal',name,colors[0],false,{skipStartingCash:!spin});
   game.testMode=true; ensureBot();
   log('🧪 Ván TEST solo + Bot Test bắt đầu. Gõ "test" để mở menu test.');
   render();
@@ -298,7 +299,7 @@ function botNeedsAct(){
     return q.player===bi||q.target===bi;
   }
   if(game.phase==='trade') return game.trade&&game.trade.to===bi;
-  return game.turn===bi && !['rolling','card'].includes(game.phase);
+  return game.turn===bi && !['rolling','card','starting_cash'].includes(game.phase);
 }
 function scheduleBot(){
   if(!botNeedsAct()){ botSig=''; return; }
@@ -319,7 +320,7 @@ practiceButton.type='button';
 practiceButton.textContent='Chơi thử với Bot';
 practiceButton.id='practiceBot';
 $('#rulesBtn').after(practiceButton);
-practiceButton.onclick=()=>startLocalTest();
+practiceButton.onclick=()=>startLocalTest({spin:true});
 const _render=render;
 render=function(){ _render(); scheduleBot(); };
 })();

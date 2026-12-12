@@ -880,13 +880,116 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 .center-turn-pop{animation:center-turn-pop .45s ease-out}
 @keyframes center-turn-pop{0%{transform:scale(.6) rotate(-4deg);opacity:.4}60%{transform:scale(1.12) rotate(2deg)}100%{transform:scale(1) rotate(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.center-turn-pop{animation:none}}
+
+/* ===== UX 12/12: gọn, rõ việc tiếp theo, tiền luôn thấy ===== */
+.my-bar{display:flex;align-items:center;gap:9px;background:linear-gradient(90deg,#fef9c3,#dcfce7);border:2px solid #18181b;border-radius:13px;padding:6px 10px;margin-bottom:7px}
+.my-bar-main{flex:1;min-width:0;line-height:1.15}
+.my-bar-main b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-bar-main small{display:block;color:#475569;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-cash{font-size:21px;font-weight:900;color:#15803d;white-space:nowrap}
+.status-row{display:flex;align-items:center;gap:8px}
+.status-row .status{flex:1;min-width:0;font-size:16.5px;line-height:1.25}
+.dice{display:flex;align-items:center;gap:4px;min-height:0;font-size:15px;letter-spacing:0;flex:0 0 auto}
+.mini-die{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:30px;height:30px;padding:4px;background:#fff;border:2px solid #18181b;border-radius:8px;box-shadow:0 2px 0 #18181b}
+.mini-die i{border-radius:50%}
+.mini-die i.pip{background:#0f172a;margin:1px}
+.dice-plus{font-weight:900;color:#64748b}
+.dice-total{font-size:17px;color:#b91c1c}
+.room-compact{font-size:13.5px}
+.room-compact-btns{display:flex;gap:5px}
+.caybox{border-top:none;margin-top:6px;padding-top:0}
+.cay-details summary{cursor:pointer;font-weight:900;padding:7px 9px;border:2px dashed #fdba74;border-radius:10px;background:#fff7ed;list-style:none}
+.cay-details summary::-webkit-details-marker{display:none}
+.cay-details .small{margin:6px 2px}
+.cay-details button{min-height:42px;margin:3px 3px 3px 0}
+.actions button{line-height:1.2}
+.waiting-note{grid-column:1/-1;text-align:center;font-weight:800;color:#0369a1;background:#e0f2fe;border:2px dashed #38bdf8;border-radius:12px;padding:12px}
+.buy-footer{position:sticky;bottom:-22px;margin:12px -22px -22px;padding:12px 22px calc(12px + env(safe-area-inset-bottom));background:#ffffff;border-top:3px solid #18181b;z-index:2}
+.buy-footer button{min-height:56px;font-size:16.5px}
+.modal-close{z-index:3;box-shadow:0 2px 0 #18181b}
+.quiz-opts{grid-template-columns:1fr 1fr}
+.quiz-opt{min-height:52px;font-size:14.5px;font-weight:800}
+.minigame-box{margin-top:6px}
+.sub-cards{grid-template-columns:repeat(3,1fr)}
+.sub-card{min-height:74px;justify-content:center}
+.detail-hero-img{height:150px}
+.detail-svg-hero{height:112px}
+.rent-grid{font-size:13px}
+.lobby-card{padding:18px 20px}
+.lobby-head h1{font-size:clamp(23px,5vw,30px)}
+.lobby-mascot{width:62px;height:62px}
+.lobby-sub{margin:8px 0 0}
+.lobby-label{margin:10px 0 5px}
+.char-lobby-box{margin:8px 0;padding:8px 10px}
+.char-preview-main{gap:9px}
+.char-avatar-lg{width:48px;height:48px}
+.char-quote{display:none}
+.char-pick-row{margin-top:6px}
+.char-pick-row button{min-height:42px;width:100%}
+.char-strip{padding:7px 2px 2px}
+.char-chip{width:64px;padding:5px 3px}
+.mode-picker{margin:6px 0}
+.lobby-big{min-height:56px}
+.lobby-divider{margin:12px 0 9px}
+.lobby-note{font-size:11.5px}
+@media(max-width:850px){
+  .board-wrap{width:min(100%,calc(100dvh - 356px))}
+  .control-card{display:block;padding:7px 9px}
+  .room-bar{margin-bottom:6px;padding-bottom:6px}
+  .room-bar button{min-height:38px}
+  .my-bar{padding:5px 8px;margin-bottom:6px}
+  .my-cash{font-size:19px}
+  .status-row .status{font-size:15.5px}
+  .mini-die{width:27px;height:27px}
+  .actions button.primary,.actions button.green{min-height:60px}
+  .side-tabs button{min-height:44px;font-size:12.5px}
+  .center .subtitle,.center .law{display:none}
+  .center-content{justify-content:flex-start;padding-top:2%}
+  .center-art{height:52%}
+  .tile{font-size:clamp(6px,1.72cqw,11px)}
+  .dialog{padding:14px;border-radius:18px 18px 0 0}
+  .modal{padding:0;place-items:end center}
+  .dialog{width:100%;max-height:92dvh}
+  .buy-footer{bottom:-14px;margin:10px -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .detail-hero-img{height:96px}
+  .detail-svg-hero{height:86px}
+  .minimap-svg{display:none}
+  .minimap-box{padding:8px}
+  .sub-card{padding:6px 3px;min-height:82px}
+  .sub-name{font-size:11px}
+  .rent-grid{grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;font-size:11.5px}
+  .rent-grid>div{flex-direction:column;align-items:center;text-align:center;gap:0;border-bottom:none}
+  .lobby-wrap{padding:8px 8px 14px}
+  .lobby-card{padding:13px 14px}
+  .lobby-mascot{width:50px;height:50px}
+  .lobby-card .lobby-slogan{font-size:12px;padding:5px 8px}
+  .lobby-input{min-height:50px}
+  .char-chip{width:60px}
+  .top{padding:5px 9px}
+}
+@media(max-width:430px){
+  .board-wrap{width:min(100%,calc(100dvh - 356px))}
+  .quiz-opts{grid-template-columns:1fr 1fr}
+  .sub-cards{grid-template-columns:repeat(3,1fr)}
+}
+@media(min-width:851px){
+  .side{overflow-y:auto}
+  .control-card{position:sticky;top:0;z-index:3}
+}
+
+@media(max-width:850px){
+  body[data-phase="pending"] .board-wrap{width:min(100%,calc(100dvh - 500px))}
+  body[data-phase="pending"] .side-tabs,body[data-phase="pending"] .tab-card{display:none!important}
+  body[data-phase="pending"] .caybox{display:none}
+  .quiz-opt{min-height:48px}
+}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand">CỜ TỶ PHÚ <small>Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú</small></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-    <button class="sound" id="soundBtn">🔊 Âm thanh</button>
+    <button class="sound" id="soundBtn" aria-label="Bật tắt âm thanh">🔊</button>
     <button id="menuBtn">⌂ Sảnh</button>
   </div>
 </header>
@@ -900,7 +1003,7 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
         <p class="lobby-slogan">“Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú”</p>
       </div>
     </div>
-    <p class="lobby-sub">Chơi solo 1 người để test, hoặc cùng bạn bè tối đa 8 người thật. Không cần tài khoản — đặt tên, chọn nhân vật là vào chơi.</p>
+    <p class="lobby-sub">Solo 1 người hoặc tối đa 8 bạn bè · không cần tài khoản</p>
     <div id="inviteBanner" class="invite-banner hidden"></div>
 
     <label class="lobby-label" for="onlineName">Tên của bạn</label>
@@ -943,16 +1046,16 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
   <aside class="side">
     <section class="card control-card">
       <div id="roomBar" class="room-bar hidden"></div>
-      <div class="status" id="status"></div>
+      <div id="myBar" class="my-bar"></div>
+      <div class="status-row"><div class="status" id="status"></div><div class="dice" id="dice" aria-label="Kết quả xúc xắc"></div></div>
       <div id="eventBanner" class="event-banner hidden"></div>
-      <div class="dice" id="dice">⚀ ⚀</div>
       <div class="actions" id="actions"></div>
       <div id="auctionInfo"></div>
       <div id="pendingBox"></div>
       <div id="cayBox" class="caybox"></div>
     </section>
     <nav class="side-tabs" aria-label="Chi tiết ván đấu">
-      <button type="button" data-tab="players" class="active">👥 Người chơi</button>
+      <button type="button" data-tab="players" class="active">👥 Người</button>
       <button type="button" data-tab="assets">🏠 Đất</button>
       <button type="button" data-tab="trade">🤝 Đổi</button>
       <button type="button" data-tab="chat">💬 Chat</button>
@@ -2062,8 +2165,8 @@ function showTileDetail(i,isBuyPrompt=false){
   let canAfford=!!me&&me.cash>=buyPrice;
   let chosenLabel=own!=null&&d[1]==='property'?`<span class="badge">Khu vực: ${esc(getSubAreas(i)[activeSub])} (${factor}x)</span>`:'';
   let buyBtns=canBuyHere
-    ?`<div class="formrow" style="margin-top:12px">
-        <button type="button" class="primary" ${canAfford?'':'disabled'} onclick="window.buySubArea(${activeSub})">${canAfford?`Mua khu vực này (${buyPrice}₫)`:`Không đủ ${buyPrice}₫`}</button>
+    ?`<div class="formrow buy-footer">
+        <button type="button" class="primary" ${canAfford?'':'disabled'} onclick="window.buySubArea(${activeSub})">${canAfford?`Mua ${buyPrice}₫ · còn ${me.cash-buyPrice}₫`:`Không đủ ${buyPrice}₫ (có ${me?me.cash:0}₫)`}</button>
         <button type="button" class="green" onclick="window.buyDecline()">Đưa đấu giá</button>
       </div>`
     :'';
@@ -2232,6 +2335,8 @@ function playerTagsHtml(p){
 
 function render(){
   if(!game)return;
+  document.body.dataset.phase=game.pending?'pending':game.phase;
+  document.body.dataset.started=game.started?'1':'0';
   let board=activeBoard();
   makeBoard();
   let modeLabel=getActiveMode()==='vn63'?'🇻🇳 63 Tỉnh (72 ô)':'🏙️ Cổ điển (40 ô)';
@@ -2239,28 +2344,39 @@ function render(){
   if(online){
     rb.classList.remove('hidden');
     let rc=game.roomCode||room;
-    rb.innerHTML=`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · ${game.players.length}/${MAX_PLAYERS}${game.started?' · Đang chơi':' · Chờ'}</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`
+    rb.innerHTML=game.started
+      ?`<span class="room-compact">Phòng <b>${esc(rc)}</b> · ${game.players.length}/${MAX_PLAYERS} người</span><span class="room-compact-btns"><button type="button" id="copyInviteBtn" class="green">🔗 Mời bạn</button><button type="button" id="shareInviteBtn">📤</button></span><input id="inviteLinkInput" class="hidden" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng">`
+      :`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · ${game.players.length}/${MAX_PLAYERS} · Đang chờ</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`
       +`<div class="invite-row"><input id="inviteLinkInput" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng"><button type="button" id="copyInviteBtn" class="green">🔗 Chép link mời</button><button type="button" id="shareInviteBtn">📤 Chia sẻ</button></div>`
-      +(game.started?'':'<div class="small" style="width:100%">Gửi link mời cho bạn bè — họ mở link, đặt tên, chọn nhân vật là vào phòng.</div>');
-    $('#copyCodeBtn').onclick=copyRoomCode;
+      +'<div class="small" style="width:100%">Gửi link cho bạn bè, hoặc bấm Bắt đầu chơi solo ngay.</div>';
+    let ccb=$('#copyCodeBtn');if(ccb)ccb.onclick=copyRoomCode;
     $('#copyInviteBtn').onclick=()=>copyInviteLink(rc);
     $('#shareInviteBtn').onclick=()=>shareInviteLink(rc);
     $('#inviteLinkInput').onclick=e=>e.target.select();
   }else rb.classList.add('hidden');
 
   let curTileName=board[current()?.pos||0]?.[0]||'';
+  let meNow=myPlayer();
+  let myBar=$('#myBar');
+  if(myBar&&meNow){
+    myBar.innerHTML=`${renderCharAvatar(meNow,'sm')}<span class="my-bar-main"><b>${esc(meNow.name)} (bạn)</b><small>📍 ${esc(board[meNow.pos]?.[0]||'')} · 🏠 ${meNow.properties.length} đất</small></span><span class="my-cash">${meNow.cash}₫</span>`;
+  }
+  let tabPlayers=document.querySelector('.side-tabs [data-tab="players"]');
+  if(tabPlayers)tabPlayers.textContent=`👥 Người ${game.players.length}`;
+  let tabAssets=document.querySelector('.side-tabs [data-tab="assets"]');
+  if(tabAssets)tabAssets.textContent=`🏠 Đất ${meNow?meNow.properties.length:0}`;
   $('#status').textContent=!game.started
     ?(isHost&&game.players.length<2
-      ?`${modeLabel} · Chơi solo test 1 người được luôn, hoặc gửi link mời bạn bè (${game.players.length}/${MAX_PLAYERS})`
+      ?`👉 Bấm Bắt đầu chơi solo ngay`
       :isHost
-        ?`${modeLabel} · Đã có ${game.players.length}/${MAX_PLAYERS} người · Bấm "Bắt đầu ván"!`
-        :`${modeLabel} · Đã có ${game.players.length}/${MAX_PLAYERS} người · Chờ chủ phòng bắt đầu…`)
+        ?`👉 Đã có ${game.players.length}/${MAX_PLAYERS} người — bấm Bắt đầu ván!`
+        :`⏳ Đã vào phòng (${game.players.length}/${MAX_PLAYERS}) — chờ chủ phòng bắt đầu…`)
     :game.winner!==null
       ?`${game.players[game.winner].name} thắng ván!`
       :game.pending
-        ?`Đang xử lý sự kiện: ${game.players[game.pending.player]?.name||current().name}`
+        ?`👉 Chọn đáp án bên dưới`
         :game.phase==='buy'
-          ?`${current().name}: mua ${curTileName}?`
+          ?`👉 Mua ${curTileName} hay đưa đấu giá?`
           :game.phase==='auction'
             ?`Đấu giá · lượt ${game.auction?.bidder>=0?game.players[game.auction.bidder].name:'kết thúc'}`
             :game.phase==='jail'
@@ -2272,8 +2388,8 @@ function render(){
               :game.phase==='trade'
                 ?`${game.players[game.trade?.to]?.name||'Người chơi'} xem đề nghị trao đổi`
                 :game.phase==='done'
-                  ?'Lượt đã xong'
-                  :`${current().name} · đến lượt`;
+                  ?activeHuman()?'✅ Xong lượt — bấm Kết thúc lượt':`✅ ${current().name} xong lượt`
+                  :activeHuman()?`👉 Lượt của bạn!`:`⏳ Lượt của ${current().name}…`;
 
   let eb=$('#eventBanner');
   if(eb){
@@ -2289,7 +2405,7 @@ function render(){
   }
 
   maybeShowDice();
-  $('#dice').textContent=game.dice.map(n=>['⚀','⚁','⚂','⚃','⚄','⚅'][n-1]).join('　');
+  $('#dice').innerHTML=game.dice.map(n=>`<span class="mini-die" title="${n}">${[1,2,3,4,5,6,7,8,9].map(k=>`<i class="${({1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]})[n].includes(k)?'pip':''}"></i>`).join('')}</span>`).join('<span class="dice-plus">+</span>')+`<b class="dice-total">=${game.dice[0]+game.dice[1]}</b>`;
   $('#players').innerHTML=game.players.map((p,i)=>`<div class="player ${game.started&&i===game.turn?'active':''}" onclick="window.inspectPlayer(${i})">${renderCharAvatar(p,'md')}<div><b>${esc(p.name)}${online&&p.id===myId?' (bạn)':''}${p.out?' · phá sản':''}</b><small>${esc(getCharacter(p.charId).name)} · ${p.properties.length} tài sản · ô ${esc(board[p.pos]?.[4]||board[p.pos]?.[0]||'')}</small>${playerTagsHtml(p)}</div><span class="cash">${p.cash}₫</span></div>`).join('');
 
   let me=myPlayer();
@@ -2335,12 +2451,12 @@ function renderCay(){
   let box=$('#cayBox');if(!box)return;
   if(!online||!game.started){box.innerHTML='';return}
   let c=game.cay||(game.cay={active:false,player:null,proposal:null});
-  let html=`<b>🌶️ Chế độ cay công khai</b><div class="small">${c.active?`Đang bật cho ${esc(game.players.find(p=>p.id===c.player)?.name||'người chơi')} · may mắn tăng công khai.`:c.proposal?`Đề nghị bật cho ${esc(game.players.find(p=>p.id===c.proposal.player)?.name||'người chơi')} · đồng ý ${Object.keys(c.proposal.votes||{}).length}/${game.players.filter(p=>!p.out&&p.id!==c.proposal.player).length}.`:'Đang tắt. Một người có thể đề nghị; tất cả người còn lại phải đồng ý.'}</div>`;
+  let html=`<details class="cay-details" ${c.active||c.proposal?'open':''}><summary>🌶️ Chế độ cay: ${c.active?'ĐANG BẬT':c.proposal?'đang chờ đồng ý':'tắt'} <span class="small">(bấm để mở)</span></summary><div class="small">${c.active?`Đang bật cho ${esc(game.players.find(p=>p.id===c.player)?.name||'người chơi')} · may mắn tăng công khai.`:c.proposal?`Đề nghị bật cho ${esc(game.players.find(p=>p.id===c.proposal.player)?.name||'người chơi')} · đồng ý ${Object.keys(c.proposal.votes||{}).length}/${game.players.filter(p=>!p.out&&p.id!==c.proposal.player).length}.`:'Một người đề nghị; tất cả người còn lại phải đồng ý mới bật.'}</div>`;
   if(c.active)html+='<button onclick="window.cayOff()">Tắt chế độ cay</button>';
   else if(!c.proposal)html+='<button onclick="window.cayPropose()">Đề nghị bật cho mình</button>';
   else if(c.proposal.player!==myId)html+='<button onclick="window.cayVote(true)">Đồng ý</button><button onclick="window.cayVote(false)">Không đồng ý</button>';
   else html+='<span class="badge">Đang chờ mọi người</span>';
-  box.innerHTML=html;
+  box.innerHTML=html+'</details>';
 }
 function caySend(action,yes){
   if(!online||!game?.started)return;
@@ -2424,10 +2540,10 @@ function actions(){
     if(d[1]==='property'){
       addLocal('🗺️ Chọn khu vực & chi tiết',()=>showTileDetail(pos,true),'full');
       let pPrice=tilePurchasePrice(pos,selectedSubPick);
-      actBtn(`Mua ${pPrice}₫ (${SUB_FACTORS[selectedSubPick]}x)`,'buy',{doBuy:true,sub:selectedSubPick},()=>buy(true,false,selectedSubPick),'primary');
+      actBtn(`Mua ${pPrice}₫ · còn ${current().cash-pPrice}₫`,'buy',{doBuy:true,sub:selectedSubPick},()=>buy(true,false,selectedSubPick),'primary');
       actBtn('Đưa đấu giá','buy',{doBuy:false},()=>buy(false),'green');
     }else{
-      actBtn('Mua '+d[2]+'₫','buy',{doBuy:true,sub:1},()=>buy(true),'primary');
+      actBtn(`Mua ${d[2]}₫ · còn ${current().cash-d[2]}₫`,'buy',{doBuy:true,sub:1},()=>buy(true),'primary');
       actBtn('Đưa đấu giá','buy',{doBuy:false},()=>buy(false),'green');
     }
   }else if(game.phase==='auction'){
@@ -2444,7 +2560,7 @@ function actions(){
   }else if(game.phase==='done'){
     if(game.extraRoll&&!current().jail&&!current().out){
       actBtn('🎲 Đổ tiếp (xúc xắc đôi)','extraroll',null,()=>extraRoll(),'primary full');
-    }else actBtn('Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
+    }else actBtn('✅ Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
   }
 }
 
@@ -3563,7 +3679,7 @@ $('#joinRoom').onclick=()=>{
 $('#sendChat').onclick=()=>{sendChat($('#chatInput').value);$('#chatInput').value=''};
 $('#chatInput').onkeydown=e=>{if(e.key==='Enter')$('#sendChat').click()};
 document.querySelectorAll('[data-emoji]').forEach(b=>b.onclick=()=>sendChat(b.dataset.emoji));
-$('#soundBtn').onclick=()=>{muted=!muted;$('#soundBtn').textContent=muted?'🔇 Tắt tiếng':'🔊 Âm thanh'};
+$('#soundBtn').onclick=()=>{muted=!muted;$('#soundBtn').textContent=muted?'🔇':'🔊';$('#soundBtn').title=muted?'Bật âm thanh':'Tắt âm thanh'};
 $('#menuBtn').onclick=()=>{if(confirm('Về sảnh? Ván hiện tại sẽ kết thúc.'))location.reload()};
 
 (function initLobby(){
@@ -4227,6 +4343,326 @@ const QUIZ_BANK=[
   }
   tabs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.tab);});});
   show('players');
+})();
+/* ===== Menu test (gõ "test") + Bot Test — CHỈ phòng solo/test =====
+   Gõ t-e-s-t trên bàn phím (không gõ trong ô nhập) để mở menu.
+   Menu + bot bị khóa cứng khi phòng online có người chơi thật khác:
+   không dùng để gian lận với người thật. Bot chỉ đi lượt tự động đơn giản. */
+(function(){
+'use strict';
+let forceDice=null, botTimer=null, botSig='', keyBuf='';
+
+/* Ép kết quả xúc xắc cho mục test (chỉ trong ván test solo). */
+const _diceRoll=diceRoll;
+diceRoll=function(lucky){ if(forceDice){let d=forceDice;forceDice=null;return d;} return _diceRoll(lucky); };
+
+function humanIdx(){ return game?game.players.findIndex(p=>!p.isBot):-1; }
+function botIdx(){ return game?game.players.findIndex(p=>p.isBot):-1; }
+function otherHumans(){ return game?game.players.filter(p=>p.human&&!p.isBot&&p.id!==myId).length:0; }
+function testAllowed(){
+  if(!game) return true;                       /* ở sảnh: được tạo ván test local */
+  if(!online) return true;                     /* ván local/solo */
+  return isHost && otherHumans()===0;          /* phòng online chỉ mình (+bot) */
+}
+function refuse(){ toast('🧪 Menu test chỉ dùng khi chơi solo/test, không dùng trong phòng có người chơi thật.'); }
+
+function ensureBot(){
+  if(!game) return -1;
+  let bi=botIdx(); if(bi>=0) return bi;
+  let taken=new Set(game.players.map(p=>p.piece));
+  let pc=colors.find(c=>!taken.has(c))||colors[game.players.length%colors.length];
+  let takenChars=new Set(game.players.map(p=>p.charId).filter(Boolean));
+  let ch=pickAvailableChar(takenChars);
+  game.players.push({
+    id:'bot-test',name:'Bot Test 🤖',piece:pc,charId:ch.id,cash:1500,pos:0,out:false,
+    jail:0,jailCards:0,properties:[],human:false,isBot:true,
+    skipTurns:0,rentShield:0,buildDiscount:0,noBuyTurn:false,quizWins:0,duelWins:0,mortgages:0
+  });
+  log('🤖 Bot Test đã vào ván để test cùng bạn.');
+  return game.players.length-1;
+}
+function startLocalTest(mode){
+  if(online && otherHumans()>0) return refuse();
+  selectedBoardMode=(mode==='vn63')?'vn63':'classic';
+  let name=($('#onlineName')?.value||'').trim()||'Sếp';
+  cleanupNet(false); online=false; isHost=false; room='';
+  newGame(0,'normal',name,colors[0],false);
+  game.testMode=true; ensureBot();
+  log('🧪 Ván TEST solo + Bot Test bắt đầu. Gõ "test" để mở menu test.');
+  render();
+}
+function ensureTestGame(){
+  if(!testAllowed()){ refuse(); return false; }
+  if(!game || !game.started){
+    if(online && isHost && game){ ensureBot(); game.testMode=true; startOnlineGame(); }
+    else startLocalTest(selectedBoardMode);
+  }
+  if(!game || !game.started) return false;
+  ensureBot(); game.testMode=true;
+  return true;
+}
+/* Đưa ván về trạng thái sạch, tới lượt người chơi, để kích hoạt 1 tính năng. */
+function resetForTest(){
+  clearMiniTimers(); hostQuizSecret=null; hostRpsSecrets=null;
+  game.pending=null; game.trade=null; game.auction=null; game.winner=null;
+  game.extraRoll=false; game.doubles=0; game.phase='roll';
+  let hi=humanIdx(), bi=botIdx();
+  game.turn=hi>=0?hi:0;
+  [hi,bi].forEach(i=>{ if(i>=0){let p=game.players[i]; p.out=false; p.jail=0; p.skipTurns=0; p.noBuyTurn=false; if(p.cash<300)p.cash=1000;} });
+  closeModal();
+}
+function giveTile(pi,idx,houses=0){
+  let prev=game.owners[idx];
+  if(prev!==null && prev!==pi) game.players[prev].properties=game.players[prev].properties.filter(x=>x!==idx);
+  if(!game.players[pi].properties.includes(idx)) game.players[pi].properties.push(idx);
+  game.owners[idx]=pi; game.houses[idx]=houses; game.mortgaged[idx]=false;
+  if(game.subAreas) game.subAreas[idx]=1;
+}
+function findTiles(kind){ let b=activeBoard(); return b.map((d,i)=>d[1]===kind?i:-1).filter(i=>i>=0); }
+function firstUnownedProperty(){ let b=activeBoard(); return b.findIndex((d,i)=>d[1]==='property'&&game.owners[i]===null); }
+async function teleportLand(idx){
+  resetForTest(); let hi=humanIdx();
+  game.players[hi].pos=idx; game.phase='rolling'; render(); persist();
+  await land(hi); render(); persist();
+}
+async function drawSpecific(type,match){
+  resetForTest();
+  let deck=decks[type], ix=deck.findIndex(c=>match.test(c[0])||match.test(c[2]||''));
+  if(ix<0){ toast('Không tìm thấy thẻ này trong bộ.'); return; }
+  game.deck[type]=ix;
+  await drawCard(type,humanIdx());
+  render(); persist();
+}
+
+/* ---------- Các mục test ---------- */
+const TEST_ITEMS=[
+ ['🚀 Ván test',[
+   ['Ván test 40 ô + bot',()=>startLocalTest('classic')],
+   ['Ván test 63 tỉnh + bot',()=>startLocalTest('vn63')],
+   ['Thêm Bot Test vào ván',()=>{ if(ensureTestGame()){render();persist();toast('🤖 Bot Test sẵn sàng.');} }],
+   ['Cho bot đi 1 lượt ngay',()=>{ if(!ensureTestGame())return; resetForTest(); game.turn=botIdx(); game.phase='roll'; render(); persist(); }],
+   ['+1000₫ cho mình',()=>{ if(!ensureTestGame())return; game.players[humanIdx()].cash+=1000; render();persist(); }],
+   ['Reset tiền 1500₫ cả hai',()=>{ if(!ensureTestGame())return; resetForTest(); game.players.forEach(p=>p.cash=1500); render();persist(); }],
+ ]],
+ ['🎲 Xúc xắc & lượt',[
+   ['Đổ xúc xắc đôi (3+3)',async()=>{ if(!ensureTestGame())return; resetForTest(); forceDice=[3,3]; await roll(true); }],
+   ['Đổ đôi 3 lần → vào tù',async()=>{ if(!ensureTestGame())return; resetForTest(); game.doubles=2; forceDice=[2,2]; await roll(true); }],
+   ['Qua Trạm +200₫',async()=>{ if(!ensureTestGame())return; resetForTest(); let hi=humanIdx(); game.players[hi].pos=boardLen()-2; forceDice=[2,3]; await roll(true); }],
+   ['Kết thúc lượt → bot đi',()=>{ if(!ensureTestGame())return; resetForTest(); game.phase='done'; render(); nextTurn(true); }],
+   ['Sự kiện Tết 🧧',()=>{ if(!ensureTestGame())return; resetForTest(); game.event='tet'; game.eventRounds=1; triggerConfettiEvent('tet'); log('🧪 Sự kiện Tết: qua Trạm +50₫ lì xì.'); render();persist(); }],
+   ['Sự kiện Lễ hội / Bão',()=>{ if(!ensureTestGame())return; resetForTest(); game.event=game.event==='festival'?'storm':'festival'; game.eventRounds=1; log('🧪 Sự kiện: '+game.event); render();persist(); }],
+ ]],
+ ['🏠 Đất đai',[
+   ['Mua đất (chọn khu vực)',async()=>{ if(!ensureTestGame())return; let i=firstUnownedProperty(); if(i<0)return toast('Hết đất trống.'); await teleportLand(i); }],
+   ['Đấu giá với bot',async()=>{ if(!ensureTestGame())return; let i=firstUnownedProperty(); if(i<0)return toast('Hết đất trống.'); resetForTest(); game.players[humanIdx()].pos=i; game.phase='buy'; render(); buy(false,true); }],
+   ['Xây nhà / khách sạn',()=>{ if(!ensureTestGame())return; resetForTest(); let b=activeBoard(),hi=humanIdx();
+      let groups={}; b.forEach((d,i)=>{ if(d[1]==='property'){(groups[d[3]]=groups[d[3]]||[]).push(i);} });
+      let g=Object.values(groups).find(v=>v.length>=2)||Object.values(groups)[0];
+      g.forEach(i=>giveTile(hi,i,0)); game.players[hi].cash=Math.max(game.players[hi].cash,2000);
+      game.players[hi].pos=g[0]; log('🧪 Đã cấp đủ bộ đất — bấm Xây trong tab Đất.'); render();persist(); build(g[0],true); }],
+   ['Thế chấp / chuộc đất',()=>{ if(!ensureTestGame())return; resetForTest(); let hi=humanIdx(),i=firstUnownedProperty();
+      if(i<0)i=game.players[hi].properties[0]; if(i==null)return toast('Chưa có đất.');
+      giveTile(hi,i,0); render();persist(); mortgage(i,true); toast('Đã thế chấp — bấm Chuộc trong tab Đất để test chuộc.'); }],
+   ['Trả tiền thuê cho bot',async()=>{ if(!ensureTestGame())return; let i=firstUnownedProperty(); if(i<0)return toast('Hết đất trống.');
+      giveTile(botIdx(),i,2); game.lastRoll=7; await teleportLand(i); }],
+   ['Thuế → Quỹ xóm',async()=>{ if(!ensureTestGame())return; let i=findTiles('tax')[0]; await teleportLand(i); }],
+   ['Cò đất bán 1.5×',async()=>{ if(!ensureTestGame())return; let hi=humanIdx(),i=firstUnownedProperty(); if(i>=0)giveTile(hi,i,0);
+      await drawSpecific('chance',/Cò đất/); }],
+ ]],
+ ['🔒 Tù · Kỳ nghỉ · Du lịch',[
+   ['Vào tù ngay',()=>{ if(!ensureTestGame())return; resetForTest(); sendJail(humanIdx()); game.phase='done'; render();persist(); }],
+   ['Trong tù: đổ đôi ra tù',async()=>{ if(!ensureTestGame())return; resetForTest(); sendJail(humanIdx()); game.phase='roll'; forceDice=[4,4]; render(); await roll(true); }],
+   ['Trong tù: trả 50₫ ra tù',()=>{ if(!ensureTestGame())return; resetForTest(); sendJail(humanIdx()); game.phase='roll'; render(); payJail(true); }],
+   ['Thẻ ra tù miễn phí',()=>{ if(!ensureTestGame())return; resetForTest(); sendJail(humanIdx()); game.players[humanIdx()].jailCards=1; game.phase='roll'; render(); useJailCard(true); }],
+   ['Ô Kỳ nghỉ (mất 1 lượt)',async()=>{ if(!ensureTestGame())return; game.jackpot=150; await teleportLand(boardSpecial('vacation')); }],
+   ['Ô Du lịch (bay tự chọn)',async()=>{ if(!ensureTestGame())return; await teleportLand(boardSpecial('travel')); openTravelPicker(); }],
+ ]],
+ ['🃏 Thẻ Cơ hội / Khí vận',[
+   ['Rút Cơ hội ngẫu nhiên',async()=>{ if(!ensureTestGame())return; resetForTest(); await drawCard('chance',humanIdx()); render();persist(); }],
+   ['Rút Khí vận ngẫu nhiên',async()=>{ if(!ensureTestGame())return; resetForTest(); await drawCard('luck',humanIdx()); render();persist(); }],
+   ['🪷 Nhân phẩm (đổi đất)',async()=>{ if(!ensureTestGame())return; let hi=humanIdx(),bi=botIdx();
+      let free=activeBoard().map((d,i)=>d[1]==='property'&&game.owners[i]===null?i:-1).filter(i=>i>=0);
+      if(free[0]!=null)giveTile(hi,free[0],0); if(free[1]!=null)giveTile(bi,free[1],0);
+      await drawSpecific('chance',/Nhân phẩm/); }],
+   ['🔒 Swap ABCD',async()=>{ if(!ensureTestGame())return; await drawSpecific('chance',/Swap ABCD/); }],
+   ['💱 Swap tiền',async()=>{ if(!ensureTestGame())return; game.players[botIdx()].cash=2000; await drawSpecific('luck',/Swap tiền/); }],
+   ['📜 Sổ đỏ thần tốc',async()=>{ if(!ensureTestGame())return; await drawSpecific('chance',/Sổ đỏ/); }],
+   ['🛡️ Hàng xóm tốt bụng',async()=>{ if(!ensureTestGame())return; await drawSpecific('chance',/Hàng xóm/); }],
+   ['✨ Gặp quý nhân',async()=>{ if(!ensureTestGame())return; await drawSpecific('chance',/quý nhân/); }],
+   ['🎟️ Vé số đầu phố',async()=>{ if(!ensureTestGame())return; await drawSpecific('chance',/Vé số/); }],
+   ['🏥 Hít bụi nhập viện',async()=>{ if(!ensureTestGame())return; await drawSpecific('luck',/viêm phổi/); }],
+ ]],
+ ['🧠 Mini-game',[
+   ['Quiz kiến thức',()=>{ if(!ensureTestGame())return; resetForTest(); startQuiz(humanIdx(),{reason:'🧪 Test quiz kiến thức!'}); }],
+   ['⚔️ Thách đấu bot',()=>{ if(!ensureTestGame())return; resetForTest(); startQuizDuel(humanIdx()); }],
+   ['✌️ Oẳn tù tì với bot',()=>{ if(!ensureTestGame())return; resetForTest(); startRps(humanIdx()); }],
+   ['🔔 Rung chuông vàng',()=>{ if(!ensureTestGame())return; resetForTest(); game.phase='roll'; startSpeedQuiz(); }],
+   ['🤝 Trao đổi đất với bot',()=>{ if(!ensureTestGame())return; resetForTest(); let hi=humanIdx(),bi=botIdx();
+      let free=activeBoard().map((d,i)=>d[1]==='property'&&game.owners[i]===null?i:-1).filter(i=>i>=0);
+      if(free[0]!=null)giveTile(hi,free[0],0); if(free[1]!=null)giveTile(bi,free[1],0);
+      render();persist(); toast('Mở tab Đổi để đề nghị trao đổi với Bot Test.'); }],
+ ]],
+ ['🏁 Kết ván',[
+   ['Bot phá sản → mình thắng',()=>{ if(!ensureTestGame())return; resetForTest(); let bi=botIdx(),b=game.players[bi];
+      b.properties.slice().forEach(i=>{game.owners[i]=null;game.houses[i]=0;game.mortgaged[i]=false;}); b.properties=[];
+      b.cash=-50; resolveDebt(b); checkWinner(); render();persist(); }],
+   ['Mình hết tiền → cứu trợ',()=>{ if(!ensureTestGame())return; resetForTest(); let hi=humanIdx(),p=game.players[hi];
+      /* cứu trợ 500₫ chỉ áp dụng ván 1 người; ở ván test+bot thì mô phỏng đúng cảnh đó */
+      p.cash=-50; if(game.players.length===1){resolveDebt(p);} else {p.cash=500;log('🏦 Ngân hàng cứu trợ 500₫ để test tiếp, không phá sản.');}
+      render();persist(); }],
+   ['🏆 Xếp hạng & danh hiệu',()=>{ if(!ensureTestGame())return; rankGame(); }],
+   ['🎉 Pháo giấy Tết',()=>{ if(!ensureTestGame())return; triggerConfettiEvent('tet'); }],
+ ]],
+];
+
+/* ---------- Menu UI ---------- */
+function injectStyle(){
+  if(document.getElementById('testMenuStyle'))return;
+  let s=document.createElement('style'); s.id='testMenuStyle';
+  s.textContent=`
+  #testMenu{position:fixed;top:0;right:0;bottom:0;width:min(340px,92vw);z-index:9999;background:#111827;color:#f9fafb;
+    box-shadow:-8px 0 30px rgba(0,0,0,.45);overflow-y:auto;padding:14px;font-family:inherit}
+  #testMenu h2{margin:0 0 4px;font-size:19px} #testMenu .tm-sub{font-size:12.5px;opacity:.75;margin-bottom:10px}
+  #testMenu h3{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#fbbf24}
+  #testMenu .tm-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #testMenu button{background:#1f2937;color:#f9fafb;border:1px solid #374151;border-radius:10px;padding:9px 8px;
+    font-size:13px;cursor:pointer;text-align:left;min-height:42px}
+  #testMenu button:hover{background:#374151} #testMenu .tm-close{position:absolute;top:10px;right:10px;width:36px;text-align:center}
+  #testMenu .tm-wide{grid-column:1/-1;background:#065f46;border-color:#059669}`;
+  document.head.append(s);
+}
+function openTestMenu(){
+  injectStyle(); closeTestMenu();
+  let panel=document.createElement('div'); panel.id='testMenu';
+  let html=`<button class="tm-close" id="tmClose" aria-label="Đóng">✕</button>
+    <h2>🧪 Menu Test</h2><div class="tm-sub">Chỉ ván solo/test + Bot Test. Bấm mục nào là kích hoạt ngay tính năng đó. Gõ lại "test" hoặc ✕ để đóng.</div>`;
+  TEST_ITEMS.forEach(([group,items],gi)=>{
+    html+=`<h3>${group}</h3><div class="tm-grid">`;
+    items.forEach(([label],ii)=>{ html+=`<button type="button" data-g="${gi}" data-i="${ii}">${label}</button>`; });
+    html+='</div>';
+  });
+  panel.innerHTML=html; document.body.append(panel);
+  panel.querySelector('#tmClose').onclick=closeTestMenu;
+  panel.querySelectorAll('button[data-g]').forEach(b=>{
+    b.onclick=async()=>{
+      let fn=TEST_ITEMS[+b.dataset.g][1][+b.dataset.i][1];
+      closeTestMenu();
+      try{ await fn(); }catch(err){ console.error(err); toast('🧪 Lỗi test: '+err.message); }
+      render(); persist();
+    };
+  });
+}
+function closeTestMenu(){ document.getElementById('testMenu')?.remove(); }
+document.addEventListener('keydown',e=>{
+  let t=e.target, tag=(t&&t.tagName)||'';
+  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||t?.isContentEditable) return;
+  if(e.key==='Escape'){ closeTestMenu(); return; }
+  if(e.key&&e.key.length===1){ keyBuf=(keyBuf+e.key.toLowerCase()).slice(-4);
+    if(keyBuf==='test'){ keyBuf=''; document.getElementById('testMenu')?closeTestMenu():openTestMenu(); } }
+});
+window.__testMenu={open:openTestMenu,close:closeTestMenu,items:TEST_ITEMS,ensureBot,startLocalTest};
+
+/* ---------- Bot Test tự đi lượt ---------- */
+function botPendingAction(){
+  let q=game.pending, bi=botIdx(), hi=humanIdx(); if(!q||bi<0)return false;
+  let bot=game.players[bi], rnd=n=>Math.floor(Math.random()*n);
+  const submit=(action,data)=>hostPending({id:bot.id,action,data});
+  if(q.kind==='quiz'&&q.player===bi){ submit('quiz_answer',{choice:rnd(4)}); return true; }
+  if(q.kind==='quiz_duel'){
+    if(q.stage==='pick'&&q.player===bi){ submit('duel_pick',{target:hi,penalty:'cash'}); return true; }
+    if(q.stage==='answer'&&q.target===bi){ submit('duel_answer',{choice:rnd(4)}); return true; }
+  }
+  if(q.kind==='speed_quiz'){ if(!(q.locked||[]).includes(bi)&&!bot.out){ submit('speed_answer',{choice:rnd(4)}); return true; } return false; }
+  if(q.kind==='rps'){
+    if(q.stage==='pick'&&q.player===bi){ submit('rps_pick',{target:hi,bet:50}); return true; }
+    if(q.stage==='play'&&(q.player===bi||q.target===bi)&&!(q.submitted||[]).includes(bi)){
+      submit('rps_move',{move:['rock','paper','scissors'][rnd(3)]}); return true; }
+    return false;
+  }
+  if(q.kind==='broker'&&q.player===bi){
+    let t=bot.properties.find(i=>game.houses[i]===0);
+    submit(t!=null&&Math.random()<.7?'broker_sell':'broker_skip',{tile:t??-1}); return true;
+  }
+  if(q.kind==='abcd'){
+    if(q.stage==='challenge'&&q.player===bi){ submit('challenge',{target:hi,bet:50}); return true; }
+    if(q.stage==='secret'&&q.target===bi){ submit('secret',{secret:'ABCD'[rnd(4)]}); return true; }
+    if(q.stage==='guess'&&q.player===bi){ submit('guess',{guess:'ABCD'[rnd(4)]}); return true; }
+  }
+  if(q.kind==='cash'&&q.player===bi){ submit('cash',{target:hi}); return true; }
+  if(q.kind==='land'&&q.player===bi){
+    let own=bot.properties.find(i=>game.houses[i]<5), other=game.players[hi].properties.find(i=>game.houses[i]<5);
+    if(own!=null&&other!=null) submit('land',{target:hi,own,other});
+    else { game.pending=null; game.phase='done'; log('🤖 Bot Test: chưa đủ đất hai bên để đổi Nhân phẩm, bỏ qua.'); render(); persist(); }
+    return true;
+  }
+  return false;
+}
+function botAct(){
+  if(!game||!game.started||game.winner!==null||!testAllowed())return;
+  let bi=botIdx(); if(bi<0)return;
+  let bot=game.players[bi]; if(bot.out)return;
+  if(game.pending){ botPendingAction(); return; }
+  if(game.phase==='trade'){ if(game.trade&&game.trade.to===bi) answerTrade(Math.random()<.6,bot.id); return; }
+  if(game.turn!==bi)return;
+  let board=activeBoard();
+  if(game.phase==='roll'){
+    if(bot.jail){
+      if(bot.jailCards>0) return useJailCard(true);
+      if(bot.cash>350) return payJail(true);
+      return roll(true);
+    }
+    /* xây nhà nếu đủ bộ và dư tiền */
+    let buildable=bot.properties.find(i=>board[i][1]==='property'&&game.houses[i]<5&&ownsSet(bi,board[i][3])&&bot.cash>housePrice(board[i][3])+300);
+    if(buildable!=null && Math.random()<.8){ build(buildable,true); }
+    return roll(true);
+  }
+  if(game.phase==='buy'){
+    let d=board[bot.pos], price=d[1]==='property'?tilePurchasePrice(bot.pos,1):d[2];
+    closeModal();
+    return buy(bot.cash>price+150,true,1);
+  }
+  if(game.phase==='auction'){
+    let q=game.auction; if(!q||q.bidder!==bi)return;
+    let price=board[q.tile][2]||100;
+    return (q.bid<price*0.7&&bot.cash>q.bid+60)?auctionBid(true):auctionPass(true);
+  }
+  if(game.phase==='jail') return jailRoll(true);
+  if(game.phase==='travel'){
+    let opts=board.map((d,i)=>i!==bot.pos&&d[1]==='property'&&game.owners[i]===null?i:-1).filter(i=>i>=0);
+    return travelTo(opts.length?opts[Math.floor(Math.random()*opts.length)]:0,true);
+  }
+  if(game.phase==='done'){
+    if(game.extraRoll&&!bot.jail) return extraRoll(true);
+    return nextTurn(true);
+  }
+}
+function botNeedsAct(){
+  if(!game||!game.started||game.winner!==null||!testAllowed())return false;
+  let bi=botIdx(); if(bi<0||game.players[bi].out)return false;
+  if(game.pending){
+    let q=game.pending;
+    if(q.kind==='speed_quiz') return !(q.locked||[]).includes(bi);
+    if(q.kind==='rps'&&q.stage==='play') return (q.player===bi||q.target===bi)&&!(q.submitted||[]).includes(bi);
+    return q.player===bi||q.target===bi;
+  }
+  if(game.phase==='trade') return game.trade&&game.trade.to===bi;
+  return game.turn===bi && game.phase!=='rolling';
+}
+function scheduleBot(){
+  if(!botNeedsAct()){ botSig=''; return; }
+  let q=game.pending;
+  let sig=[game.turn,game.phase,game.round,game.diceSeq,q?q.kind+':'+(q.stage||'')+':'+(q.endsAt||''):'',game.auction?game.auction.bid+':'+game.auction.bidder:''].join('|');
+  if(sig===botSig&&botTimer)return;
+  botSig=sig; clearTimeout(botTimer);
+  let wait=q&&q.kind==='speed_quiz'?2600:750;
+  botTimer=setTimeout(()=>{ botTimer=null; botSig=''; try{botAct();}catch(err){console.error(err);} scheduleBot(); },wait);
+  /* Khóa nút của người chơi trong lúc bot đang xử lý (ván local). */
+  if(!online && game.turn===botIdx() && !game.pending){
+    let a=$('#actions'); if(a)a.innerHTML='<span class="small full">🤖 Bot Test đang đi lượt…</span>';
+  }
+}
+const _render=render;
+render=function(){ _render(); scheduleBot(); };
 })();
 })();
 </script>

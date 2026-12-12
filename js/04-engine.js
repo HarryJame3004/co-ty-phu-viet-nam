@@ -84,6 +84,8 @@ function playerTagsHtml(p){
 
 function render(){
   if(!game)return;
+  document.body.dataset.phase=game.pending?'pending':game.phase;
+  document.body.dataset.started=game.started?'1':'0';
   let board=activeBoard();
   makeBoard();
   let modeLabel=getActiveMode()==='vn63'?'🇻🇳 63 Tỉnh (72 ô)':'🏙️ Cổ điển (40 ô)';
@@ -91,28 +93,39 @@ function render(){
   if(online){
     rb.classList.remove('hidden');
     let rc=game.roomCode||room;
-    rb.innerHTML=`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · ${game.players.length}/${MAX_PLAYERS}${game.started?' · Đang chơi':' · Chờ'}</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`
+    rb.innerHTML=game.started
+      ?`<span class="room-compact">Phòng <b>${esc(rc)}</b> · ${game.players.length}/${MAX_PLAYERS} người</span><span class="room-compact-btns"><button type="button" id="copyInviteBtn" class="green">🔗 Mời bạn</button><button type="button" id="shareInviteBtn">📤</button></span><input id="inviteLinkInput" class="hidden" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng">`
+      :`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · ${game.players.length}/${MAX_PLAYERS} · Đang chờ</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`
       +`<div class="invite-row"><input id="inviteLinkInput" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng"><button type="button" id="copyInviteBtn" class="green">🔗 Chép link mời</button><button type="button" id="shareInviteBtn">📤 Chia sẻ</button></div>`
-      +(game.started?'':'<div class="small" style="width:100%">Gửi link mời cho bạn bè — họ mở link, đặt tên, chọn nhân vật là vào phòng.</div>');
-    $('#copyCodeBtn').onclick=copyRoomCode;
+      +'<div class="small" style="width:100%">Gửi link cho bạn bè, hoặc bấm Bắt đầu chơi solo ngay.</div>';
+    let ccb=$('#copyCodeBtn');if(ccb)ccb.onclick=copyRoomCode;
     $('#copyInviteBtn').onclick=()=>copyInviteLink(rc);
     $('#shareInviteBtn').onclick=()=>shareInviteLink(rc);
     $('#inviteLinkInput').onclick=e=>e.target.select();
   }else rb.classList.add('hidden');
 
   let curTileName=board[current()?.pos||0]?.[0]||'';
+  let meNow=myPlayer();
+  let myBar=$('#myBar');
+  if(myBar&&meNow){
+    myBar.innerHTML=`${renderCharAvatar(meNow,'sm')}<span class="my-bar-main"><b>${esc(meNow.name)} (bạn)</b><small>📍 ${esc(board[meNow.pos]?.[0]||'')} · 🏠 ${meNow.properties.length} đất</small></span><span class="my-cash">${meNow.cash}₫</span>`;
+  }
+  let tabPlayers=document.querySelector('.side-tabs [data-tab="players"]');
+  if(tabPlayers)tabPlayers.textContent=`👥 Người ${game.players.length}`;
+  let tabAssets=document.querySelector('.side-tabs [data-tab="assets"]');
+  if(tabAssets)tabAssets.textContent=`🏠 Đất ${meNow?meNow.properties.length:0}`;
   $('#status').textContent=!game.started
     ?(isHost&&game.players.length<2
-      ?`${modeLabel} · Chơi solo test 1 người được luôn, hoặc gửi link mời bạn bè (${game.players.length}/${MAX_PLAYERS})`
+      ?`👉 Bấm Bắt đầu chơi solo ngay`
       :isHost
-        ?`${modeLabel} · Đã có ${game.players.length}/${MAX_PLAYERS} người · Bấm "Bắt đầu ván"!`
-        :`${modeLabel} · Đã có ${game.players.length}/${MAX_PLAYERS} người · Chờ chủ phòng bắt đầu…`)
+        ?`👉 Đã có ${game.players.length}/${MAX_PLAYERS} người — bấm Bắt đầu ván!`
+        :`⏳ Đã vào phòng (${game.players.length}/${MAX_PLAYERS}) — chờ chủ phòng bắt đầu…`)
     :game.winner!==null
       ?`${game.players[game.winner].name} thắng ván!`
       :game.pending
-        ?`Đang xử lý sự kiện: ${game.players[game.pending.player]?.name||current().name}`
+        ?`👉 Chọn đáp án bên dưới`
         :game.phase==='buy'
-          ?`${current().name}: mua ${curTileName}?`
+          ?`👉 Mua ${curTileName} hay đưa đấu giá?`
           :game.phase==='auction'
             ?`Đấu giá · lượt ${game.auction?.bidder>=0?game.players[game.auction.bidder].name:'kết thúc'}`
             :game.phase==='jail'
@@ -124,8 +137,8 @@ function render(){
               :game.phase==='trade'
                 ?`${game.players[game.trade?.to]?.name||'Người chơi'} xem đề nghị trao đổi`
                 :game.phase==='done'
-                  ?'Lượt đã xong'
-                  :`${current().name} · đến lượt`;
+                  ?activeHuman()?'✅ Xong lượt — bấm Kết thúc lượt':`✅ ${current().name} xong lượt`
+                  :activeHuman()?`👉 Lượt của bạn!`:`⏳ Lượt của ${current().name}…`;
 
   let eb=$('#eventBanner');
   if(eb){
@@ -141,7 +154,7 @@ function render(){
   }
 
   maybeShowDice();
-  $('#dice').textContent=game.dice.map(n=>['⚀','⚁','⚂','⚃','⚄','⚅'][n-1]).join('　');
+  $('#dice').innerHTML=game.dice.map(n=>`<span class="mini-die" title="${n}">${[1,2,3,4,5,6,7,8,9].map(k=>`<i class="${({1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]})[n].includes(k)?'pip':''}"></i>`).join('')}</span>`).join('<span class="dice-plus">+</span>')+`<b class="dice-total">=${game.dice[0]+game.dice[1]}</b>`;
   $('#players').innerHTML=game.players.map((p,i)=>`<div class="player ${game.started&&i===game.turn?'active':''}" onclick="window.inspectPlayer(${i})">${renderCharAvatar(p,'md')}<div><b>${esc(p.name)}${online&&p.id===myId?' (bạn)':''}${p.out?' · phá sản':''}</b><small>${esc(getCharacter(p.charId).name)} · ${p.properties.length} tài sản · ô ${esc(board[p.pos]?.[4]||board[p.pos]?.[0]||'')}</small>${playerTagsHtml(p)}</div><span class="cash">${p.cash}₫</span></div>`).join('');
 
   let me=myPlayer();
@@ -187,12 +200,12 @@ function renderCay(){
   let box=$('#cayBox');if(!box)return;
   if(!online||!game.started){box.innerHTML='';return}
   let c=game.cay||(game.cay={active:false,player:null,proposal:null});
-  let html=`<b>🌶️ Chế độ cay công khai</b><div class="small">${c.active?`Đang bật cho ${esc(game.players.find(p=>p.id===c.player)?.name||'người chơi')} · may mắn tăng công khai.`:c.proposal?`Đề nghị bật cho ${esc(game.players.find(p=>p.id===c.proposal.player)?.name||'người chơi')} · đồng ý ${Object.keys(c.proposal.votes||{}).length}/${game.players.filter(p=>!p.out&&p.id!==c.proposal.player).length}.`:'Đang tắt. Một người có thể đề nghị; tất cả người còn lại phải đồng ý.'}</div>`;
+  let html=`<details class="cay-details" ${c.active||c.proposal?'open':''}><summary>🌶️ Chế độ cay: ${c.active?'ĐANG BẬT':c.proposal?'đang chờ đồng ý':'tắt'} <span class="small">(bấm để mở)</span></summary><div class="small">${c.active?`Đang bật cho ${esc(game.players.find(p=>p.id===c.player)?.name||'người chơi')} · may mắn tăng công khai.`:c.proposal?`Đề nghị bật cho ${esc(game.players.find(p=>p.id===c.proposal.player)?.name||'người chơi')} · đồng ý ${Object.keys(c.proposal.votes||{}).length}/${game.players.filter(p=>!p.out&&p.id!==c.proposal.player).length}.`:'Một người đề nghị; tất cả người còn lại phải đồng ý mới bật.'}</div>`;
   if(c.active)html+='<button onclick="window.cayOff()">Tắt chế độ cay</button>';
   else if(!c.proposal)html+='<button onclick="window.cayPropose()">Đề nghị bật cho mình</button>';
   else if(c.proposal.player!==myId)html+='<button onclick="window.cayVote(true)">Đồng ý</button><button onclick="window.cayVote(false)">Không đồng ý</button>';
   else html+='<span class="badge">Đang chờ mọi người</span>';
-  box.innerHTML=html;
+  box.innerHTML=html+'</details>';
 }
 function caySend(action,yes){
   if(!online||!game?.started)return;
@@ -276,10 +289,10 @@ function actions(){
     if(d[1]==='property'){
       addLocal('🗺️ Chọn khu vực & chi tiết',()=>showTileDetail(pos,true),'full');
       let pPrice=tilePurchasePrice(pos,selectedSubPick);
-      actBtn(`Mua ${pPrice}₫ (${SUB_FACTORS[selectedSubPick]}x)`,'buy',{doBuy:true,sub:selectedSubPick},()=>buy(true,false,selectedSubPick),'primary');
+      actBtn(`Mua ${pPrice}₫ · còn ${current().cash-pPrice}₫`,'buy',{doBuy:true,sub:selectedSubPick},()=>buy(true,false,selectedSubPick),'primary');
       actBtn('Đưa đấu giá','buy',{doBuy:false},()=>buy(false),'green');
     }else{
-      actBtn('Mua '+d[2]+'₫','buy',{doBuy:true,sub:1},()=>buy(true),'primary');
+      actBtn(`Mua ${d[2]}₫ · còn ${current().cash-d[2]}₫`,'buy',{doBuy:true,sub:1},()=>buy(true),'primary');
       actBtn('Đưa đấu giá','buy',{doBuy:false},()=>buy(false),'green');
     }
   }else if(game.phase==='auction'){
@@ -296,7 +309,7 @@ function actions(){
   }else if(game.phase==='done'){
     if(game.extraRoll&&!current().jail&&!current().out){
       actBtn('🎲 Đổ tiếp (xúc xắc đôi)','extraroll',null,()=>extraRoll(),'primary full');
-    }else actBtn('Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
+    }else actBtn('✅ Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
   }
 }
 

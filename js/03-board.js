@@ -301,8 +301,8 @@ function showTileDetail(i,isBuyPrompt=false){
   let canAfford=!!me&&me.cash>=buyPrice;
   let chosenLabel=own!=null&&d[1]==='property'?`<span class="badge">Khu vực: ${esc(getSubAreas(i)[activeSub])} (${factor}x)</span>`:'';
   let buyBtns=canBuyHere
-    ?`<div class="formrow" style="margin-top:12px">
-        <button type="button" class="primary" ${canAfford?'':'disabled'} onclick="window.buySubArea(${activeSub})">${canAfford?`Mua khu vực này (${buyPrice}₫)`:`Không đủ ${buyPrice}₫`}</button>
+    ?`<div class="formrow buy-footer">
+        <button type="button" class="primary" ${canAfford?'':'disabled'} onclick="window.buySubArea(${activeSub})">${canAfford?`Mua ${buyPrice}₫ · còn ${me.cash-buyPrice}₫`:`Không đủ ${buyPrice}₫ (có ${me?me.cash:0}₫)`}</button>
         <button type="button" class="green" onclick="window.buyDecline()">Đưa đấu giá</button>
       </div>`
     :'';

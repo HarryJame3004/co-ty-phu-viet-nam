@@ -353,7 +353,7 @@ $('#joinRoom').onclick=()=>{
 $('#sendChat').onclick=()=>{sendChat($('#chatInput').value);$('#chatInput').value=''};
 $('#chatInput').onkeydown=e=>{if(e.key==='Enter')$('#sendChat').click()};
 document.querySelectorAll('[data-emoji]').forEach(b=>b.onclick=()=>sendChat(b.dataset.emoji));
-$('#soundBtn').onclick=()=>{muted=!muted;$('#soundBtn').textContent=muted?'🔇 Tắt tiếng':'🔊 Âm thanh'};
+$('#soundBtn').onclick=()=>{muted=!muted;$('#soundBtn').textContent=muted?'🔇':'🔊';$('#soundBtn').title=muted?'Bật âm thanh':'Tắt âm thanh'};
 $('#menuBtn').onclick=()=>{if(confirm('Về sảnh? Ván hiện tại sẽ kết thúc.'))location.reload()};
 
 (function initLobby(){

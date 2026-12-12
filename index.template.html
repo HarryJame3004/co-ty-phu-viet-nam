@@ -13,7 +13,7 @@
 <header class="top">
   <div class="brand">CỜ TỶ PHÚ <small>Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú</small></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-    <button class="sound" id="soundBtn">🔊 Âm thanh</button>
+    <button class="sound" id="soundBtn" aria-label="Bật tắt âm thanh">🔊</button>
     <button id="menuBtn">⌂ Sảnh</button>
   </div>
 </header>
@@ -27,7 +27,7 @@
         <p class="lobby-slogan">“Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú”</p>
       </div>
     </div>
-    <p class="lobby-sub">Chơi solo 1 người để test, hoặc cùng bạn bè tối đa 8 người thật. Không cần tài khoản — đặt tên, chọn nhân vật là vào chơi.</p>
+    <p class="lobby-sub">Solo 1 người hoặc tối đa 8 bạn bè · không cần tài khoản</p>
     <div id="inviteBanner" class="invite-banner hidden"></div>
 
     <label class="lobby-label" for="onlineName">Tên của bạn</label>
@@ -70,16 +70,16 @@
   <aside class="side">
     <section class="card control-card">
       <div id="roomBar" class="room-bar hidden"></div>
-      <div class="status" id="status"></div>
+      <div id="myBar" class="my-bar"></div>
+      <div class="status-row"><div class="status" id="status"></div><div class="dice" id="dice" aria-label="Kết quả xúc xắc"></div></div>
       <div id="eventBanner" class="event-banner hidden"></div>
-      <div class="dice" id="dice">⚀ ⚀</div>
       <div class="actions" id="actions"></div>
       <div id="auctionInfo"></div>
       <div id="pendingBox"></div>
       <div id="cayBox" class="caybox"></div>
     </section>
     <nav class="side-tabs" aria-label="Chi tiết ván đấu">
-      <button type="button" data-tab="players" class="active">👥 Người chơi</button>
+      <button type="button" data-tab="players" class="active">👥 Người</button>
       <button type="button" data-tab="assets">🏠 Đất</button>
       <button type="button" data-tab="trade">🤝 Đổi</button>
       <button type="button" data-tab="chat">💬 Chat</button>

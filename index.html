@@ -1297,7 +1297,7 @@ body{background:#e9e5d9;color:var(--ink)}
     <div class="formrow" style="margin-top:10px">
       <button id="rulesBtn">📜 Luật chơi</button>
     </div>
-    <p class="small lobby-note">Qua Trạm +200₫ · người ít tiền nhất nhận thêm 100₫ công khai · chế độ cay chỉ bật khi cả phòng đồng ý.</p>
+    <p class="small lobby-note">Qua Trạm +200₫ · người ít tiền nhất nhận thêm 100₫ công khai.</p>
   </section>
 </main>
 
@@ -1315,7 +1315,6 @@ body{background:#e9e5d9;color:var(--ink)}
       <div class="actions" id="actions"></div>
       <div id="auctionInfo"></div>
       <div id="pendingBox"></div>
-      <div id="cayBox" class="caybox"></div>
     </section>
     <nav class="side-tabs" aria-label="Chi tiết ván đấu">
       <button type="button" data-tab="players" class="active">👥 Người</button>
@@ -2570,8 +2569,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     log:[],round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,diceSeq:0,
     auction:null,trade:null,event:null,eventRounds:0,deck:{chance:0,luck:0},winner:null,jackpot:0,seq:0,
     lastCard:null,cardSeq:0,confettiSeq:0,confettiKind:'fest',
-    started:!net,roomCode:net?room:'',
-    cay:{active:false,player:null,proposal:null}
+    started:!net,roomCode:net?room:''
   };
   $('#lobby').classList.add('hidden');
   $('#game').classList.remove('hidden');
@@ -2716,7 +2714,6 @@ function render(){
 
   renderLog();
   renderTrade();
-  renderCay();
   $('#pendingBox').innerHTML=game.pending?pendingUI():'';
   syncMiniTimerBar();
   actions();
@@ -2745,43 +2742,6 @@ function render(){
       }
     }
   }
-}
-
-function renderCay(){
-  let box=$('#cayBox');if(!box)return;
-  if(!online||!game.started){box.innerHTML='';return}
-  let c=game.cay||(game.cay={active:false,player:null,proposal:null});
-  let html=`<details class="cay-details" ${c.active||c.proposal?'open':''}><summary>🌶️ Chế độ cay: ${c.active?'ĐANG BẬT':c.proposal?'đang chờ đồng ý':'tắt'} <span class="small">(bấm để mở)</span></summary><div class="small">${c.active?`Đang bật cho ${esc(game.players.find(p=>p.id===c.player)?.name||'người chơi')} · may mắn tăng công khai.`:c.proposal?`Đề nghị bật cho ${esc(game.players.find(p=>p.id===c.proposal.player)?.name||'người chơi')} · đồng ý ${Object.keys(c.proposal.votes||{}).length}/${game.players.filter(p=>!p.out&&p.id!==c.proposal.player).length}.`:'Một người đề nghị; tất cả người còn lại phải đồng ý mới bật.'}</div>`;
-  if(c.active)html+='<button onclick="window.cayOff()">Tắt chế độ cay</button>';
-  else if(!c.proposal)html+='<button onclick="window.cayPropose()">Đề nghị bật cho mình</button>';
-  else if(c.proposal.player!==myId)html+='<button onclick="window.cayVote(true)">Đồng ý</button><button onclick="window.cayVote(false)">Không đồng ý</button>';
-  else html+='<span class="badge">Đang chờ mọi người</span>';
-  box.innerHTML=html+'</details>';
-}
-function caySend(action,yes){
-  if(!online||!game?.started)return;
-  if(isHost)handleCay({id:myId,action,yes});
-  else sendNet({type:'cay',id:myId,action,yes});
-}
-function handleCay(q){
-  if(!isHost||!game||!game.started)return;
-  let c=game.cay||(game.cay={active:false,player:null,proposal:null}),player=game.players.find(p=>p.id===q.id);
-  if(!player)return;
-  if(q.action==='off'){c.active=false;c.player=null;c.proposal=null;log(`${player.name} đã tắt chế độ cay.`)}
-  else if(q.action==='propose'&&!c.active&&!c.proposal){if(game.players.filter(p=>!p.out&&p.id!==q.id).length===0){c.active=true;c.player=q.id;log(`Chơi solo: chế độ cay bật cho ${player.name}.`)}else{c.proposal={player:q.id,votes:{}};log(`${player.name} đề nghị bật chế độ cay công khai.`)}}
-  else if(q.action==='vote'&&c.proposal&&q.id!==c.proposal.player){
-    if(!q.yes){log(`${player.name} không đồng ý; đề nghị cay đã khép lại.`);c.proposal=null}
-    else{
-      c.proposal.votes[q.id]=true;
-      let voters=game.players.filter(p=>!p.out&&p.id!==c.proposal.player);
-      if(voters.every(p=>c.proposal.votes[p.id])){
-        c.active=true;c.player=c.proposal.player;
-        log(`Cả phòng đồng ý: chế độ cay bật cho ${game.players.find(p=>p.id===c.player)?.name}.`);
-        c.proposal=null;
-      }
-    }
-  }
-  broadcastState();render();
 }
 
 function actions(){
@@ -2914,7 +2874,7 @@ async function roll(fromNet=false){
   const rollingGame=game;
   game.phase='rolling';render();persist();
   let p=current();
-  game.dice=diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id),p);
+  game.dice=diceRoll(!!p.lucky,p);
   p.lucky=false;
   let [a,b]=game.dice;
   game.lastRoll=a+b;
@@ -3446,7 +3406,7 @@ async function drawCard(type,pi,{quiz=false}={}){
     let ix=state.deck[type]++%deck.length;
     const bias=luckyBias(p);
     if(bias) ix=luckyPracticeCard(deck,type,bias)??ix;
-    else if(p.lucky||(state.cay?.active&&state.cay.player===p.id)){
+    else if(p.lucky){
       let good=deck.map((x,i)=>x[0].match(/Nhận|nhận|thưởng|Trúng|Tiến|Ra tù|miễn|quà|Sổ đỏ|quý nhân|Lương|Mẹ|sale|Đặc sản|Cò đất/i)?i:-1).filter(i=>i>=0);
       if(good.length)ix=good[Math.floor(Math.random()*good.length)];
       p.lucky=false;
@@ -3689,9 +3649,6 @@ window.swapGuess=x=>submitPending('guess',{guess:x});
 window.swapExecute=()=>submitPending(game.pending.kind,{target:+$('#swapTo').value,own:+($('#swapOwn')?.value||-1),other:+($('#swapOther')?.value||-1)});
 window.refreshPending=()=>render();
 window.travelPick=i=>{if(online&&!isHost){closeModal();sendNet({type:'action',id:myId,action:'travel',value:i})}else travelTo(i)};
-window.cayPropose=()=>caySend('propose');
-window.cayVote=yes=>caySend('vote',yes);
-window.cayOff=()=>caySend('off');
 window.toLobby=()=>location.reload();
 window.mortgage=mortgage;
 window.build=build;
@@ -3953,8 +3910,6 @@ function handleNet(q){
     answerTrade(q.accept,q.id);
   }else if(q.type==='emoji'){
     if(q.id!==myId)appendChat(q.name,q.text);
-  }else if(q.type==='cay'&&isHost){
-    handleCay(q);
   }else if(q.type==='pending_action'&&isHost){
     hostPending(q);
   }
@@ -4048,7 +4003,7 @@ $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Cần từ 3 tỉnh cùng vùng để xây nhà, sở hữu trọn vùng nhận thêm thưởng +150₫ và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả 50₫/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng cả phòng và nhiều thẻ Việt Nam vui nhộn.</p>
-  <p><b>Phòng trực tuyến (1–8 người, 1 người chơi solo test được):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); chế độ cay cần cả phòng đồng ý; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
+  <p><b>Phòng trực tuyến (1–8 người, 1 người chơi solo test được):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
 $('#joinRoom').onclick=()=>{
   let c=$('#roomCode').value.trim().toUpperCase();
@@ -5118,21 +5073,8 @@ practiceButton.textContent='Chơi thử với Bot';
 practiceButton.id='practiceBot';
 $('#rulesBtn').after(practiceButton);
 practiceButton.onclick=()=>startLocalTest();
-const practiceForm=document.createElement('form');
-practiceForm.id='practiceCodeForm';
-practiceForm.className='chatrow hidden';
-practiceForm.innerHTML='<input type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Mã thử nghiệm" aria-label="Mã thử nghiệm"><button type="submit">Nhập mã</button>';
-$('#actions').after(practiceForm);
-practiceForm.onsubmit=e=>{
-  e.preventDefault();
-  const input=practiceForm.querySelector('input');
-  const accepted=activateLucky(input.value);
-  input.value='';
-  if(!accepted) toast('Mã thử nghiệm không hợp lệ');
-};
-
 const _render=render;
-render=function(){ _render(); scheduleBot(); practiceForm.classList.toggle('hidden',!canUseLucky(game)); };
+render=function(){ _render(); scheduleBot(); };
 })();
 })();
 </script>

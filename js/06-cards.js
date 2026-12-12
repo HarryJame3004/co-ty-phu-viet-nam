@@ -270,7 +270,7 @@ async function drawCard(type,pi,{quiz=false}={}){
     let ix=state.deck[type]++%deck.length;
     const bias=luckyBias(p);
     if(bias) ix=luckyPracticeCard(deck,type,bias)??ix;
-    else if(p.lucky||(state.cay?.active&&state.cay.player===p.id)){
+    else if(p.lucky){
       let good=deck.map((x,i)=>x[0].match(/Nhận|nhận|thưởng|Trúng|Tiến|Ra tù|miễn|quà|Sổ đỏ|quý nhân|Lương|Mẹ|sale|Đặc sản|Cò đất/i)?i:-1).filter(i=>i>=0);
       if(good.length)ix=good[Math.floor(Math.random()*good.length)];
       p.lucky=false;

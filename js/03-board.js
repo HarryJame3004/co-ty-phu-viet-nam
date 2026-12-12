@@ -303,7 +303,7 @@ function showTileDetail(i,isBuyPrompt=false){
   let buyBtns=canBuyHere
     ?`<div class="formrow buy-footer">
         <button type="button" class="primary" ${canAfford?'':'disabled'} onclick="window.buySubArea(${activeSub})">${canAfford?`Mua ${buyPrice}₫ · còn ${me.cash-buyPrice}₫`:`Không đủ ${buyPrice}₫ (có ${me?me.cash:0}₫)`}</button>
-        <button type="button" class="green" onclick="window.buyDecline()">Đưa đấu giá</button>
+        <button type="button" class="green" onclick="window.buyDecline()">${auctionOn()?'Đưa đấu giá':'Bỏ qua (không mua)'}</button>
       </div>`
     :'';
 

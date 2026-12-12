@@ -23,7 +23,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     }
   }
   game={
-    boardMode:mode,
+    boardMode:mode,settings:{auction:selectedAuction!==false},
     players:ps,turn:0,owners:Array(len).fill(null),houses:Array(len).fill(0),mortgaged:Array(len).fill(false),
     subAreas:{},regionBonusClaimed:{},
     log:[],round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,diceSeq:0,
@@ -39,6 +39,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
   if(net&&isHost)broadcastState();
 }
 
+function auctionOn(){return !game||!game.settings||game.settings.auction!==false}
 function current(){return game.players[game.turn]}
 function activeHuman(){return !online||(!!game&&!!current()&&current().id===myId)}
 function myPlayer(){return !game?null:online?game.players.find(p=>p.id===myId):current()}
@@ -66,7 +67,7 @@ function startOnlineGame(){
   game.phase='roll';
   game.turn=0;
   let modeLabel=getActiveMode()==='vn63'?'63 Tỉnh VN (72 ô)':'Cổ điển (40 ô)';
-  log(`Ván đấu (${modeLabel}) bắt đầu với ${game.players.length} người chơi! Đến lượt ${current().name}.`);
+  log(`Ván đấu (${modeLabel} · đấu giá ${auctionOn()?'BẬT':'TẮT'}) bắt đầu với ${game.players.length} người chơi! Đến lượt ${current().name}.`);
   render();
   broadcastState();
 }
@@ -94,8 +95,8 @@ function render(){
     rb.classList.remove('hidden');
     let rc=game.roomCode||room;
     rb.innerHTML=game.started
-      ?`<span class="room-compact">Phòng <b>${esc(rc)}</b> · ${game.players.length}/${MAX_PLAYERS} người</span><span class="room-compact-btns"><button type="button" id="copyInviteBtn" class="green">🔗 Mời bạn</button><button type="button" id="shareInviteBtn">📤</button></span><input id="inviteLinkInput" class="hidden" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng">`
-      :`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · ${game.players.length}/${MAX_PLAYERS} · Đang chờ</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`
+      ?`<span class="room-compact">Phòng <b>${esc(rc)}</b> · ${game.players.length}/${MAX_PLAYERS} người · 🔨 Đấu giá ${auctionOn()?'bật':'tắt'}</span><span class="room-compact-btns"><button type="button" id="copyInviteBtn" class="green">🔗 Mời bạn</button><button type="button" id="shareInviteBtn">📤</button></span><input id="inviteLinkInput" class="hidden" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng">`
+      :`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · 🔨 Đấu giá ${auctionOn()?'BẬT':'TẮT'} · ${game.players.length}/${MAX_PLAYERS} · Đang chờ</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`
       +`<div class="invite-row"><input id="inviteLinkInput" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng"><button type="button" id="copyInviteBtn" class="green">🔗 Chép link mời</button><button type="button" id="shareInviteBtn">📤 Chia sẻ</button></div>`
       +'<div class="small" style="width:100%">Gửi link cho bạn bè, hoặc bấm Bắt đầu chơi solo ngay.</div>';
     let ccb=$('#copyCodeBtn');if(ccb)ccb.onclick=copyRoomCode;
@@ -125,7 +126,7 @@ function render(){
       :game.pending
         ?`👉 Chọn đáp án bên dưới`
         :game.phase==='buy'
-          ?`👉 Mua ${curTileName} hay đưa đấu giá?`
+          ?auctionOn()?`👉 Mua ${curTileName} hay đưa đấu giá?`:`👉 Mua ${curTileName} hay bỏ qua? (đấu giá tắt)`
           :game.phase==='auction'
             ?`Đấu giá · lượt ${game.auction?.bidder>=0?game.players[game.auction.bidder].name:'kết thúc'}`
             :game.phase==='jail'
@@ -290,10 +291,10 @@ function actions(){
       addLocal('🗺️ Chọn khu vực & chi tiết',()=>showTileDetail(pos,true),'full');
       let pPrice=tilePurchasePrice(pos,selectedSubPick);
       actBtn(`Mua ${pPrice}₫ · còn ${current().cash-pPrice}₫`,'buy',{doBuy:true,sub:selectedSubPick},()=>buy(true,false,selectedSubPick),'primary');
-      actBtn('Đưa đấu giá','buy',{doBuy:false},()=>buy(false),'green');
+      actBtn(auctionOn()?'Đưa đấu giá':'Bỏ qua (không mua)','buy',{doBuy:false},()=>buy(false),'green');
     }else{
       actBtn(`Mua ${d[2]}₫ · còn ${current().cash-d[2]}₫`,'buy',{doBuy:true,sub:1},()=>buy(true),'primary');
-      actBtn('Đưa đấu giá','buy',{doBuy:false},()=>buy(false),'green');
+      actBtn(auctionOn()?'Đưa đấu giá':'Bỏ qua (không mua)','buy',{doBuy:false},()=>buy(false),'green');
     }
   }else if(game.phase==='auction'){
     let q=game.auction;
@@ -351,7 +352,7 @@ async function roll(fromNet=false){
   game.lastRoll=a+b;
   log(`${p.name} đổ ${a} + ${b} = ${a+b}.`);sfx('dice');
   game.diceSeq=(game.diceSeq||0)+1;render();persist();
-  await delay(1250);
+  await delay(1900);
   if(p.jail){
     if(a===b){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp ${a+b} ô.`);sfx('jail');}
     else{
@@ -406,7 +407,7 @@ async function land(pi,opts={}){
       }else{
         let minPrice=d[1]==='property'?tilePurchasePrice(p.pos,0):d[2];
         game.phase='buy';
-        if(p.cash<minPrice){log(`${p.name} không đủ tiền mua ${d[0]}; đưa ra đấu giá.`);startAuction()}
+        if(p.cash<minPrice){if(auctionOn()){log(`${p.name} không đủ tiền mua ${d[0]}; đưa ra đấu giá.`);startAuction()}else{log(`${p.name} không đủ tiền mua ${d[0]}; đấu giá đang tắt nên bỏ qua.`);game.phase='done'}}
         else log(`${d[0]} còn trống, giá gốc ${d[2]}₫.`);
       }
     }else if(own!==pi&&!game.mortgaged[p.pos]){
@@ -530,6 +531,7 @@ function buy(doBuy,fromNet=false,subIdx=1){
     game.phase='done';checkWinner();render();persist();
   }else{
     closeModal();
-    startAuction();
+    if(auctionOn())startAuction();
+    else{log(`${p.name} không mua ${d[0]}. Đấu giá đang tắt nên đất vẫn trống.`);game.phase='done';checkWinner();render();persist()}
   }
 }

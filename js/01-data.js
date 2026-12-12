@@ -275,7 +275,7 @@ const el=(tag,cls,html)=>{let x=document.createElement(tag);if(cls)x.className=c
 let game=null,muted=false,audio=null,ws=null,online=false,room='',isHost=false,myId='',toastTimer=null;
 let netSeq=0,connectTimer=null,joinFallbackTimer=null,helloRetryTimer=null,heartbeatTimer=null;
 let isConnecting=false,joined=false,gotState=false,lastConnectIsHost=false,lastConnectCode='';
-let selectedBoardMode='classic',selectedSubPick=1,miniTimerInterval=null,hostQuizSecret=null,hostRpsSecrets=null,hostMiniTimeout=null;
+let selectedBoardMode='classic',selectedAuction=true,selectedSubPick=1,miniTimerInterval=null,hostQuizSecret=null,hostRpsSecrets=null,hostMiniTimeout=null;
 let lastAutoDetailKey='',lastShownCardSeq=0,lastConfettiSeq=0;
 let selectedCharId=(typeof CHARACTER_CATALOG!=='undefined'&&CHARACTER_CATALOG[0]?.id)||'bac-si-tu';
 let selectedCharCat='all',charSearchQuery='';

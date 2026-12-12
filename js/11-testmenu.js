@@ -108,7 +108,7 @@ const TEST_ITEMS=[
  ]],
  ['🏠 Đất đai',[
    ['Mua đất (chọn khu vực)',async()=>{ if(!ensureTestGame())return; let i=firstUnownedProperty(); if(i<0)return toast('Hết đất trống.'); await teleportLand(i); }],
-   ['Đấu giá với bot',async()=>{ if(!ensureTestGame())return; let i=firstUnownedProperty(); if(i<0)return toast('Hết đất trống.'); resetForTest(); game.players[humanIdx()].pos=i; game.phase='buy'; render(); buy(false,true); }],
+   ['Đấu giá với bot',async()=>{ if(!ensureTestGame())return; let i=firstUnownedProperty(); if(i<0)return toast('Hết đất trống.'); resetForTest(); game.settings=game.settings||{}; game.settings.auction=true; game.players[humanIdx()].pos=i; game.phase='buy'; render(); buy(false,true); }],
    ['Xây nhà / khách sạn',()=>{ if(!ensureTestGame())return; resetForTest(); let b=activeBoard(),hi=humanIdx();
       let groups={}; b.forEach((d,i)=>{ if(d[1]==='property'){(groups[d[3]]=groups[d[3]]||[]).push(i);} });
       let g=Object.values(groups).find(v=>v.length>=2)||Object.values(groups)[0];

@@ -845,12 +845,14 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 .tokens[data-count="2"],.tokens[data-count="3"],.tokens[data-count="4"]{flex-wrap:nowrap}
 .tokens .char-token + .char-token{margin-left:-.7cqw}
 
-.die-cube.tumbling{animation:dice-tumble .95s cubic-bezier(.2,.7,.3,1) forwards}
+.die-cube.tumbling{animation:dice-tumble 1.6s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes dice-tumble{
-  0%{transform:translate(var(--drop),-90px) rotateX(calc(var(--end-x) - 540deg)) rotateY(calc(var(--end-y) - 540deg)) scale(.7)}
-  45%{transform:translate(calc(var(--drop)/2),-30px) rotateX(calc(var(--end-x) - 270deg)) rotateY(calc(var(--end-y) - 270deg)) scale(1.12)}
-  78%{transform:translate(0,10px) rotateX(var(--end-x)) rotateY(var(--end-y)) scale(1)}
-  90%{transform:translate(0,-8px) rotateX(var(--end-x)) rotateY(var(--end-y)) scale(1.04)}
+  0%{transform:translate(var(--drop),-110px) rotateX(calc(var(--end-x) - 900deg)) rotateY(calc(var(--end-y) - 900deg)) scale(.65)}
+  30%{transform:translate(calc(var(--drop)/2),-55px) rotateX(calc(var(--end-x) - 540deg)) rotateY(calc(var(--end-y) - 540deg)) scale(1.15)}
+  55%{transform:translate(0,-18px) rotateX(calc(var(--end-x) - 270deg)) rotateY(calc(var(--end-y) - 270deg)) scale(1.08)}
+  75%{transform:translate(0,12px) rotateX(var(--end-x)) rotateY(var(--end-y)) scale(1)}
+  85%{transform:translate(0,-14px) rotateX(var(--end-x)) rotateY(var(--end-y)) scale(1.05)}
+  93%{transform:translate(0,4px) rotateX(var(--end-x)) rotateY(var(--end-y)) scale(1)}
   100%{transform:translate(0,0) rotateX(var(--end-x)) rotateY(var(--end-y)) scale(1)}
 }
 

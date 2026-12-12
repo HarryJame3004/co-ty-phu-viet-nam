@@ -29,23 +29,23 @@ function showDiceRoll(a,b){
     let cube=cubes[idx];
     if(!cube)return;
     let [rx,ry]=DICE_FACE_ROT[val]||[0,0];
-    cube.style.setProperty('--end-x',(rx+720)+'deg');
-    cube.style.setProperty('--end-y',(ry+(idx?720:-720))+'deg');
+    cube.style.setProperty('--end-x',(rx+1080)+'deg');
+    cube.style.setProperty('--end-y',(ry+(idx?1080:-1080))+'deg');
     cube.style.setProperty('--drop',(idx?-46:46)+'px');
     cube.classList.add('tumbling');
   });
   let sum=stage.querySelector('.dice-sum');
   if(sum)sum.animate([
     {opacity:0,transform:'translateX(-50%) translateY(14px) scale(.7)'},
-    {opacity:0,transform:'translateX(-50%) translateY(14px) scale(.7)',offset:.62},
-    {opacity:1,transform:'translateX(-50%) translateY(0) scale(1.15)',offset:.82},
+    {opacity:0,transform:'translateX(-50%) translateY(14px) scale(.7)',offset:.72},
+    {opacity:1,transform:'translateX(-50%) translateY(0) scale(1.15)',offset:.9},
     {opacity:1,transform:'translateX(-50%) translateY(0) scale(1)'}
-  ],{duration:1150,easing:'ease-out',fill:'forwards'});
+  ],{duration:1800,easing:'ease-out',fill:'forwards'});
   clearTimeout(showDiceRoll._t);
   showDiceRoll._t=setTimeout(()=>{
     stage.animate([{opacity:1},{opacity:0}],{duration:260,easing:'ease-in'})
       .onfinish=()=>{stage.classList.add('hidden');stage.innerHTML='';};
-  },1500);
+  },2200);
 }
 
 // Gọi từ render(): chỉ animate khi có lượt đổ mới (diceSeq tăng).

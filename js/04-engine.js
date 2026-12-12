@@ -44,7 +44,9 @@ function current(){return game.players[game.turn]}
 function activeHuman(){return !online||(!!game&&!!current()&&current().id===myId)}
 function myPlayer(){return !game?null:online?game.players.find(p=>p.id===myId):current()}
 
-function diceRoll(lucky=false){
+function diceRoll(lucky=false,p=null){
+  const bias=p?luckyBias(p):0;
+  if(bias) return luckyPracticeDice(p,bias);
   if(lucky){
     let a=4+Math.floor(Math.random()*3),b=Math.random()<.36?a:4+Math.floor(Math.random()*3);
     return[a,b];
@@ -346,7 +348,7 @@ async function roll(fromNet=false){
   if(!game||!game.started||game.phase!=='roll'||(online&&!fromNet&&!activeHuman()))return;
   game.phase='rolling';render();persist();
   let p=current();
-  game.dice=diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
+  game.dice=diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id),p);
   p.lucky=false;
   let [a,b]=game.dice;
   game.lastRoll=a+b;
@@ -429,7 +431,7 @@ async function land(pi,opts={}){
     log(`${p.name} nộp ${d[2]}₫ vào Quỹ xóm (đang có ${game.jackpot}₫).`);
     if(p.cash<0)resolveDebt(p);
   }else if(d[1]==='chance'||d[1]==='luck'){
-    if(Math.random()<0.25&&!game.pending){
+    if(!luckyBias(p)&&Math.random()<0.25&&!game.pending){
       startQuiz(pi,{reason:d[1]==='chance'?'Thử thách ô Cơ hội!':'Thử thách ô Khí vận!'});
     }else{
       await drawCard(d[1],pi);

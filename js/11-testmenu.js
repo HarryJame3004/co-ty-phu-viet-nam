@@ -8,7 +8,7 @@ let forceDice=null, botTimer=null, botSig='', keyBuf='';
 
 /* Ép kết quả xúc xắc cho mục test (chỉ trong ván test solo). */
 const _diceRoll=diceRoll;
-diceRoll=function(lucky){ if(forceDice){let d=forceDice;forceDice=null;return d;} return _diceRoll(lucky); };
+diceRoll=function(...args){ if(forceDice){let d=forceDice;forceDice=null;return d;} return _diceRoll(...args); };
 
 function humanIdx(){ return game?game.players.findIndex(p=>!p.isBot):-1; }
 function botIdx(){ return game?game.players.findIndex(p=>p.isBot):-1; }
@@ -315,6 +315,26 @@ function scheduleBot(){
     let a=$('#actions'); if(a)a.innerHTML='<span class="small full">🤖 Bot Test đang đi lượt…</span>';
   }
 }
+/* Mở bài thử trên cảm ứng mà không gửi mã vào chat hoặc tới máy chủ. */
+const practiceButton=document.createElement('button');
+practiceButton.type='button';
+practiceButton.textContent='Chơi thử với Bot';
+practiceButton.id='practiceBot';
+$('#rulesBtn').after(practiceButton);
+practiceButton.onclick=()=>startLocalTest(selectedBoardMode);
+const practiceForm=document.createElement('form');
+practiceForm.id='practiceCodeForm';
+practiceForm.className='chatrow hidden';
+practiceForm.innerHTML='<input type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Mã thử nghiệm" aria-label="Mã thử nghiệm"><button type="submit">Nhập mã</button>';
+$('#actions').after(practiceForm);
+practiceForm.onsubmit=e=>{
+  e.preventDefault();
+  const input=practiceForm.querySelector('input');
+  const accepted=activateLucky(input.value);
+  input.value='';
+  if(!accepted) toast('Mã thử nghiệm không hợp lệ');
+};
+
 const _render=render;
-render=function(){ _render(); scheduleBot(); };
+render=function(){ _render(); scheduleBot(); practiceForm.classList.toggle('hidden',!canUseLucky(game)); };
 })();

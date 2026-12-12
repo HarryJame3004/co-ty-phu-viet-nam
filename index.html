@@ -969,9 +969,6 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 }
 
 @media(max-width:850px){
-  body[data-phase="pending"] .board-wrap{width:min(100%,calc(100dvh - 500px))}
-  body[data-phase="pending"] .side-tabs,body[data-phase="pending"] .tab-card{display:none!important}
-  body[data-phase="pending"] .caybox{display:none}
   .quiz-opt{min-height:48px}
 }
 
@@ -1031,7 +1028,6 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
   .board.board-72 .tile{font-size:clamp(4.8px,1.18cqw,8px)}
   .board.board-72 .tile .price{display:block;font-size:.92em}
   .center-art{height:46%}
-  body[data-phase="pending"] .board-wrap{width:min(100%,calc(100dvh - 492px))}
 }
 @media(max-height:540px) and (min-width:560px){
   .wrap{grid-template-columns:minmax(0,1fr) 304px;padding:4px;gap:8px}
@@ -1067,7 +1063,7 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 }
 @media (max-width:850px) and (orientation:portrait){
   .wrap{gap:8px;padding:5px 6px;align-items:stretch}
-  .board-wrap,body[data-phase="pending"] .board-wrap{
+  .board-wrap{
     width:min(100%,max(180px,calc(100dvh - 235px)),510px)
   }
   .side{
@@ -1081,7 +1077,7 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
   .actions button.primary,.actions button.green{min-height:52px}
 }
 @media (max-height:540px) and (min-width:560px) and (orientation:landscape){
-  .board-wrap,body[data-phase="pending"] .board-wrap{
+  .board-wrap{
     width:min(100%,calc(100dvh - 62px))
   }
   .side{overscroll-behavior-y:contain}
@@ -1131,7 +1127,7 @@ body{background:#e9e5d9;color:var(--ink)}
 .side .side-tabs button.active{background:var(--felt);color:#fffaf0;border-color:var(--felt)}
 .side .tab-card{display:none}
 .side .tab-card.tab-open{display:flex;flex-direction:column}
-#actions:empty,#pendingBox:empty,#cayBox:empty,#auctionInfo:empty{display:none}
+#actions:empty,#cayBox:empty,#auctionInfo:empty{display:none}
 #practiceCodeForm:not(.hidden){margin-top:8px;gap:5px}
 #practiceCodeForm input{min-width:0}
 .lobby-card .primary,.side .primary{background:var(--felt);color:#fffaf0;border-color:var(--felt-dark)}
@@ -1280,6 +1276,30 @@ body{background:#e9e5d9;color:var(--ink)}
 .landmark-photo-compact figcaption b{font-size:14px}
 .landmark-photo-compact figcaption small,.landmark-photo-compact .landmark-credit{display:inline;line-height:1.2}
 @media(max-height:520px){.landmark-photo-compact img{height:clamp(86px,24dvh,116px)}}
+
+/* Mini-games appear above the board on all screen sizes, not inside the sidebar. */
+.challenge-popup{
+  position:fixed;inset:0;margin:auto;width:min(540px,calc(100% - 24px));
+  max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;overscroll-behavior:contain;border:1px solid var(--rim);border-radius:18px;
+  padding:clamp(13px,3.8vw,22px);background:var(--paper);color:var(--ink);
+  box-shadow:0 12px 40px #102e2770;text-align:left
+}
+.challenge-popup::backdrop{background:#112f2885;backdrop-filter:blur(2px)}
+.challenge-heading{margin:0 0 10px}
+.challenge-heading>span{color:#496d61;font-size:10px;font-weight:900;letter-spacing:.14em}
+.challenge-heading h2{color:var(--felt-dark);font-size:clamp(21px,5.2vw,27px);line-height:1.18;margin:2px 0 0}
+.challenge-heading h2:focus{outline:none}
+.challenge-popup .minigame-box{border:0;border-radius:0;background:none;margin:0;padding:0}
+.challenge-popup .small{margin:5px 0;line-height:1.42}
+.challenge-popup .formrow{margin:10px 0 4px}
+.challenge-popup .quiz-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.challenge-popup button,.challenge-popup select{min-height:44px;max-width:100%;margin-bottom:4px}
+.challenge-popup select{font-size:16px;color:var(--ink)}
+.challenge-popup .quiz-opt{margin:0;padding:9px;overflow-wrap:anywhere;font-size:14px}
+.challenge-popup>.toast{pointer-events:none;font-size:13px}
+@media(max-width:380px){.challenge-popup .quiz-opts{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.challenge-popup .mini-timer-bar{transition:none}}
 </style>
 </head>
 <body>
@@ -1349,7 +1369,6 @@ body{background:#e9e5d9;color:var(--ink)}
       <div id="eventBanner" class="event-banner hidden"></div>
       <div class="actions" id="actions"></div>
       <div id="auctionInfo"></div>
-      <div id="pendingBox"></div>
     </section>
     <nav class="side-tabs" aria-label="Chi tiết ván đấu">
       <button type="button" data-tab="players" class="active">👥 Người</button>
@@ -1395,6 +1414,13 @@ body{background:#e9e5d9;color:var(--ink)}
 </main>
 
 <div id="modal" class="modal hidden"><div id="dialog" class="dialog"></div></div>
+<dialog id="pendingBox" class="challenge-popup" aria-labelledby="challengeTitle">
+  <header class="challenge-heading">
+    <span>MINI-GAME</span>
+    <h2 id="challengeTitle" tabindex="-1" autofocus></h2>
+  </header>
+  <div id="challengeContent"></div>
+</dialog>
 <div id="toast" class="toast hidden"></div>
 
 <script>
@@ -2564,7 +2590,7 @@ function cardFlip(title,txt,art='gift',drawerName=''){
   </div>`;
   return new Promise(resolve=>{
     let timer;
-    const close=()=>{clearTimeout(timer);e.remove();resolve()};
+    const close=()=>{clearTimeout(timer);e.remove();renderPendingPopup();resolve()};
     e.dismissCard=close;
     e.querySelector('.card-flip-ok').onclick=close;
     e.addEventListener('click',ev=>{if(ev.target===e)close()});
@@ -3524,7 +3550,7 @@ function render(){
     :game.winner!==null
       ?`${game.players[game.winner].name} thắng ván!`
       :game.pending
-        ?`👉 Chọn đáp án bên dưới`
+        ?`🎯 Đang có thử thách`
         :game.phase==='card'
           ?`${current().name} đang lật thẻ…`
         :game.phase==='buy'
@@ -3573,8 +3599,6 @@ function render(){
 
   renderLog();
   renderTrade();
-  $('#pendingBox').innerHTML=game.pending?pendingUI():'';
-  syncMiniTimerBar();
   actions();
   const auctionInfo=$('#auctionInfo'),sale=game.auction;
   if(auctionInfo)auctionInfo.innerHTML=sale?.kind==='debt'
@@ -3590,6 +3614,7 @@ function render(){
     lastShownCardSeq=game.lastCard.seq;
     cardFlip(game.lastCard.title,game.lastCard.txt,game.lastCard.art,game.lastCard.playerName);
   }
+  renderPendingPopup();
   if((game.confettiSeq||0)>lastConfettiSeq){
     lastConfettiSeq=game.confettiSeq;
     launchConfetti(game.confettiKind||'fest');
@@ -5373,12 +5398,57 @@ function hostMinigamePending(q){
   return false;
 }
 
+const CHALLENGE_TITLES={
+  quiz:'🧠 Thử thách trí tuệ',quiz_duel:'⚔️ Thách đấu trí tuệ',speed_quiz:'🔔 Rung chuông vàng',
+  rps:'✌️ Oẳn tù tì',abcd:'🔒 Swap ABCD',cash:'💱 Swap tiền',
+  land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất'
+};
+let challengeMarkup='',challengeStage='';
+$('#pendingBox').addEventListener('cancel',e=>e.preventDefault());
+
+function renderPendingPopup(){
+  const dialog=$('#pendingBox'), content=$('#challengeContent'), q=game?.pending;
+  const notice=$('#toast');
+  const title=game?.started&&q&&CHALLENGE_TITLES[q.kind];
+  // Card reveal comes first, including on guests receiving state while it is still visible.
+  if(!title||document.querySelector('.card-flip-modal')){
+    if(dialog.open)dialog.close();
+    if(notice.parentNode===dialog)document.body.append(notice);
+    if(challengeMarkup){content.replaceChildren();challengeMarkup='';challengeStage='';syncMiniTimerBar()}
+    return;
+  }
+  const nextStage=`${q.kind}:${q.stage||''}:${q.player??''}:${q.target??''}:${q.endsAt??''}`;
+  const isNewStage=nextStage!==challengeStage;
+  if(isNewStage) content.replaceChildren(); // Never carry previous round's selection into a new phase.
+  const html=pendingUI();
+  const hadFocus=document.activeElement;
+  const focusId=!isNewStage&&content.contains(hadFocus)?hadFocus.id:'';
+  if(isNewStage||html!==challengeMarkup){
+    content.innerHTML=html;
+    challengeMarkup=html;
+    syncMiniTimerBar();
+  }
+  const heading=$('#challengeTitle');
+  if(heading.textContent!==title)heading.textContent=title;
+  challengeStage=nextStage;
+  const wasOpen=dialog.open;
+  if(!wasOpen){
+    closeModal();
+    dialog.showModal();
+  }
+  if(isNewStage||!wasOpen){
+    dialog.scrollTop=0;
+    heading.focus({preventScroll:true});
+  }else if(focusId&&hadFocus!==document.activeElement){
+    document.getElementById(focusId)?.focus({preventScroll:true});
+  }
+  if(notice.parentNode!==dialog)dialog.append(notice);
+}
+
 function renderTimerHtml(q){
   if(!q.endsAt||!q.durationMs)return '';
-  let left=Math.max(0,q.endsAt-Date.now());
-  let pct=Math.max(0,Math.min(100,Math.round((left/q.durationMs)*100)));
-  let sec=Math.ceil(left/1000);
-  return `<div class="small">⏱ Còn <b id="miniTimerText">${sec}s</b></div><div class="mini-timer"><div id="miniTimerBar" class="mini-timer-bar" data-ends="${q.endsAt}" data-dur="${q.durationMs}" style="width:${pct}%"></div></div>`;
+  // Sync in the same render; keeping content stable preserves focus on updates from the host.
+  return `<div class="small">⏱ Còn <b id="miniTimerText"></b></div><div class="mini-timer"><div id="miniTimerBar" class="mini-timer-bar" data-ends="${q.endsAt}" data-dur="${q.durationMs}"></div></div>`;
 }
 
 function syncMiniTimerBar(){

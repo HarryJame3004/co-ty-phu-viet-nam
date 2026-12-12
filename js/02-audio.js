@@ -137,7 +137,7 @@ function cardFlip(title,txt,art='gift',drawerName=''){
   </div>`;
   return new Promise(resolve=>{
     let timer;
-    const close=()=>{clearTimeout(timer);e.remove();resolve()};
+    const close=()=>{clearTimeout(timer);e.remove();renderPendingPopup();resolve()};
     e.dismissCard=close;
     e.querySelector('.card-flip-ok').onclick=close;
     e.addEventListener('click',ev=>{if(ev.target===e)close()});

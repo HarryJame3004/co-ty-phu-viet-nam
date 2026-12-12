@@ -961,9 +961,6 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 }
 
 @media(max-width:850px){
-  body[data-phase="pending"] .board-wrap{width:min(100%,calc(100dvh - 500px))}
-  body[data-phase="pending"] .side-tabs,body[data-phase="pending"] .tab-card{display:none!important}
-  body[data-phase="pending"] .caybox{display:none}
   .quiz-opt{min-height:48px}
 }
 
@@ -1023,7 +1020,6 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
   .board.board-72 .tile{font-size:clamp(4.8px,1.18cqw,8px)}
   .board.board-72 .tile .price{display:block;font-size:.92em}
   .center-art{height:46%}
-  body[data-phase="pending"] .board-wrap{width:min(100%,calc(100dvh - 492px))}
 }
 @media(max-height:540px) and (min-width:560px){
   .wrap{grid-template-columns:minmax(0,1fr) 304px;padding:4px;gap:8px}
@@ -1059,7 +1055,7 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 }
 @media (max-width:850px) and (orientation:portrait){
   .wrap{gap:8px;padding:5px 6px;align-items:stretch}
-  .board-wrap,body[data-phase="pending"] .board-wrap{
+  .board-wrap{
     width:min(100%,max(180px,calc(100dvh - 235px)),510px)
   }
   .side{
@@ -1073,7 +1069,7 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
   .actions button.primary,.actions button.green{min-height:52px}
 }
 @media (max-height:540px) and (min-width:560px) and (orientation:landscape){
-  .board-wrap,body[data-phase="pending"] .board-wrap{
+  .board-wrap{
     width:min(100%,calc(100dvh - 62px))
   }
   .side{overscroll-behavior-y:contain}
@@ -1123,7 +1119,7 @@ body{background:#e9e5d9;color:var(--ink)}
 .side .side-tabs button.active{background:var(--felt);color:#fffaf0;border-color:var(--felt)}
 .side .tab-card{display:none}
 .side .tab-card.tab-open{display:flex;flex-direction:column}
-#actions:empty,#pendingBox:empty,#cayBox:empty,#auctionInfo:empty{display:none}
+#actions:empty,#cayBox:empty,#auctionInfo:empty{display:none}
 #practiceCodeForm:not(.hidden){margin-top:8px;gap:5px}
 #practiceCodeForm input{min-width:0}
 .lobby-card .primary,.side .primary{background:var(--felt);color:#fffaf0;border-color:var(--felt-dark)}
@@ -1272,3 +1268,27 @@ body{background:#e9e5d9;color:var(--ink)}
 .landmark-photo-compact figcaption b{font-size:14px}
 .landmark-photo-compact figcaption small,.landmark-photo-compact .landmark-credit{display:inline;line-height:1.2}
 @media(max-height:520px){.landmark-photo-compact img{height:clamp(86px,24dvh,116px)}}
+
+/* Mini-games appear above the board on all screen sizes, not inside the sidebar. */
+.challenge-popup{
+  position:fixed;inset:0;margin:auto;width:min(540px,calc(100% - 24px));
+  max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;overscroll-behavior:contain;border:1px solid var(--rim);border-radius:18px;
+  padding:clamp(13px,3.8vw,22px);background:var(--paper);color:var(--ink);
+  box-shadow:0 12px 40px #102e2770;text-align:left
+}
+.challenge-popup::backdrop{background:#112f2885;backdrop-filter:blur(2px)}
+.challenge-heading{margin:0 0 10px}
+.challenge-heading>span{color:#496d61;font-size:10px;font-weight:900;letter-spacing:.14em}
+.challenge-heading h2{color:var(--felt-dark);font-size:clamp(21px,5.2vw,27px);line-height:1.18;margin:2px 0 0}
+.challenge-heading h2:focus{outline:none}
+.challenge-popup .minigame-box{border:0;border-radius:0;background:none;margin:0;padding:0}
+.challenge-popup .small{margin:5px 0;line-height:1.42}
+.challenge-popup .formrow{margin:10px 0 4px}
+.challenge-popup .quiz-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.challenge-popup button,.challenge-popup select{min-height:44px;max-width:100%;margin-bottom:4px}
+.challenge-popup select{font-size:16px;color:var(--ink)}
+.challenge-popup .quiz-opt{margin:0;padding:9px;overflow-wrap:anywhere;font-size:14px}
+.challenge-popup>.toast{pointer-events:none;font-size:13px}
+@media(max-width:380px){.challenge-popup .quiz-opts{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.challenge-popup .mini-timer-bar{transition:none}}

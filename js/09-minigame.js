@@ -328,12 +328,57 @@ function hostMinigamePending(q){
   return false;
 }
 
+const CHALLENGE_TITLES={
+  quiz:'🧠 Thử thách trí tuệ',quiz_duel:'⚔️ Thách đấu trí tuệ',speed_quiz:'🔔 Rung chuông vàng',
+  rps:'✌️ Oẳn tù tì',abcd:'🔒 Swap ABCD',cash:'💱 Swap tiền',
+  land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất'
+};
+let challengeMarkup='',challengeStage='';
+$('#pendingBox').addEventListener('cancel',e=>e.preventDefault());
+
+function renderPendingPopup(){
+  const dialog=$('#pendingBox'), content=$('#challengeContent'), q=game?.pending;
+  const notice=$('#toast');
+  const title=game?.started&&q&&CHALLENGE_TITLES[q.kind];
+  // Card reveal comes first, including on guests receiving state while it is still visible.
+  if(!title||document.querySelector('.card-flip-modal')){
+    if(dialog.open)dialog.close();
+    if(notice.parentNode===dialog)document.body.append(notice);
+    if(challengeMarkup){content.replaceChildren();challengeMarkup='';challengeStage='';syncMiniTimerBar()}
+    return;
+  }
+  const nextStage=`${q.kind}:${q.stage||''}:${q.player??''}:${q.target??''}:${q.endsAt??''}`;
+  const isNewStage=nextStage!==challengeStage;
+  if(isNewStage) content.replaceChildren(); // Never carry previous round's selection into a new phase.
+  const html=pendingUI();
+  const hadFocus=document.activeElement;
+  const focusId=!isNewStage&&content.contains(hadFocus)?hadFocus.id:'';
+  if(isNewStage||html!==challengeMarkup){
+    content.innerHTML=html;
+    challengeMarkup=html;
+    syncMiniTimerBar();
+  }
+  const heading=$('#challengeTitle');
+  if(heading.textContent!==title)heading.textContent=title;
+  challengeStage=nextStage;
+  const wasOpen=dialog.open;
+  if(!wasOpen){
+    closeModal();
+    dialog.showModal();
+  }
+  if(isNewStage||!wasOpen){
+    dialog.scrollTop=0;
+    heading.focus({preventScroll:true});
+  }else if(focusId&&hadFocus!==document.activeElement){
+    document.getElementById(focusId)?.focus({preventScroll:true});
+  }
+  if(notice.parentNode!==dialog)dialog.append(notice);
+}
+
 function renderTimerHtml(q){
   if(!q.endsAt||!q.durationMs)return '';
-  let left=Math.max(0,q.endsAt-Date.now());
-  let pct=Math.max(0,Math.min(100,Math.round((left/q.durationMs)*100)));
-  let sec=Math.ceil(left/1000);
-  return `<div class="small">⏱ Còn <b id="miniTimerText">${sec}s</b></div><div class="mini-timer"><div id="miniTimerBar" class="mini-timer-bar" data-ends="${q.endsAt}" data-dur="${q.durationMs}" style="width:${pct}%"></div></div>`;
+  // Sync in the same render; keeping content stable preserves focus on updates from the host.
+  return `<div class="small">⏱ Còn <b id="miniTimerText"></b></div><div class="mini-timer"><div id="miniTimerBar" class="mini-timer-bar" data-ends="${q.endsAt}" data-dur="${q.durationMs}"></div></div>`;
 }
 
 function syncMiniTimerBar(){

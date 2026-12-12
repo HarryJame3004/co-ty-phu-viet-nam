@@ -76,7 +76,6 @@
       <div id="eventBanner" class="event-banner hidden"></div>
       <div class="actions" id="actions"></div>
       <div id="auctionInfo"></div>
-      <div id="pendingBox"></div>
     </section>
     <nav class="side-tabs" aria-label="Chi tiết ván đấu">
       <button type="button" data-tab="players" class="active">👥 Người</button>
@@ -122,6 +121,13 @@
 </main>
 
 <div id="modal" class="modal hidden"><div id="dialog" class="dialog"></div></div>
+<dialog id="pendingBox" class="challenge-popup" aria-labelledby="challengeTitle">
+  <header class="challenge-heading">
+    <span>MINI-GAME</span>
+    <h2 id="challengeTitle" tabindex="-1" autofocus></h2>
+  </header>
+  <div id="challengeContent"></div>
+</dialog>
 <div id="toast" class="toast hidden"></div>
 
 <script>

@@ -60,8 +60,13 @@ function rankGame(){
   showModal(`<h2>🏆 Xếp hạng ván đấu</h2>${score.map((p,i)=>`<div class="rank">${i+1}. ${esc(p.name)} — ${p.out?'Phá sản':p.cash+'₫ · '+p.assets+' tài sản'}</div>`).join('')}<p>🎖 <b>Danh hiệu ván đấu:</b><br>👑 Đại gia: ${esc(rich||'—')} · 🏘️ Trùm địa ốc: ${esc(most||'—')} · 🏦 Chúa tể thế chấp: ${esc(debtor||'—')}${scholar?.quizWins?`<br>🧠 Học bá: ${esc(scholar.name)} (${scholar.quizWins} câu đúng)`:''}${duelist?.duelWins?` · ⚔️ Vua thách đấu: ${esc(duelist.name)} (${duelist.duelWins} thắng)`:''}</p><p class="small">Ván dài ${game.round} lượt.</p><button class="primary" onclick="window.toLobby()">Về sảnh</button>`);
 }
 
-function showModal(html){
+function showModal(html,variant=''){
   let d=$('#dialog');
+  d.classList.toggle('purchase-sheet',variant==='purchase-sheet');
+  if(variant!=='purchase-sheet')delete d.dataset.purchaseTile;
+  d.setAttribute('role','dialog');
+  d.setAttribute('aria-modal','true');
+  if(variant==='purchase-sheet')d.setAttribute('aria-labelledby','purchaseTitle');else d.removeAttribute('aria-labelledby');
   d.innerHTML=`<button type="button" class="modal-close" aria-label="Đóng">✕</button>${html}`;
   d.querySelector('.modal-close').onclick=closeModal;
   $('#modal').classList.remove('hidden');

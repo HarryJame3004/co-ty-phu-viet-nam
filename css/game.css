@@ -1206,3 +1206,35 @@ body{background:#e9e5d9;color:var(--ink)}
 .side .player.active{background:#e6eee3;border-color:#80a593;box-shadow:none}
 .side .player .cash{color:#285844}
 #dice:empty{display:none}
+
+/* Bảng mua đất: một quyết định, một dòng tiền và thông tin phụ tùy chọn. */
+#dialog.purchase-sheet{
+  width:min(440px,100%);padding:18px 19px;background:var(--paper);
+  border:1px solid #d2c3a7;border-radius:18px;box-shadow:0 12px 42px #142f2860;
+  color:var(--ink);text-align:left
+}
+.purchase-sheet .modal-close{top:12px;right:12px;width:36px;height:36px;border:1px solid #d6c9b0;background:#f7edda;color:var(--felt-dark);box-shadow:none}
+.purchase-head h2{color:var(--felt-dark);font-size:clamp(22px,5vw,29px);line-height:1.12;margin:4px 0 13px;padding-right:38px}
+.purchase-region{display:flex;align-items:center;gap:6px;margin:0;padding-right:38px;font-size:12px;font-weight:700;color:#526659}
+.purchase-region i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--region-color);flex:none}
+.purchase-options{margin:0;padding:0;border:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.purchase-options legend{margin:0 0 6px;padding:0;font-size:12px;font-weight:750}
+.purchase-option{position:relative;display:grid;justify-items:center;gap:2px;padding:7px 4px;border:1px solid #c3b79d;border-radius:11px;background:#fffdf7;cursor:pointer}
+.purchase-option input{position:absolute;width:1px;height:1px;opacity:0;margin:0}
+.purchase-option:has(input:focus-visible){outline:2px solid var(--felt);outline-offset:2px}
+.purchase-option:has(input:checked){background:#e8f2e9;border-color:var(--felt);box-shadow:inset 0 0 0 1px var(--felt)}
+.purchase-option span{font-size:clamp(10px,3vw,13px);font-weight:750;white-space:nowrap}
+.purchase-option b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--felt-dark)}
+.purchase-option small{font-size:11px;color:#526659}
+.purchase-balance{min-height:20px;margin:8px 0;color:#526659;font-size:13px;line-height:1.35}
+.purchase-balance.short{color:#8d3822}
+.purchase-actions{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}
+.purchase-actions button{min-height:44px;padding:7px 5px;border:1px solid #c2b498;border-radius:9px;background:#fbf4e5;color:#243d33;box-shadow:none;font-size:14px}
+.purchase-actions .purchase-confirm{background:var(--felt);border-color:var(--felt-dark);color:#fffaf0;font-weight:850}
+.purchase-actions .purchase-confirm:disabled{background:#e1e3db;border-color:#b9c1b7;color:#4b594f;opacity:1}
+.purchase-details{margin-top:10px;border-top:1px solid #e3d8c1;padding-top:5px;font-size:12px;color:#526659}
+.purchase-details summary{min-height:30px;padding:6px 0;cursor:pointer;font-weight:700}
+.purchase-details div{display:flex;justify-content:space-between;gap:10px;margin:5px 0}
+.purchase-details div b{text-align:right}
+.purchase-details p{margin:7px 0 0}
+@media(max-width:650px){#dialog.purchase-sheet{width:100%;max-width:440px;padding:13px 13px calc(9px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;margin-inline:auto}}

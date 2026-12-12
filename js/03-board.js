@@ -7,15 +7,70 @@ function posStyle(i,len=boardLen()){
   return`grid-column:${grid};grid-row:${i-side*3+1}`;
 }
 
+// Ảnh trang trí trên bàn không đổi tên, giá, luật hay dữ liệu đồng bộ.
+function landmarkPhotoFor(tile){
+  if(tile[1]!=='property'||typeof LANDMARK_PHOTOS==='undefined')return null;
+  return Object.hasOwn(LANDMARK_PHOTOS,tile[0])?LANDMARK_PHOTOS[tile[0]]:null;
+}
+function landmarkImageUrl(value){
+  if(typeof value!=='string'||!value)return '';
+  if(/^data:image\/(?:webp|png|jpeg|avif);base64,/i.test(value))return value;
+  if(/^https:\/\/[^\s"'\\<>()]+$/i.test(value)||/^(?!\/\/)(?:\.\/|\/)?[\w/-]+\.(?:webp|png|jpe?g|avif)$/i.test(value))return value;
+  return '';
+}
+function renderLandmarkCredits(photo){
+  const link=(href,label)=>/^https:\/\/[^\s"'<>]+$/i.test(href||'')
+    ?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
+    :esc(label);
+  return `<span class="landmark-credit">${link(photo.source,photo.author||'Nguồn ảnh')}${photo.license?' · '+link(photo.licenseUrl,photo.license):''}</span>`;
+}
+function renderLandmarkPhoto(tile,area=1,compact=false){
+  const main=landmarkPhotoFor(tile);
+  if(!main)return '';
+  const secondary=area===0&&main.secondary&&landmarkImageUrl(main.secondary.image);
+  const photo=secondary?main.secondary:main;
+  const src=landmarkImageUrl(photo.image);
+  if(!src)return '';
+  const context=secondary?'Ảnh minh họa Vùng ven':'Ảnh đại diện tỉnh, không phải ảnh riêng của khu vực';
+  return `<figure class="landmark-photo${compact?' landmark-photo-compact':''}">
+    <img src="${esc(src)}" alt="${esc(photo.name||tile[0])}" ${compact?'loading="lazy" ':''}decoding="async">
+    <figcaption><b>${esc(photo.name||tile[0])}</b><small>${context}</small>${renderLandmarkCredits(photo)}</figcaption>
+  </figure>`;
+}
+let landmarkBoardStyles=null;
+function getLandmarkBoardStyles(board){
+  if(landmarkBoardStyles)return landmarkBoardStyles;
+  const rules=[];
+  const indexes=new Set();
+  board.forEach((tile,i)=>{
+    const photo=landmarkPhotoFor(tile), sprite=Number.isInteger(photo?.spriteIndex)&&photo.spriteIndex>=0&&photo.spriteIndex<64;
+    const src=sprite?'landmarks/board-grid-v1.webp':landmarkImageUrl(photo?.thumb||photo?.image);
+    if(!src)return;
+    // JSON quoting keeps URLs with percent escapes safe in a CSS string.
+    const position=sprite?`;--landmark-position:${(photo.spriteIndex%8)/7*100}% ${Math.floor(photo.spriteIndex/8)/7*100}%;--landmark-size:800% 800%`:'';
+    rules.push(`.tile[data-landmark-photo="${i}"]{--landmark-tile-image:url(${JSON.stringify(src)})${position}}`);
+    indexes.add(i);
+  });
+  if(rules.length){
+    const style=document.createElement('style');
+    style.textContent=rules.join('\n');
+    document.head.append(style);
+  }
+  landmarkBoardStyles=indexes;
+  return indexes;
+}
+
 function renderBoard(b,state=null){
   if(!b)return;
   b.innerHTML='';
   let board=activeBoard(state),len=board.length,side=len/4;
   let corners=[0,side,side*2,side*3];
+  const photoTiles=getLandmarkBoardStyles(board);
   b.classList.toggle('board-72',len===72);
   board.forEach((d,i)=>{
     let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
+    if(photoTiles.has(i))x.dataset.landmarkPhoto=String(i);
     x.style.cssText=posStyle(i,len);
     if(d[3])x.style.setProperty('--color',COLORS[d[3]]);
     let own=state&&state.owners?state.owners[i]:null;
@@ -264,12 +319,13 @@ function showPropertyPurchase(i,selected){
       <div><span>Thuê đất trống</span><b class="purchase-base-rent"></b></div>
       <div><span>Chi phí xây một nhà</span><b>${housePrice(tile[3])}₫</b></div>
       <p>${progress}. Ba khu vực trên chỉ là lựa chọn cho cùng một ô đất.</p>
+      <section class="purchase-landmark"></section>
     </details>`, 'purchase-sheet');
   const sheet=$('#dialog');
   sheet.dataset.purchaseTile=String(i);
   const confirm=sheet.querySelector('.purchase-confirm');
   const secondary=sheet.querySelector('.purchase-secondary');
-  let choice=selected;
+  let choice=selected,lastPhotoChoice=null;
   const draw=()=>{
     const price=tilePurchasePrice(i,choice);
     const canAfford=me.cash>=price;
@@ -280,6 +336,12 @@ function showPropertyPurchase(i,selected){
     balance.classList.toggle('short',!canAfford);
     sheet.querySelector('.purchase-selected-label').textContent=names[choice];
     sheet.querySelector('.purchase-base-rent').textContent=Math.round(Math.max(2,Math.round(tile[2]/10))*SUB_FACTORS[choice])+'₫';
+    if(choice!==lastPhotoChoice){
+      const photo=sheet.querySelector('.purchase-landmark');
+      photo.innerHTML=renderLandmarkPhoto(tile,choice,true);
+      photo.hidden=!photo.innerHTML;
+      lastPhotoChoice=choice;
+    }
   };
   sheet.querySelector('.purchase-options').onchange=e=>{
     const next=Number(e.target.value);
@@ -314,9 +376,10 @@ function showTileDetail(i,isBuyPrompt=false){
   let activeSub=own!=null?(game.subAreas?.[i]??1):(canBuyHere?selectedSubPick:1);
   let factor=d[1]==='property'?SUB_FACTORS[activeSub]:1;
   let imgKey=matchPlaceImageKey(d[0]);
-  let hero=(imgKey&&typeof PLACE_IMAGES!=='undefined'&&PLACE_IMAGES[imgKey])
+  let landmark=renderLandmarkPhoto(d,activeSub);
+  let hero=landmark||((imgKey&&typeof PLACE_IMAGES!=='undefined'&&PLACE_IMAGES[imgKey])
     ?`<div class="detail-photo-wrap"><img class="detail-hero-img" src="${PLACE_IMAGES[imgKey]}" alt="${esc(d[0])}"><div class="detail-photo-cap"><b>${esc(d[0])}</b><span>${esc(PLACE_CAPTIONS[imgKey]||REGION_NAMES[d[3]]||'Địa danh Việt Nam')}</span></div></div>`
-    :renderRegionSvg(d[0],d[3]);
+    :renderRegionSvg(d[0],d[3]));
 
   let rentTable='';
   if(d[1]==='property'){

@@ -150,13 +150,15 @@ function charColor(ch){
 // Người chơi chỉ chọn nhân vật, không tải ảnh riêng.
 function resolveCharMedia(ch){
   if(ch?.image)return{kind:'img',src:ch.image};
+  const portrait=typeof LICENSED_PORTRAITS!=='undefined'&&Object.hasOwn(LICENSED_PORTRAITS,ch?.id)?LICENSED_PORTRAITS[ch.id]:'';
+  if(portrait)return{kind:'img',src:portrait};
   if(ch?.svgKey&&ORIGINAL_CHAR_SVGS[ch.svgKey])return{kind:'svg',svg:ORIGINAL_CHAR_SVGS[ch.svgKey]};
   return{kind:'initials',text:charInitials(ch)};
 }
 
 function charMediaInner(ch){
   let media=resolveCharMedia(ch);
-  if(media.kind==='img')return `<img src="${media.src}" alt="${esc(ch.name)}">`;
+  if(media.kind==='img')return `<img src="${esc(media.src)}" alt="${esc(ch.name)}" decoding="async">`;
   if(media.kind==='svg')return media.svg;
   return `<span class="char-initials" style="background:${charColor(ch)}">${esc(media.text)}</span>`;
 }

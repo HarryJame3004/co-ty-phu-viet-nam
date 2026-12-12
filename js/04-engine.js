@@ -1,6 +1,6 @@
 function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=false){
   clearMiniTimers();
-  lastAutoDetailKey='';lastShownCardSeq=0;lastConfettiSeq=0;
+  lastAutoDetailKey='';lastShownCardSeq=0;lastConfettiSeq=0;lastDiceSeqShown=null;
   online=net;
   myId=net?myId:'local';
   let mode=selectedBoardMode||'classic';
@@ -26,7 +26,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     boardMode:mode,
     players:ps,turn:0,owners:Array(len).fill(null),houses:Array(len).fill(0),mortgaged:Array(len).fill(false),
     subAreas:{},regionBonusClaimed:{},
-    log:[],round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,
+    log:[],round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,diceSeq:0,
     auction:null,trade:null,event:null,eventRounds:0,deck:{chance:0,luck:0},winner:null,jackpot:0,seq:0,
     lastCard:null,cardSeq:0,confettiSeq:0,confettiKind:'fest',
     started:!net,roomCode:net?room:'',
@@ -140,6 +140,7 @@ function render(){
     else eb.classList.add('hidden');
   }
 
+  maybeShowDice();
   $('#dice').textContent=game.dice.map(n=>['⚀','⚁','⚂','⚃','⚄','⚅'][n-1]).join('　');
   $('#players').innerHTML=game.players.map((p,i)=>`<div class="player ${game.started&&i===game.turn?'active':''}" onclick="window.inspectPlayer(${i})">${renderCharAvatar(p,'md')}<div><b>${esc(p.name)}${online&&p.id===myId?' (bạn)':''}${p.out?' · phá sản':''}</b><small>${esc(getCharacter(p.charId).name)} · ${p.properties.length} tài sản · ô ${esc(board[p.pos]?.[4]||board[p.pos]?.[0]||'')}</small>${playerTagsHtml(p)}</div><span class="cash">${p.cash}₫</span></div>`).join('');
 
@@ -330,13 +331,14 @@ async function travelTo(i,fromNet=false){
 async function roll(fromNet=false){
   if(!game||!game.started||game.phase!=='roll'||(online&&!fromNet&&!activeHuman()))return;
   game.phase='rolling';render();persist();
-  await delay(460);
   let p=current();
   game.dice=diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id));
   p.lucky=false;
   let [a,b]=game.dice;
   game.lastRoll=a+b;
   log(`${p.name} đổ ${a} + ${b} = ${a+b}.`);sfx('dice');
+  game.diceSeq=(game.diceSeq||0)+1;render();persist();
+  await delay(1250);
   if(p.jail){
     if(a===b){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp ${a+b} ô.`);sfx('jail');}
     else{

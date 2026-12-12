@@ -1,4 +1,4 @@
-function posStyle(i,len=40){
+function posStyle(i,len=boardLen()){
   let side=len/4,grid=side+1;
   if(i===0)return`grid-column:${grid};grid-row:${grid}`;
   if(i<=side)return`grid-column:${grid-i};grid-row:${grid}`;
@@ -189,7 +189,7 @@ function renderBoard(b,state=null){
           <span class="deck-lbl">KHÍ VẬN</span>
         </div>
       </div>
-      <p class="law">Qua Trạm nhận tiền · đủ bộ màu được xây nhà · người ít tiền nhất nhận trợ cấp công khai.</p>
+      <div class="center-controls" id="centerControls"></div>
     </div>
   `;
   b.append(c);
@@ -216,18 +216,9 @@ function renderRegionSvg(name,colorKey){
   </div>`;
 }
 
-function renderSubAreaMiniMap(i,selectedSub,canPick){
+function renderSubAreaChoices(i,selectedSub,canPick){
   let subs=getSubAreas(i);
   if(!subs)return '';
-  let coords=[[52,78],[160,52],[268,84]];
-  let pins=subs.map((label,idx)=>{
-    let [x,y]=coords[idx];
-    let active=selectedSub===idx;
-    return `<g class="map-pin ${active?'active':''}" transform="translate(${x},${y})">
-      <circle r="${active?15:12}" fill="${active?'#ef4444':'#0284c7'}" stroke="#ffffff" stroke-width="2.5"/>
-      <text y="4" text-anchor="middle" font-size="10" font-weight="900" fill="#ffffff">${SUB_FACTORS[idx]}x</text>
-    </g>`;
-  }).join('');
   let cards=subs.map((label,idx)=>{
     let price=tilePurchasePrice(i,idx);
     let active=selectedSub===idx;
@@ -239,14 +230,7 @@ function renderSubAreaMiniMap(i,selectedSub,canPick){
     </button>`;
   }).join('');
   return `<div class="minimap-box">
-    <div class="minimap-head"><b>🗺️ Bản đồ khu vực con</b><span class="small">${canPick?'Chọn 1 khu vực trước khi mua':'Hệ số thuê & giá mua'}</span></div>
-    <svg class="minimap-svg" viewBox="0 0 320 120" aria-label="Bản đồ khu vực con">
-      <rect width="320" height="120" rx="12" fill="#ecfeff"/>
-      <path d="M0 86 Q85 52 160 80 T320 68 L320 120 L0 120 Z" fill="#bbf7d0"/>
-      <path d="M18 32 Q100 18 160 44 T302 28" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity=".6"/>
-      <path d="M52 78 L160 52 L268 84" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="5 5"/>
-      ${pins}
-    </svg>
+    <div class="minimap-head"><b>Khu vực khi mua đất</b><span class="small">${canPick?'Chọn 1 khu vực trước khi mua':'Hệ số thuê & giá mua'}</span></div>
     <div class="sub-cards">${cards}</div>
   </div>`;
 }
@@ -316,7 +300,7 @@ function showTileDetail(i,isBuyPrompt=false){
       ${game?.houses?.[i]?`<span class="badge">${game.houses[i]===5?'🏨 Khách sạn':`🏠 ${game.houses[i]} nhà`}</span>`:''}
       ${chosenLabel}
     </div>
-    ${d[1]==='property'?renderSubAreaMiniMap(i,activeSub,canBuyHere):''}
+    ${d[1]==='property'?renderSubAreaChoices(i,activeSub,canBuyHere):''}
     ${d[1]==='property'&&getActiveMode()==='vn63'?'<div class="small" style="margin-top:4px">💡 Đủ 3 tỉnh cùng vùng để xây nhà; sở hữu trọn vùng thưởng +150₫ &amp; tăng tiền thuê!</div>':''}
     ${rentTable}
     ${buyBtns}

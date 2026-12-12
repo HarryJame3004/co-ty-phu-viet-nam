@@ -235,29 +235,42 @@ async function moveForwardSteps(p,steps){
   await delay(140);
 }
 
-async function drawCard(type,pi){
-  let deck=decks[type],ix=game.deck[type]++%deck.length,p=game.players[pi];
-  const bias=luckyBias(p);
-  if(bias) ix=luckyPracticeCard(deck,type,bias)??ix;
-  else if(p.lucky||(game.cay?.active&&game.cay.player===p.id)){
-    let good=deck.map((x,i)=>x[0].match(/Nhận|nhận|thưởng|Trúng|Tiến|Ra tù|miễn|quà|Sổ đỏ|quý nhân|Lương|Mẹ|sale|Đặc sản|Cò đất/i)?i:-1).filter(i=>i>=0);
-    if(good.length)ix=good[Math.floor(Math.random()*good.length)];
-    p.lucky=false;
+async function drawCard(type,pi,{quiz=false}={}){
+  const state=game,deck=decks[type],p=state?.players[pi];
+  if(!deck?.length||!p||p.out||state.winner!==null||state.phase==='card')return;
+  let card;
+  if(quiz){
+    const reason=type==='chance'?'Thử thách ô Cơ hội!':'Thử thách ô Khí vận!';
+    card=['Thử thách trí tuệ Bác sĩ Tú! Giải đúng nhận thưởng, sai bị phạt.',()=>startQuiz(pi,{reason}),'quiz'];
+  }else{
+    let ix=state.deck[type]++%deck.length;
+    const bias=luckyBias(p);
+    if(bias) ix=luckyPracticeCard(deck,type,bias)??ix;
+    else if(p.lucky||(state.cay?.active&&state.cay.player===p.id)){
+      let good=deck.map((x,i)=>x[0].match(/Nhận|nhận|thưởng|Trúng|Tiến|Ra tù|miễn|quà|Sổ đỏ|quý nhân|Lương|Mẹ|sale|Đặc sản|Cò đất/i)?i:-1).filter(i=>i>=0);
+      if(good.length)ix=good[Math.floor(Math.random()*good.length)];
+      p.lucky=false;
+    }
+    card=deck[ix];
   }
-  let [txt,fn,art]=deck[ix];
-  game.cardSeq=(game.cardSeq||0)+1;
-  game.lastCard={seq:game.cardSeq,title:type==='chance'?'CƠ HỘI':'KHÍ VẬN',txt,art:art||'gift',playerName:p.name};
-  lastShownCardSeq=game.cardSeq;
-  game.phase='done';
+  const [txt,fn,art='gift']=card, priorPos=p.pos;
+  state.cardSeq=(state.cardSeq||0)+1;
+  const reveal={seq:state.cardSeq,title:type==='chance'?'CƠ HỘI':'KHÍ VẬN',txt,art,playerName:p.name};
+  state.lastCard=reveal;
+  lastShownCardSeq=reveal.seq;
+  state.phase='card';
   log(`${type==='chance'?'Cơ hội':'Khí vận'}: ${txt}.`);
+  render();persist();
+  await cardFlip(reveal.title,txt,art,p.name);
+  if(game!==state||state.lastCard!==reveal||state.winner!==null)return;
   await fn(p,pi);
-  cardFlip(game.lastCard.title,txt,art||'gift',p.name);
+  if(game!==state)return;
   if(p.cash<0)resolveDebt(p);
   sfx('cash');
-  if(game.pending){game.phase='pending';return}
-  if(txt.includes('Vào tù')){game.phase='done';return}
-  if(txt.includes('Tiến đến')||txt.includes('lùi')||txt.includes('Lùi')||txt.includes('tiến nhanh')){await land(pi);return}
-  if(p.pos===0&&txt.includes('Trạm'))log(`${p.name} nhận tiền qua trạm.`);
+  if(state.phase==='winner')return;
+  if(state.pending){state.phase='pending';return}
+  if(state.phase==='card')state.phase='done';
+  if(!p.jail&&!p.out&&p.pos!==priorPos)await land(pi);
 }
 
 function checkWinner(){

@@ -1089,3 +1089,120 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
   }
   .side{overscroll-behavior-y:contain}
 }
+
+/* Bàn 72 ô: nền giấy nhẹ, trọng tâm nhân vật và đúng một nút cho mỗi lượt. */
+:root{--felt:#184c43;--felt-dark:#103a32;--paper:#fffaf0;--ink:#24372d;--rim:#bfad86}
+body{background:#e9e5d9;color:var(--ink)}
+.top{background:var(--felt-dark);color:#fff8ed;border:0;box-shadow:0 1px 0 #113e33}
+.top .brand,.top .brand small{color:inherit;text-shadow:none}
+.top button{color:#fff8ed;background:#ffffff10;border:1px solid #ffffff40;box-shadow:none;border-radius:9px}
+.board-wrap{background:#e9dcbf;border-color:var(--rim);border-radius:15px;box-shadow:0 8px 20px #382f231f}
+.board.board-72 .center{background:#f4ecda}
+.center-scene{opacity:.27}
+.center-content{
+  display:grid;grid-template-rows:minmax(0,.75fr) minmax(0,1.8fr) minmax(0,1fr);
+  align-items:center;justify-items:center;gap:1%;padding:1% 0 2%;
+}
+.center-title{transform:none}
+.center h1{color:var(--felt-dark);text-shadow:0 2px 0 #fff9ec;font-size:clamp(18px,6cqw,48px);letter-spacing:.08em}
+.center .subtitle{display:none}
+.center-art{height:100%;margin:0}
+.center-turn{justify-content:center;gap:7px}
+.center-turn-img{width:clamp(51px,21cqw,159px);height:auto;max-width:none;border-width:3px;box-shadow:0 2px 10px #24382a24}
+.center-turn-label{background:var(--paper);color:var(--felt-dark);border:1px solid #c3b38f;box-shadow:none;padding:4px 9px}
+.center-turn-label small{display:none}
+.center .deck-stack{box-shadow:0 2px 6px #49382626;transform:none;opacity:.79;border-width:1px}
+.center-controls{z-index:3;align-self:start;padding-top:clamp(5px,3cqw,23px);min-width:0}
+.center-roll{
+  appearance:none;display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;padding:7px clamp(12px,4.2cqw,28px);border-radius:999px;
+  color:#fff9eb;background:var(--felt);border:1px solid #10392f;
+  box-shadow:0 3px 0 #10392f,0 6px 13px #153b3234;font-size:clamp(13px,3.5cqw,20px);font-weight:850;white-space:nowrap
+}
+.center-roll:hover{background:#235f53}
+.center-roll:focus-visible{outline:3px solid #ad731e;outline-offset:4px}
+.center-roll:disabled{opacity:.65;cursor:wait}
+.center-roll svg{width:20px;height:20px;fill:currentColor}
+.center-roll svg rect{fill:none;stroke:currentColor;stroke-width:1.6}
+.sidebar,.side{color:var(--ink)}
+.side .card,.lobby-card{background:var(--paper);border:1px solid #d2c3a7;box-shadow:0 3px 11px #3f352014}
+.side .control-card{box-shadow:0 3px 11px #3f352014}
+.side .my-bar{background:#e6eee3;border-color:#c1d4bf}
+.side .my-cash{color:var(--felt-dark)}
+.side .side-tabs{display:flex;gap:4px;flex:0 0 auto}
+.side .side-tabs button{flex:1;padding:5px 3px;min-height:37px;border:1px solid #c4b69a;background:#fbf6e9;box-shadow:none;color:#334335;font-size:clamp(10px,1.2vw,13px);white-space:nowrap;border-radius:8px}
+.side .side-tabs button.active{background:var(--felt);color:#fffaf0;border-color:var(--felt)}
+.side .tab-card{display:none}
+.side .tab-card.tab-open{display:flex;flex-direction:column}
+#actions:empty,#pendingBox:empty,#cayBox:empty,#auctionInfo:empty{display:none}
+#practiceCodeForm:not(.hidden){margin-top:8px;gap:5px}
+#practiceCodeForm input{min-width:0}
+.lobby-card .primary,.side .primary{background:var(--felt);color:#fffaf0;border-color:var(--felt-dark)}
+.lobby-card .lobby-sub{line-height:1.45}
+.card-flip-dialog{transform-origin:center;backface-visibility:hidden;animation:none}
+
+/* Xúc xắc ngà ấm: chỉ làm nổi kết quả, không phủ màu lên cả bàn. */
+.dice-stage{isolation:isolate}
+.dice-stage-inner{
+  --dice-size:clamp(42px,10.7cqw,92px);
+  display:grid;justify-items:center;align-items:center;gap:clamp(8px,2.25cqw,19px);
+  position:relative;padding:clamp(16px,4cqw,34px) clamp(17px,5cqw,46px);
+  background:none;border-radius:0;
+  animation:dice-scene 1880ms linear both;
+}
+.dice-table-shadow{
+  position:absolute;inset:14% -15% 10%;z-index:-1;border-radius:50%;
+  background:radial-gradient(ellipse at center,#211b1340 0%,#211b131a 46%,transparent 72%);
+  animation:dice-contact 1380ms cubic-bezier(.2,.65,.24,1) both;
+}
+.dice-stage-cubes{display:flex;gap:clamp(14px,4.5cqw,36px)}
+.dice-stage .die3d{width:var(--dice-size);height:var(--dice-size);perspective:740px}
+.die3d-1{--start-shift:calc(var(--dice-size)*-.72);--spin-x:-530deg;--spin-y:420deg;--spin-z:-36deg}
+.die3d-2{--start-shift:calc(var(--dice-size)*.72);--spin-x:430deg;--spin-y:-510deg;--spin-z:32deg}
+.dice-stage .die-face{
+  --depth:calc(var(--dice-size)/2);
+  background:linear-gradient(147deg,#fffdf7 12%,#f5e7cc 72%,#e2cba3);
+  border:1px solid #b6a17d;border-radius:17%;
+  box-shadow:inset 0 1px 1px #fffffff2,inset 0 -2px 4px #7f5d252b;
+}
+.dice-stage .die-face i.pip{
+  background:#382e25;box-shadow:inset 0 1px 2px #170c0ab3,0 1px 0 #fff9ed;
+  margin:13%;
+}
+.dice-stage .die-face.f-front{transform:translateZ(var(--depth))}
+.dice-stage .die-face.f-back{transform:rotateY(180deg) translateZ(var(--depth))}
+.dice-stage .die-face.f-right{transform:rotateY(90deg) translateZ(var(--depth))}
+.dice-stage .die-face.f-left{transform:rotateY(-90deg) translateZ(var(--depth))}
+.dice-stage .die-face.f-top{transform:rotateX(90deg) translateZ(var(--depth))}
+.dice-stage .die-face.f-bottom{transform:rotateX(-90deg) translateZ(var(--depth))}
+.dice-stage .die-cube.tumbling{animation:dice-ivory-tumble 1380ms cubic-bezier(.22,.58,.33,1) both}
+.dice-stage .dice-sum{
+  position:relative;left:auto;bottom:auto;transform:none;display:flex;align-items:center;gap:.5em;
+  padding:.32em .85em;border-radius:999px;background:#fff9ed;border:1px solid #d0bc97;
+  color:#5a422a;box-shadow:0 4px 14px #31231133;text-shadow:none;
+  font-size:clamp(12px,3cqw,21px);font-variant-numeric:tabular-nums;
+  animation:dice-result 180ms ease-out 1160ms both;
+}
+.dice-stage .dice-sum strong{color:#2b2115;font-size:1.2em;line-height:1}
+@keyframes dice-ivory-tumble{
+  0%{transform:translate(var(--start-shift),calc(var(--dice-size)*-.82)) rotateZ(var(--spin-z)) rotateX(calc(var(--result-x) + var(--spin-x))) rotateY(calc(var(--result-y) + var(--spin-y))) scale(.66)}
+  70%{transform:translateY(3px) rotateZ(-3deg) rotateX(var(--result-x)) rotateY(var(--result-y)) scale(.99)}
+  85%{transform:translateY(-6px) rotateZ(1.5deg) rotateX(var(--result-x)) rotateY(var(--result-y))}
+  100%{transform:rotateX(var(--result-x)) rotateY(var(--result-y))}
+}
+@keyframes dice-contact{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes dice-result{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes dice-scene{0%,4%{opacity:0}11%,90%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .dice-stage .dice-stage-inner,.dice-stage .dice-table-shadow,.dice-stage .dice-sum{animation:none}
+  .dice-stage .die-cube.tumbling{animation:none;transform:rotateX(var(--result-x)) rotateY(var(--result-y))}
+}
+.dice-stage{align-items:center;padding-top:21%}
+@media(max-width:620px) and (max-height:640px){.center-controls{padding-top:3px}.center-turn-img{max-width:19cqw}.center-turn{gap:3px}.center-roll{min-height:40px}}
+
+.top #soundBtn,.top #menuBtn{color:#fff8ed;background:#ffffff16;border:1px solid #ffffff40;box-shadow:none}
+.board .flymoney{opacity:.34;animation:none}
+.side .tab-card{border-color:#d2c3a7;box-shadow:0 3px 11px #3f352014}
+.side .player.active{background:#e6eee3;border-color:#80a593;box-shadow:none}
+.side .player .cash{color:#285844}
+#dice:empty{display:none}

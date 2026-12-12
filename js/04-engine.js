@@ -3,7 +3,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
   lastAutoDetailKey='';lastShownCardSeq=0;lastConfettiSeq=0;lastDiceSeqShown=null;
   online=net;
   myId=net?myId:'local';
-  let mode=selectedBoardMode||'classic';
+  let mode=BOARD_MODE;
   let len=activeBoard({boardMode:mode}).length;
   let startCash=speed==='fast'?1000:1500;
   let makeP=(id,nm,pc,human,charId)=>({
@@ -68,7 +68,7 @@ function startOnlineGame(){
   game.started=true;
   game.phase='roll';
   game.turn=0;
-  let modeLabel=getActiveMode()==='vn63'?'63 Tỉnh VN (72 ô)':'Cổ điển (40 ô)';
+  let modeLabel='63 Tỉnh Thành (72 ô)';
   log(`Ván đấu (${modeLabel} · đấu giá ${auctionOn()?'BẬT':'TẮT'}) bắt đầu với ${game.players.length} người chơi! Đến lượt ${current().name}.`);
   render();
   broadcastState();
@@ -91,7 +91,7 @@ function render(){
   document.body.dataset.started=game.started?'1':'0';
   let board=activeBoard();
   makeBoard();
-  let modeLabel=getActiveMode()==='vn63'?'🇻🇳 63 Tỉnh (72 ô)':'🏙️ Cổ điển (40 ô)';
+  let modeLabel='63 Tỉnh Thành (72 ô)';
   let rb=$('#roomBar');
   if(online){
     rb.classList.remove('hidden');
@@ -127,6 +127,8 @@ function render(){
       ?`${game.players[game.winner].name} thắng ván!`
       :game.pending
         ?`👉 Chọn đáp án bên dưới`
+        :game.phase==='card'
+          ?`${current().name} đang lật thẻ…`
         :game.phase==='buy'
           ?auctionOn()?`👉 Mua ${curTileName} hay đưa đấu giá?`:`👉 Mua ${curTileName} hay bỏ qua? (đấu giá tắt)`
           :game.phase==='auction'
@@ -157,11 +159,11 @@ function render(){
   }
 
   maybeShowDice();
-  $('#dice').innerHTML=game.dice.map(n=>`<span class="mini-die" title="${n}">${[1,2,3,4,5,6,7,8,9].map(k=>`<i class="${({1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]})[n].includes(k)?'pip':''}"></i>`).join('')}</span>`).join('<span class="dice-plus">+</span>')+`<b class="dice-total">=${game.dice[0]+game.dice[1]}</b>`;
+  $('#dice').innerHTML=game.diceSeq?game.dice.map(n=>`<span class="mini-die" title="${n}">${[1,2,3,4,5,6,7,8,9].map(k=>`<i class="${({1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]})[n].includes(k)?'pip':''}"></i>`).join('')}</span>`).join('<span class="dice-plus">+</span>')+`<b class="dice-total">=${game.dice[0]+game.dice[1]}</b>`:'';
   $('#players').innerHTML=game.players.map((p,i)=>`<div class="player ${game.started&&i===game.turn?'active':''}" onclick="window.inspectPlayer(${i})">${renderCharAvatar(p,'md')}<div><b>${esc(p.name)}${online&&p.id===myId?' (bạn)':''}${p.out?' · phá sản':''}</b><small>${esc(getCharacter(p.charId).name)} · ${p.properties.length} tài sản · ô ${esc(board[p.pos]?.[4]||board[p.pos]?.[0]||'')}</small>${playerTagsHtml(p)}</div><span class="cash">${p.cash}₫</span></div>`).join('');
 
   let me=myPlayer();
-  let canManage=!!me&&game.started&&game.winner===null&&activeHuman()&&game.phase!=='rolling'&&me.id===current().id;
+  let canManage=!!me&&game.started&&game.winner===null&&activeHuman()&&!['rolling','card'].includes(game.phase)&&me.id===current().id;
   $('#assets').innerHTML=me&&me.properties.length
     ?me.properties.map(i=>{
       let d=board[i];
@@ -238,6 +240,27 @@ function handleCay(q){
 
 function actions(){
   let a=$('#actions');a.innerHTML='';
+  const center=$('#centerControls');
+  const p=current();
+  if(center&&game.started&&!game.pending&&game.winner===null&&p&&!p.out&&!p.isBot&&p.id===myId){
+    const fn=game.phase==='roll'?['Đổ xúc xắc','roll',()=>roll()]
+      :game.phase==='jail'?['Đổ đôi để ra tù','jail',()=>jailRoll()]
+      :game.phase==='done'&&game.extraRoll&&!p.jail?['Đổ tiếp','extraroll',()=>extraRoll()]:null;
+    if(fn){
+      const button=el('button','center-roll');
+      button.type='button';
+      button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="16" cy="16" r="1"/></svg><span>'+fn[0]+'</span>';
+      button.onclick=()=>{
+        if(button.disabled)return;
+        if(online&&!isHost){
+          sendNet({type:'action',id:myId,action:fn[1],value:null});
+          button.disabled=true;
+          setTimeout(()=>{button.disabled=false},1500);
+        }else fn[2]();
+      };
+      center.append(button);
+    }
+  }
   const addLocal=(label,fn,cls='')=>{
     let b=el('button',cls,label);
     b.onclick=fn;
@@ -285,12 +308,11 @@ function actions(){
     if(current().jail){
       actBtn('Trả 50₫','payjail',null,()=>payJail(),'primary');
       actBtn('Dùng thẻ ra tù','usecard',null,()=>useJailCard());
-      actBtn('Đổ xúc xắc','roll',null,()=>roll(),'green');
-    }else actBtn('🎲 Đổ xúc xắc','roll',null,()=>roll(),'primary full');
+    }
   }else if(game.phase==='buy'){
     let pos=current().pos,d=activeBoard()[pos];
     if(d[1]==='property'){
-      addLocal('🗺️ Chọn khu vực & chi tiết',()=>showTileDetail(pos,true),'full');
+      addLocal('Chọn khu vực & xem giá',()=>showTileDetail(pos,true),'full');
       let pPrice=tilePurchasePrice(pos,selectedSubPick);
       actBtn(`Mua ${pPrice}₫ · còn ${current().cash-pPrice}₫`,'buy',{doBuy:true,sub:selectedSubPick},()=>buy(true,false,selectedSubPick),'primary');
       actBtn(auctionOn()?'Đưa đấu giá':'Bỏ qua (không mua)','buy',{doBuy:false},()=>buy(false),'green');
@@ -305,14 +327,11 @@ function actions(){
       actBtn('Trả '+(q.bid+10)+'₫','bid',null,()=>auctionBid(),'green');
     }else a.innerHTML='<span class="small full">Chờ đấu giá…</span>';
   }else if(game.phase==='jail'){
-    actBtn('Đổ đôi để ra tù','jail',null,()=>jailRoll(),'primary');
     actBtn('Trả 50₫','payjail',null,()=>payJail());
   }else if(game.phase==='travel'){
     addLocal('✈️ Chọn ô để du lịch tới',openTravelPicker,'primary full');
   }else if(game.phase==='done'){
-    if(game.extraRoll&&!current().jail&&!current().out){
-      actBtn('🎲 Đổ tiếp (xúc xắc đôi)','extraroll',null,()=>extraRoll(),'primary full');
-    }else actBtn('✅ Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
+    if(!game.extraRoll||current().jail||current().out) actBtn('✅ Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
   }
 }
 
@@ -335,17 +354,21 @@ async function travelTo(i,fromNet=false){
   let board=activeBoard(),p=current();
   i=Number(i);
   if(!Number.isInteger(i)||i<0||i>=board.length||i===p.pos)return;
+  const travelGame=game;
   closeModal();
   game.phase='rolling';
   log(`✈️ ${p.name} du lịch tới ${board[i][0]}.`);
   p.pos=i;sfx('bonus');render();persist();
   await delay(350);
+  if(game!==travelGame)return;
   await land(game.turn,{viaTravel:true});
+  if(game!==travelGame)return;
   if(current().jail||current().out)game.extraRoll=false;
   render();persist();
 }
 async function roll(fromNet=false){
   if(!game||!game.started||game.phase!=='roll'||(online&&!fromNet&&!activeHuman()))return;
+  const rollingGame=game;
   game.phase='rolling';render();persist();
   let p=current();
   game.dice=diceRoll(!!p.lucky||!!(game.cay?.active&&game.cay.player===p.id),p);
@@ -355,6 +378,7 @@ async function roll(fromNet=false){
   log(`${p.name} đổ ${a} + ${b} = ${a+b}.`);sfx('dice');
   game.diceSeq=(game.diceSeq||0)+1;render();persist();
   await delay(1900);
+  if(game!==rollingGame)return;
   if(p.jail){
     if(a===b){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp ${a+b} ô.`);sfx('jail');}
     else{
@@ -370,12 +394,14 @@ async function roll(fromNet=false){
     log(`${p.name} đổ xúc xắc đôi (${game.doubles}/3) — xử lý xong ô này được đổ tiếp một lượt.`);
   }
   await moveSteps(game.turn,a+b);
+  if(game!==rollingGame)return;
   if(current().jail||current().out)game.extraRoll=false;
   render();
   persist();
 }
 function delay(ms){return new Promise(r=>setTimeout(r,ms))}
 async function moveSteps(pi,count){
+  const movingGame=game;
   let p=game.players[pi],len=boardLen(),board=activeBoard();
   for(let j=0;j<count;j++){
     p.pos=(p.pos+1)%len;
@@ -394,11 +420,13 @@ async function moveSteps(pi,count){
       triggerConfettiEvent(game.event==='tet'?'tet':'fest');
     }
     render();sfx('step');await delay(len===72?80:115);
+    if(game!==movingGame)return;
   }
   await land(pi);
 }
 
 async function land(pi,opts={}){
+  const landingGame=game;
   let board=activeBoard(),p=game.players[pi],d=board[p.pos],own=game.owners[p.pos];
   if(d[1]==='property'||d[1]==='station'||d[1]==='company'){
     if(own===null){
@@ -431,11 +459,8 @@ async function land(pi,opts={}){
     log(`${p.name} nộp ${d[2]}₫ vào Quỹ xóm (đang có ${game.jackpot}₫).`);
     if(p.cash<0)resolveDebt(p);
   }else if(d[1]==='chance'||d[1]==='luck'){
-    if(!luckyBias(p)&&Math.random()<0.25&&!game.pending){
-      startQuiz(pi,{reason:d[1]==='chance'?'Thử thách ô Cơ hội!':'Thử thách ô Khí vận!'});
-    }else{
-      await drawCard(d[1],pi);
-    }
+    await drawCard(d[1],pi,{quiz:!luckyBias(p)&&Math.random()<0.25&&!game.pending});
+    if(game!==landingGame)return;
   }else if(d[1]==='gotojail'){
     sendJail(pi);
   }else if(d[1]==='vacation'){

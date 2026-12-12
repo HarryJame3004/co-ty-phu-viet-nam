@@ -81,7 +81,7 @@ function connect(code,host){
       isConnecting=false;
       clearTimeout(connectTimer);connectTimer=null;
       newGame(0,'normal',myName,colors[0],true);
-      log(`Phòng ${room} đã mở (${selectedBoardMode==='vn63'?'63 Tỉnh VN':'Cổ điển 40 ô'}). Đang chờ người chơi thứ 2 (1/${MAX_PLAYERS})…`);
+      log(`Phòng ${room} đã mở (${selectedBoardMode==='vn63'?'63 Tỉnh VN':'Cổ điển 40 ô'}). Bấm Bắt đầu ván solo để test 1 người, hoặc gửi link mời bạn bè (1/${MAX_PLAYERS}).`);
       render();
       $('#onlineInfo').textContent=`Mã phòng ${room} · 1/${MAX_PLAYERS}`;
       sendNet({type:'hello',id:myId,name:myName,host:true,charId:selectedCharId});
@@ -343,7 +343,7 @@ $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Bản 40 ô cần đủ bộ màu; bản 63 tỉnh cần từ 3 tỉnh cùng vùng để xây nhà, sở hữu trọn vùng nhận thêm thưởng +150₫ và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả 50₫/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng cả phòng và nhiều thẻ Việt Nam vui nhộn.</p>
-  <p><b>Phòng trực tuyến (2–8 người):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); chế độ cay cần cả phòng đồng ý; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
+  <p><b>Phòng trực tuyến (1–8 người, 1 người chơi solo test được):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); chế độ cay cần cả phòng đồng ý; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
 $('#joinRoom').onclick=()=>{
   let c=$('#roomCode').value.trim().toUpperCase();

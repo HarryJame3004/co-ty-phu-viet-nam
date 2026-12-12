@@ -90,6 +90,13 @@ const decks={
 };
 
 function startSwap(kind){
+  let othersAlive=game.players.filter((p,i)=>!p.out&&i!==game.turn);
+  if(!othersAlive.length&&kind!=='abcd'){
+    let p=current();p.cash+=50;
+    log(`🧪 Chơi solo: thẻ ${kind==='land'?'Nhân phẩm':'Swap tiền'} cần đối thủ nên đổi thành +50₫ an ủi cho ${p.name}.`);
+    toast('Solo: thẻ cần đối thủ, nhận +50₫');
+    game.phase='done';render();persist();return;
+  }
   game.pending={
     kind,player:game.turn,stage:kind==='abcd'?'challenge':'select',
     publicRule:kind==='land'?'Đổi 1 đất/nhà mỗi bên; không khách sạn; chênh giá trên 150₫ phải bù.'
@@ -105,7 +112,7 @@ function pendingUI(){
   if(['quiz','quiz_duel','speed_quiz','rps'].includes(q.kind))return minigamePendingUI(q);
   let board=activeBoard();
   let ownerIsMe=!online||game.players[q.player]?.id===myId;
-  let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('');
+  let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('')||'<option value="-1">Ngân hàng (solo)</option>';
   if(q.kind==='broker'){
     if(!ownerIsMe)return `<div class="minigame-box"><b>🤝 ${esc(game.players[q.player].name)} đang chọn đất bán cho Cò đất…</b></div>`;
     let opts=game.players[q.player].properties.filter(i=>game.houses[i]===0).map(i=>`<option value="${i}">${esc(board[i][0])} (bán ${Math.round(board[i][2]*1.5)}₫)</option>`).join('');
@@ -159,21 +166,24 @@ function hostPending(q){
     }else log(`🤝 ${game.players[idx].name} quyết định giữ lại đất.`);
     game.pending=null;game.phase='done';
   }else if(q.action==='challenge'&&idx===x.player){
-    x.target=+q.data.target;x.bet=Math.max(50,Math.min(300,+q.data.bet));x.stage='secret';
+    x.target=+q.data.target;x.bet=Math.max(50,Math.min(300,+q.data.bet));
+    if(x.target===-1){x.secret='ABCD'[Math.floor(Math.random()*4)];x.stage='guess';log('🏦 Ngân hàng đã khóa đáp án bí mật A/B/C/D.')}
+    else x.stage='secret';
   }else if(q.action==='secret'&&idx===x.target&&/^[ABCD]$/.test(q.data.secret)){
     x.secret=q.data.secret;x.stage='guess';log(`${game.players[x.target].name} đã khóa đáp án bí mật.`);
   }else if(q.action==='guess'&&idx===x.player){
     let bet=x.bet,a=game.players[x.player],b=game.players[x.target];
     if(q.data.guess===x.secret){
-      let factor=bet===300&&a.cash<Math.min(...game.players.filter((p,i)=>!p.out&&i!==x.player).map(p=>p.cash))?4:bet>=200?3:2;
-      a.cash-=bet;b.cash-=bet*factor;a.cash+=bet*(factor+1);
+      let otherCash=game.players.filter((p,i)=>!p.out&&i!==x.player).map(p=>p.cash);
+      let factor=bet===300&&otherCash.length&&a.cash<Math.min(...otherCash)?4:bet>=200?3:2;
+      if(b){a.cash-=bet;b.cash-=bet*factor;a.cash+=bet*(factor+1)}else a.cash+=bet*factor;
       log(`Đoán đúng! ${a.name} thắng Swap ABCD hệ số x${factor} (cược ${bet}₫).`);
       triggerConfettiEvent('fest');
     }else{
-      let loss=Math.ceil(bet/2);a.cash-=loss;b.cash+=loss;
-      log(`Đoán sai! ${a.name} mất ${loss}₫ cho ${b.name}.`);
+      let loss=Math.ceil(bet/2);a.cash-=loss;if(b)b.cash+=loss;
+      log(`Đoán sai! ${a.name} mất ${loss}₫ cho ${b?b.name:'ngân hàng'}.`);
     }
-    resolveDebt(a);resolveDebt(b);checkWinner();game.pending=null;if(game.phase!=='winner')game.phase='done';
+    resolveDebt(a);if(b)resolveDebt(b);checkWinner();game.pending=null;if(game.phase!=='winner')game.phase='done';
   }else if(q.action==='cash'&&idx===x.player){
     let t=+q.data.target,a=game.players[idx],b=game.players[t];
     if(!b||b.out||t===idx)return;

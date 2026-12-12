@@ -61,7 +61,7 @@ function copyRoomCode(){
 
 function startOnlineGame(){
   if(!isHost||!game||game.started)return;
-  if(game.players.length<2)return toast('Cần ít nhất 2 người chơi để bắt đầu.');
+  if(game.players.length<1)return toast('Cần ít nhất 1 người chơi để bắt đầu.');
   game.started=true;
   game.phase='roll';
   game.turn=0;
@@ -102,8 +102,8 @@ function render(){
 
   let curTileName=board[current()?.pos||0]?.[0]||'';
   $('#status').textContent=!game.started
-    ?(game.players.length<2
-      ?`${modeLabel} · Đang chờ người chơi thứ 2 (${game.players.length}/${MAX_PLAYERS})…`
+    ?(isHost&&game.players.length<2
+      ?`${modeLabel} · Chơi solo test 1 người được luôn, hoặc gửi link mời bạn bè (${game.players.length}/${MAX_PLAYERS})`
       :isHost
         ?`${modeLabel} · Đã có ${game.players.length}/${MAX_PLAYERS} người · Bấm "Bắt đầu ván"!`
         :`${modeLabel} · Đã có ${game.players.length}/${MAX_PLAYERS} người · Chờ chủ phòng bắt đầu…`)
@@ -203,7 +203,7 @@ function handleCay(q){
   let c=game.cay||(game.cay={active:false,player:null,proposal:null}),player=game.players.find(p=>p.id===q.id);
   if(!player)return;
   if(q.action==='off'){c.active=false;c.player=null;c.proposal=null;log(`${player.name} đã tắt chế độ cay.`)}
-  else if(q.action==='propose'&&!c.active&&!c.proposal){c.proposal={player:q.id,votes:{}};log(`${player.name} đề nghị bật chế độ cay công khai.`)}
+  else if(q.action==='propose'&&!c.active&&!c.proposal){if(game.players.filter(p=>!p.out&&p.id!==q.id).length===0){c.active=true;c.player=q.id;log(`Chơi solo: chế độ cay bật cho ${player.name}.`)}else{c.proposal={player:q.id,votes:{}};log(`${player.name} đề nghị bật chế độ cay công khai.`)}}
   else if(q.action==='vote'&&c.proposal&&q.id!==c.proposal.player){
     if(!q.yes){log(`${player.name} không đồng ý; đề nghị cay đã khép lại.`);c.proposal=null}
     else{
@@ -237,8 +237,7 @@ function actions(){
 
   if(!game.started){
     if(isHost){
-      let b=addLocal(game.players.length>=2?'▶ Bắt đầu ván':'Chờ đủ 2 người để bắt đầu',startOnlineGame,'primary full');
-      if(game.players.length<2)b.disabled=true;
+      addLocal(game.players.length>=2?'▶ Bắt đầu ván':'▶ Bắt đầu ván solo (test 1 người)',startOnlineGame,'primary full');
     }else{
       a.innerHTML='<span class="small full">Bạn đã vào bàn cờ. Chờ chủ phòng bấm Bắt đầu ván…</span>';
     }
@@ -470,6 +469,9 @@ function resolveDebt(p){
       if(!game.mortgaged[i]){game.mortgaged[i]=true;p.cash+=Math.floor(board[i][2]/2);p.mortgages=(p.mortgages||0)+1;log(`${p.name} thế chấp ${board[i][0]}.`)}
       if(p.cash>=0)break;
     }
+  }
+  if(p.cash<0&&game.players.length===1){
+    p.cash=500;log(`🏦 Chơi solo test: ${p.name} hết tiền, ngân hàng cứu trợ 500₫ để test tiếp, không phá sản.`);
   }
   if(p.cash<0){
     log(`${p.name} phá sản!`);p.out=true;

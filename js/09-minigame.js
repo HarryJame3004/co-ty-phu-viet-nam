@@ -85,7 +85,7 @@ function resolveQuizAnswer(pi,choice,timedOut=false){
 function startQuizDuel(pi){
   if(!game||game.pending)return;
   let aliveOthers=game.players.filter((p,i)=>!p.out&&i!==pi);
-  if(!aliveOthers.length)return;
+  if(!aliveOthers.length){log('🧪 Chơi solo: thách đấu chuyển thành mini-game kiến thức 1 người.');startQuiz(pi,{reason:'Thách đấu solo: tự giải câu hỏi!'});return}
   game.pending={
     kind:'quiz_duel',
     player:pi,
@@ -169,7 +169,7 @@ function finishSpeedQuizTimeout(){
 function startRps(pi){
   if(!game||game.pending)return;
   let aliveOthers=game.players.filter((p,i)=>!p.out&&i!==pi);
-  if(!aliveOthers.length)return;
+  if(!aliveOthers.length){log('🧪 Chơi solo: Oẳn tù tì chuyển thành mini-game kiến thức 1 người.');startQuiz(pi,{reason:'Oẳn tù tì solo: tự giải câu hỏi!'});return}
   hostRpsSecrets=null;
   game.pending={
     kind:'rps',

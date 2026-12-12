@@ -789,7 +789,7 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
         <p class="lobby-slogan">“Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú”</p>
       </div>
     </div>
-    <p class="lobby-sub">Chơi cùng 2–8 người thật. Không cần tài khoản — đặt tên, chọn nhân vật là vào chơi.</p>
+    <p class="lobby-sub">Chơi solo 1 người để test, hoặc cùng bạn bè tối đa 8 người thật. Không cần tài khoản — đặt tên, chọn nhân vật là vào chơi.</p>
     <div id="inviteBanner" class="invite-banner hidden"></div>
 
     <label class="lobby-label" for="onlineName">Tên của bạn</label>
@@ -2020,7 +2020,7 @@ function copyRoomCode(){
 
 function startOnlineGame(){
   if(!isHost||!game||game.started)return;
-  if(game.players.length<2)return toast('Cần ít nhất 2 người chơi để bắt đầu.');
+  if(game.players.length<1)return toast('Cần ít nhất 1 người chơi để bắt đầu.');
   game.started=true;
   game.phase='roll';
   game.turn=0;
@@ -2061,8 +2061,8 @@ function render(){
 
   let curTileName=board[current()?.pos||0]?.[0]||'';
   $('#status').textContent=!game.started
-    ?(game.players.length<2
-      ?`${modeLabel} · Đang chờ người chơi thứ 2 (${game.players.length}/${MAX_PLAYERS})…`
+    ?(isHost&&game.players.length<2
+      ?`${modeLabel} · Chơi solo test 1 người được luôn, hoặc gửi link mời bạn bè (${game.players.length}/${MAX_PLAYERS})`
       :isHost
         ?`${modeLabel} · Đã có ${game.players.length}/${MAX_PLAYERS} người · Bấm "Bắt đầu ván"!`
         :`${modeLabel} · Đã có ${game.players.length}/${MAX_PLAYERS} người · Chờ chủ phòng bắt đầu…`)
@@ -2162,7 +2162,7 @@ function handleCay(q){
   let c=game.cay||(game.cay={active:false,player:null,proposal:null}),player=game.players.find(p=>p.id===q.id);
   if(!player)return;
   if(q.action==='off'){c.active=false;c.player=null;c.proposal=null;log(`${player.name} đã tắt chế độ cay.`)}
-  else if(q.action==='propose'&&!c.active&&!c.proposal){c.proposal={player:q.id,votes:{}};log(`${player.name} đề nghị bật chế độ cay công khai.`)}
+  else if(q.action==='propose'&&!c.active&&!c.proposal){if(game.players.filter(p=>!p.out&&p.id!==q.id).length===0){c.active=true;c.player=q.id;log(`Chơi solo: chế độ cay bật cho ${player.name}.`)}else{c.proposal={player:q.id,votes:{}};log(`${player.name} đề nghị bật chế độ cay công khai.`)}}
   else if(q.action==='vote'&&c.proposal&&q.id!==c.proposal.player){
     if(!q.yes){log(`${player.name} không đồng ý; đề nghị cay đã khép lại.`);c.proposal=null}
     else{
@@ -2196,8 +2196,7 @@ function actions(){
 
   if(!game.started){
     if(isHost){
-      let b=addLocal(game.players.length>=2?'▶ Bắt đầu ván':'Chờ đủ 2 người để bắt đầu',startOnlineGame,'primary full');
-      if(game.players.length<2)b.disabled=true;
+      addLocal(game.players.length>=2?'▶ Bắt đầu ván':'▶ Bắt đầu ván solo (test 1 người)',startOnlineGame,'primary full');
     }else{
       a.innerHTML='<span class="small full">Bạn đã vào bàn cờ. Chờ chủ phòng bấm Bắt đầu ván…</span>';
     }
@@ -2430,6 +2429,9 @@ function resolveDebt(p){
       if(p.cash>=0)break;
     }
   }
+  if(p.cash<0&&game.players.length===1){
+    p.cash=500;log(`🏦 Chơi solo test: ${p.name} hết tiền, ngân hàng cứu trợ 500₫ để test tiếp, không phá sản.`);
+  }
   if(p.cash<0){
     log(`${p.name} phá sản!`);p.out=true;
     p.properties.forEach(i=>{game.owners[i]=null;game.houses[i]=0;game.mortgaged[i]=false;if(game.subAreas)delete game.subAreas[i]});
@@ -2629,6 +2631,13 @@ const decks={
 };
 
 function startSwap(kind){
+  let othersAlive=game.players.filter((p,i)=>!p.out&&i!==game.turn);
+  if(!othersAlive.length&&kind!=='abcd'){
+    let p=current();p.cash+=50;
+    log(`🧪 Chơi solo: thẻ ${kind==='land'?'Nhân phẩm':'Swap tiền'} cần đối thủ nên đổi thành +50₫ an ủi cho ${p.name}.`);
+    toast('Solo: thẻ cần đối thủ, nhận +50₫');
+    game.phase='done';render();persist();return;
+  }
   game.pending={
     kind,player:game.turn,stage:kind==='abcd'?'challenge':'select',
     publicRule:kind==='land'?'Đổi 1 đất/nhà mỗi bên; không khách sạn; chênh giá trên 150₫ phải bù.'
@@ -2644,7 +2653,7 @@ function pendingUI(){
   if(['quiz','quiz_duel','speed_quiz','rps'].includes(q.kind))return minigamePendingUI(q);
   let board=activeBoard();
   let ownerIsMe=!online||game.players[q.player]?.id===myId;
-  let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('');
+  let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('')||'<option value="-1">Ngân hàng (solo)</option>';
   if(q.kind==='broker'){
     if(!ownerIsMe)return `<div class="minigame-box"><b>🤝 ${esc(game.players[q.player].name)} đang chọn đất bán cho Cò đất…</b></div>`;
     let opts=game.players[q.player].properties.filter(i=>game.houses[i]===0).map(i=>`<option value="${i}">${esc(board[i][0])} (bán ${Math.round(board[i][2]*1.5)}₫)</option>`).join('');
@@ -2698,21 +2707,24 @@ function hostPending(q){
     }else log(`🤝 ${game.players[idx].name} quyết định giữ lại đất.`);
     game.pending=null;game.phase='done';
   }else if(q.action==='challenge'&&idx===x.player){
-    x.target=+q.data.target;x.bet=Math.max(50,Math.min(300,+q.data.bet));x.stage='secret';
+    x.target=+q.data.target;x.bet=Math.max(50,Math.min(300,+q.data.bet));
+    if(x.target===-1){x.secret='ABCD'[Math.floor(Math.random()*4)];x.stage='guess';log('🏦 Ngân hàng đã khóa đáp án bí mật A/B/C/D.')}
+    else x.stage='secret';
   }else if(q.action==='secret'&&idx===x.target&&/^[ABCD]$/.test(q.data.secret)){
     x.secret=q.data.secret;x.stage='guess';log(`${game.players[x.target].name} đã khóa đáp án bí mật.`);
   }else if(q.action==='guess'&&idx===x.player){
     let bet=x.bet,a=game.players[x.player],b=game.players[x.target];
     if(q.data.guess===x.secret){
-      let factor=bet===300&&a.cash<Math.min(...game.players.filter((p,i)=>!p.out&&i!==x.player).map(p=>p.cash))?4:bet>=200?3:2;
-      a.cash-=bet;b.cash-=bet*factor;a.cash+=bet*(factor+1);
+      let otherCash=game.players.filter((p,i)=>!p.out&&i!==x.player).map(p=>p.cash);
+      let factor=bet===300&&otherCash.length&&a.cash<Math.min(...otherCash)?4:bet>=200?3:2;
+      if(b){a.cash-=bet;b.cash-=bet*factor;a.cash+=bet*(factor+1)}else a.cash+=bet*factor;
       log(`Đoán đúng! ${a.name} thắng Swap ABCD hệ số x${factor} (cược ${bet}₫).`);
       triggerConfettiEvent('fest');
     }else{
-      let loss=Math.ceil(bet/2);a.cash-=loss;b.cash+=loss;
-      log(`Đoán sai! ${a.name} mất ${loss}₫ cho ${b.name}.`);
+      let loss=Math.ceil(bet/2);a.cash-=loss;if(b)b.cash+=loss;
+      log(`Đoán sai! ${a.name} mất ${loss}₫ cho ${b?b.name:'ngân hàng'}.`);
     }
-    resolveDebt(a);resolveDebt(b);checkWinner();game.pending=null;if(game.phase!=='winner')game.phase='done';
+    resolveDebt(a);if(b)resolveDebt(b);checkWinner();game.pending=null;if(game.phase!=='winner')game.phase='done';
   }else if(q.action==='cash'&&idx===x.player){
     let t=+q.data.target,a=game.players[idx],b=game.players[t];
     if(!b||b.out||t===idx)return;
@@ -2914,6 +2926,7 @@ function renderTrade(){
   }
   if(online&&!activeHuman()){x.innerHTML='<span class="small">Trao đổi khả dụng khi đến lượt bạn.</span>';return}
   let others=game.players.map((p,i)=>i!==game.turn&&!p.out?`<option value="${i}">${esc(p.name)}</option>`:'').join('');
+  if(!others){x.innerHTML='<span class="small">🧪 Chơi solo: chưa có người thứ hai để trao đổi đất. Mời bạn vào phòng là đổi được.</span>';return}
   let opts=game.players[game.turn].properties.map(i=>`<option value="${i}">${esc(board[i]?.[0]||'')}</option>`).join('');
   x.innerHTML=`<select id="tradeTo">${others}</select><div class="formrow"><select id="tradeGive"><option value="-1">Không đưa đất</option>${opts}</select><select id="tradeWant"><option value="-1">Không nhận đất</option>${game.players.filter((p,i)=>i!==game.turn&&!p.out).flatMap(p=>p.properties).map(i=>`<option value="${i}">${esc(board[i]?.[0]||'')}</option>`).join('')}</select></div><input id="tradeCash" type="number" min="0" value="0" style="width:100%"><button onclick="window.offerTrade()">Đề nghị</button>`;
 }
@@ -3087,7 +3100,7 @@ function connect(code,host){
       isConnecting=false;
       clearTimeout(connectTimer);connectTimer=null;
       newGame(0,'normal',myName,colors[0],true);
-      log(`Phòng ${room} đã mở (${selectedBoardMode==='vn63'?'63 Tỉnh VN':'Cổ điển 40 ô'}). Đang chờ người chơi thứ 2 (1/${MAX_PLAYERS})…`);
+      log(`Phòng ${room} đã mở (${selectedBoardMode==='vn63'?'63 Tỉnh VN':'Cổ điển 40 ô'}). Bấm Bắt đầu ván solo để test 1 người, hoặc gửi link mời bạn bè (1/${MAX_PLAYERS}).`);
       render();
       $('#onlineInfo').textContent=`Mã phòng ${room} · 1/${MAX_PLAYERS}`;
       sendNet({type:'hello',id:myId,name:myName,host:true,charId:selectedCharId});
@@ -3349,7 +3362,7 @@ $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Bản 40 ô cần đủ bộ màu; bản 63 tỉnh cần từ 3 tỉnh cùng vùng để xây nhà, sở hữu trọn vùng nhận thêm thưởng +150₫ và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả 50₫/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng cả phòng và nhiều thẻ Việt Nam vui nhộn.</p>
-  <p><b>Phòng trực tuyến (2–8 người):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); chế độ cay cần cả phòng đồng ý; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
+  <p><b>Phòng trực tuyến (1–8 người, 1 người chơi solo test được):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); chế độ cay cần cả phòng đồng ý; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
 $('#joinRoom').onclick=()=>{
   let c=$('#roomCode').value.trim().toUpperCase();
@@ -3472,7 +3485,7 @@ function resolveQuizAnswer(pi,choice,timedOut=false){
 function startQuizDuel(pi){
   if(!game||game.pending)return;
   let aliveOthers=game.players.filter((p,i)=>!p.out&&i!==pi);
-  if(!aliveOthers.length)return;
+  if(!aliveOthers.length){log('🧪 Chơi solo: thách đấu chuyển thành mini-game kiến thức 1 người.');startQuiz(pi,{reason:'Thách đấu solo: tự giải câu hỏi!'});return}
   game.pending={
     kind:'quiz_duel',
     player:pi,
@@ -3556,7 +3569,7 @@ function finishSpeedQuizTimeout(){
 function startRps(pi){
   if(!game||game.pending)return;
   let aliveOthers=game.players.filter((p,i)=>!p.out&&i!==pi);
-  if(!aliveOthers.length)return;
+  if(!aliveOthers.length){log('🧪 Chơi solo: Oẳn tù tì chuyển thành mini-game kiến thức 1 người.');startQuiz(pi,{reason:'Oẳn tù tì solo: tự giải câu hỏi!'});return}
   hostRpsSecrets=null;
   game.pending={
     kind:'rps',

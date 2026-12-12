@@ -273,6 +273,7 @@ function hostAction(q){
   if(!isHost||!game||!game.started)return;
   let idx=game.players.findIndex(p=>p.id===q.id);
   if(idx<0||idx!==game.turn)return;
+  if(game.auction?.kind==='debt'&&q.action!=='bid'&&q.action!=='auctionpass')return;
   if(q.action==='roll')roll(true);
   else if(q.action==='buy'){
     let doBuy=typeof q.value==='object'&&q.value!==null?!!q.value.doBuy:!!q.value;

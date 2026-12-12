@@ -17,7 +17,7 @@ const DIFF_LABELS={
   3:'Khó'
 };
 
-// Ngân hàng câu hỏi mở rộng (10 môn × 16 câu = 160 câu; diff 1: dễ 1-5, diff 2: trung 6-9, diff 3: khó 10-12)
+// Ngân hàng câu hỏi (184 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
 // Có thể thêm câu hỏi mới vào mảng QUIZ_BANK theo mẫu: {subject, diff, grade, q, opts:[A,B,C,D], ans:0..3}
 const QUIZ_BANK=[
   // === 1. TOÁN HỌC (16 câu: Lớp 1-5, 6-9, 10-12) ===
@@ -110,23 +110,69 @@ const QUIZ_BANK=[
   {subject:'su',diff:3,grade:'Lớp 10-12',q:'Chiến dịch Hồ Chí Minh toàn thắng giải phóng hoàn toàn miền Nam diễn ra ngày nào?',opts:['17/4/1975','26/4/1975','30/4/1975','1/5/1975'],ans:2},
   {subject:'su',diff:3,grade:'Lớp 10-12',q:'Đại hội Đảng lần thứ VI (năm 1986) đề ra đường lối trọng tâm nào cho Việt Nam?',opts:['Đổi mới toàn diện đất nước','Tổng tiến công mùa Xuân','Cải cách ruộng đất','Xây dựng kinh tế kế hoạch'],ans:0},
 
-  // === 6. ĐỊA LÝ (16 câu: Lớp 1-5, 6-9, 10-12) ===
-  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Đỉnh Fansipan — "Nóc nhà Đông Dương" nằm ở tỉnh nào?',opts:['Hà Giang','Lào Cai','Lai Châu','Yên Bái'],ans:1},
-  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Đảo ngọc Phú Quốc thuộc tỉnh nào của Việt Nam?',opts:['Cà Mau','Bạc Liêu','Kiên Giang','Bà Rịa - Vũng Tàu'],ans:2},
-  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Vịnh Hạ Long — Di sản thiên nhiên thế giới nằm ở tỉnh nào?',opts:['Hải Phòng','Quảng Ninh','Thái Bình','Nam Định'],ans:1},
+  // === 6. ĐỊA LÝ VIỆT NAM (40 câu: Lớp 1-5, 6-9, 10-12) ===
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Đỉnh Fansipan thuộc dãy núi nào?',opts:['Trường Sơn','Hoàng Liên Sơn','Tam Đảo','Bạch Mã'],ans:1},
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Đảo Phú Quốc nằm trong vịnh nào?',opts:['Vịnh Bắc Bộ','Vịnh Vân Phong','Vịnh Thái Lan','Vịnh Cam Ranh'],ans:2},
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Vịnh Hạ Long và quần đảo nào cùng nằm trong một di sản thế giới?',opts:['Côn Đảo','Cát Bà','Nam Du','Trường Sa'],ans:1},
   {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Thành phố nào được mệnh danh là "Thành phố ngàn hoa"?',opts:['Sa Pa','Đà Lạt','Buôn Ma Thuột','Huế'],ans:1},
   {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Sông Hồng chảy qua thủ đô nào của Việt Nam?',opts:['TP. Hồ Chí Minh','Đà Nẵng','Hà Nội','Huế'],ans:2},
-  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Điểm cực Bắc của Việt Nam (Cột cờ Lũng Cú) thuộc tỉnh nào?',opts:['Cao Bằng','Lào Cai','Hà Giang','Lạng Sơn'],ans:2},
-  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Điểm cực Đông trên đất liền của Việt Nam (Mũi Đôi) thuộc tỉnh nào?',opts:['Phú Yên','Khánh Hòa','Bình Định','Ninh Thuận'],ans:1},
-  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Đèo Hải Vân là ranh giới tự nhiên giữa Thừa Thiên Huế và địa phương nào?',opts:['Quảng Trị','Quảng Nam','Đà Nẵng','Quảng Ngãi'],ans:2},
-  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Vườn quốc gia Phong Nha - Kẻ Bàng thuộc tỉnh nào?',opts:['Hà Tĩnh','Quảng Bình','Quảng Trị','Nghệ An'],ans:1},
-  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Tỉnh nào có diện tích lớn nhất Việt Nam (bản 63 tỉnh thành)?',opts:['Gia Lai','Sơn La','Nghệ An','Đắk Lắk'],ans:2},
-  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Hồ Ba Bể — hồ nước ngọt tự nhiên lớn hàng đầu Việt Nam nằm ở tỉnh:',opts:['Bắc Kạn','Thái Nguyên','Tuyên Quang','Cao Bằng'],ans:0},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Cột cờ Lũng Cú nằm trên cao nguyên đá nào?',opts:['Mộc Châu','Di Linh','Đồng Văn','Kon Hà Nừng'],ans:2},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Mũi Đôi thuộc vùng địa lý ven biển nào?',opts:['Đồng bằng sông Hồng','Duyên hải Nam Trung Bộ','Bắc Trung Bộ','Đồng bằng sông Cửu Long'],ans:1},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Đèo Hải Vân nối hai đô thị nào?',opts:['Huế và Đông Hà','Hội An và Tam Kỳ','Huế và Đà Nẵng','Đà Nẵng và Quảng Ngãi'],ans:2},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Cặp địa danh nào cùng thuộc hệ thống hang động Phong Nha – Kẻ Bàng?',opts:['Tam Cốc và Bích Động','Hang Én và Sơn Đoòng','Động Ngườm Ngao và hang Pác Bó','Động Hương Tích và động Thiên Cung'],ans:1},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Kiểu địa hình nào chiếm phần lớn diện tích đất liền Việt Nam?',opts:['Đồng bằng','Đồi núi','Bãi triều','Cồn cát'],ans:1},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Hồ Ba Bể là kiểu thủy vực nào?',opts:['Hồ nước ngọt tự nhiên','Đầm phá nước lợ','Hồ chứa thủy điện','Vịnh biển'],ans:0},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Đảo Lý Sơn (nổi tiếng với đặc sản tỏi) thuộc tỉnh nào?',opts:['Bình Định','Quảng Ngãi','Phú Yên','Quảng Nam'],ans:1},
-  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Thác Bản Giốc hùng vĩ nằm ở huyện Trùng Khánh của tỉnh nào?',opts:['Lạng Sơn','Hà Giang','Cao Bằng','Bắc Kạn'],ans:2},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Thác Bản Giốc nằm trên dòng sông nào?',opts:['Sông Gâm','Sông Bằng','Sông Quây Sơn','Sông Lô'],ans:2},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Chợ nổi Cái Răng — nét văn hóa sông nước đặc trưng nằm ở đâu?',opts:['An Giang','Đồng Tháp','Cần Thơ','Vĩnh Long'],ans:2},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Vùng đồng bằng nào có diện tích lớn nhất nước ta?',opts:['Đồng bằng sông Hồng','Đồng bằng sông Cửu Long','Đồng bằng Thanh - Nghệ - Tĩnh','Đồng bằng duyên hải miền Trung'],ans:1},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Trên đất liền, Việt Nam có chung đường biên giới với 3 quốc gia nào?',opts:['Trung Quốc, Lào, Thái Lan','Trung Quốc, Lào, Campuchia','Lào, Campuchia, Myanmar','Trung Quốc, Campuchia, Malaysia'],ans:1},
+
+  // 24 câu bổ sung: địa danh, sông ngòi, địa mạo và hệ sinh thái Việt Nam.
+  // Nguồn đối chiếu (UNESCO, Ramsar, MRC và cơ quan Việt Nam):
+  // https://whc.unesco.org/en/statesparties/vn/
+  // https://whc.unesco.org/en/list/1438/
+  // https://whc.unesco.org/en/list/672/
+  // https://whc.unesco.org/en/list/948/
+  // https://whc.unesco.org/en/list/949/
+  // https://whc.unesco.org/en/list/951/
+  // https://www.unesco.org/en/iggp/dong-van-karst-plateau-unesco-global-geopark
+  // https://www.unesco.org/en/iggp/dak-nong-unesco-global-geopark
+  // https://www.unesco.org/en/iggp/non-nuoc-cao-bang-unesco-global-geopark
+  // https://www.mrcmekong.org/geography/
+  // https://rsis.ramsar.org/ris/409
+  // https://nbca.gov.vn/he-sinh-thai-rung-tram-tren-dat-than-bun-tai-u-minh-thuong/
+  // https://vnmha.mae.gov.vn/pho-bien-kien-thuc/nang-nong-hieu-ung-phon-gio-lao-15830.htm
+  // https://vietnam.travel/things-to-do/ly-son-island-vietnams-next-must-visit-island-destination/
+  // https://vietnam.travel/place-to-go/south-central-coast-central-highlands/phu-yen/
+
+  // Nhận biết
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Hồ Hoàn Kiếm là địa danh nổi tiếng của thành phố nào?',opts:['Hà Nội','Huế','Đà Nẵng','Cần Thơ'],ans:0},
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Chùa Cầu là biểu tượng của phố cổ nào?',opts:['Đồng Văn','Phố Hiến','Bao Vinh','Hội An'],ans:3},
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Mũi Cà Mau đánh dấu hướng cực nào của phần đất liền Việt Nam?',opts:['Cực Bắc','Cực Đông','Cực Nam','Cực Tây'],ans:2},
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Thánh địa Mỹ Sơn gắn với công trình đền tháp của nền văn hóa nào?',opts:['Đông Sơn','Chăm Pa','Sa Huỳnh','Đại Việt'],ans:1},
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Danh thắng Ngũ Hành Sơn nằm ở thành phố nào?',opts:['Đà Nẵng','Hải Phòng','Hà Nội','Cần Thơ'],ans:0},
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Cà phê là cây trồng đặc trưng của vùng cao nguyên nào?',opts:['Đồng Văn','Mộc Châu','Bắc Hà','Tây Nguyên'],ans:3},
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Hồ Xuân Hương là danh thắng ở đô thị nào?',opts:['Sa Pa','Tam Đảo','Đà Lạt','Buôn Ma Thuột'],ans:2},
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Sông Hương chảy qua cố đô nào?',opts:['Hoa Lư','Huế','Thăng Long','Tây Đô'],ans:1},
+  // Thông hiểu
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Sông Tiền và sông Hậu là hai nhánh lớn của hệ thống sông nào?',opts:['Sông Đồng Nai','Sông Mê Kông','Sông Hồng','Sông Thu Bồn'],ans:1},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Các cột đá đa giác ở Gành Đá Đĩa chủ yếu là loại đá nào?',opts:['Đá bazan','Đá vôi','Đá phiến','Đá granit'],ans:0},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Cụm đảo nào nằm ngoài khơi vùng biển Hội An?',opts:['Cô Tô','Nam Du','Cù Lao Chàm','Côn Đảo'],ans:2},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Vịnh Lan Hạ nằm liền kề quần đảo nào?',opts:['Quần đảo Nam Du','Quần đảo Côn Đảo','Quần đảo Cô Tô','Quần đảo Cát Bà'],ans:3},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Địa hình và miệng núi đặc trưng trên đảo Lý Sơn có nguồn gốc gì?',opts:['Sóng biển tạo cồn cát','Hoạt động núi lửa','Sông bồi phù sa','Băng hà bào mòn'],ans:1},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Nhà máy Thủy điện Hòa Bình nằm trên dòng sông nào?',opts:['Sông Đà','Sông Lô','Sông Gâm','Sông Mã'],ans:0},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Phố cổ Hội An phát triển trong quá khứ với vai trò chính nào?',opts:['Điểm khai thác quặng','Đầu mối đường sắt','Thương cảng','Kinh đô và thành lũy'],ans:2},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Việt Nam và quốc gia nào cùng có đoạn biên giới đi qua thác Bản Giốc?',opts:['Lào','Campuchia','Thái Lan','Trung Quốc'],ans:3},
+  // Nâng cao
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Địa danh nào sau đây là di sản thế giới hỗn hợp (văn hóa và thiên nhiên)?',opts:['Phố cổ Hội An','Thánh địa Mỹ Sơn','Vịnh Hạ Long – Quần đảo Cát Bà','Quần thể danh thắng Tràng An'],ans:3},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Vườn quốc gia Xuân Thủy nằm gần cửa sông nào của hệ thống sông Hồng?',opts:['Cửa Ba Lạt','Cửa Đại','Cửa Định An','Cửa Nhật Lệ'],ans:0},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Hệ sinh thái nào đặc trưng cho Vườn quốc gia U Minh Thượng?',opts:['Rừng thông trên đất đỏ','Rừng tràm trên đất than bùn','Rừng lùn trên núi đá vôi','Thảm cỏ biển trên đáy cát'],ans:1},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Vì sao gió phơn Tây Nam xuống sườn đông Trường Sơn thường nóng và khô?',opts:['Hơi nước biển ngưng tụ ở chân núi','Khối khí lạnh đi từ phía bắc xuống','Không khí mất ẩm khi vượt núi rồi nóng lên lúc hạ xuống','Bức xạ mặt trời ở sườn đông yếu hơn'],ans:2},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Hệ thống hang Krông Nô ở Công viên địa chất Đắk Nông hình thành do quá trình nào?',opts:['Hòa tan đá vôi trong nước mưa','Sóng biển khoét vách đá','Băng hà rút khỏi thung lũng','Dòng dung nham tạo ống rỗng khi nguội'],ans:3},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Quá trình nào góp phần chính tạo nên Đồng bằng sông Cửu Long?',opts:['Sông Mê Kông bồi tụ phù sa','Núi lửa tích tụ tro trên bờ biển','Băng hà để lại vật liệu','Đá granit trồi lên từ lòng đất'],ans:0},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Những đảo và tháp đá đặc trưng ở Vịnh Hạ Long chủ yếu là địa hình gì?',opts:['Cồn cát ven biển','Karst đá vôi bị biển ngập một phần','Miệng núi lửa ven bờ','Rạn san hô nổi lên'],ans:1},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Kiểu địa hình nổi bật tại Công viên địa chất cao nguyên đá Đồng Văn là gì?',opts:['Đồng bằng bồi tụ','Đồi cát duyên hải','Cao nguyên karst đá vôi','Cao nguyên dung nham bazan'],ans:2},
 
   // === 7. SINH HỌC (16 câu: Lớp 1-5, 6-9, 10-12) ===
   {subject:'sinh',diff:1,grade:'Lớp 1-5',q:'Bộ phận nào của cây xanh thực hiện quá trình quang hợp nhiều nhất?',opts:['Rễ','Thân','Lá','Hoa'],ans:2},

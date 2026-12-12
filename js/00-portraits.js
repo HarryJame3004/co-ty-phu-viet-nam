@@ -1,4 +1,4 @@
-// Local Commons portraits; see CHARACTER-PHOTO-CREDITS.md.
+// Local Commons portraits and game badges; see the photo credits.
 const LICENSED_PORTRAITS = {
   "bill-gates": "characters/images/bill-gates/commons-portrait.jpg",
   "chau-tinh-tri": "characters/images/chau-tinh-tri/commons-portrait.jpg",
@@ -9,6 +9,7 @@ const LICENSED_PORTRAITS = {
   "enzo-fernandez": "characters/images/enzo-fernandez/commons-portrait.jpg",
   "haaland": "characters/images/haaland/commons-portrait.jpg",
   "hieuthuhai": "characters/images/hieuthuhai/commons-portrait.jpg",
+  "jack-j97": "characters/images/jack-j97/commons-portrait.jpg",
   "jackie-chan": "characters/images/jackie-chan/commons-portrait.jpg",
   "jeff-bezos": "characters/images/jeff-bezos/commons-portrait.jpg",
   "jensen-huang": "characters/images/jensen-huang/commons-portrait.jpg",
@@ -29,4 +30,37 @@ const LICENSED_PORTRAITS = {
   "steve-jobs": "characters/images/steve-jobs/commons-portrait.jpg",
   "taylor-swift": "characters/images/taylor-swift/commons-portrait.jpg",
   "vladimir-putin": "characters/images/vladimir-putin/commons-portrait.jpg"
+};
+const CHARACTER_BADGES = {
+  "lamborghini": "characters/images/lamborghini/brand-badge.webp",
+  "ferrari": "characters/images/ferrari/brand-badge.webp",
+  "bugatti": "characters/images/bugatti/brand-badge.webp",
+  "mclaren": "characters/images/mclaren/brand-badge.webp",
+  "porsche": "characters/images/porsche/brand-badge.webp",
+  "koenigsegg": "characters/images/koenigsegg/brand-badge.webp",
+  "pagani": "characters/images/pagani/brand-badge.webp",
+  "aston-martin": "characters/images/aston-martin/brand-badge.webp",
+  "rolls-royce": "characters/images/rolls-royce/brand-badge.webp",
+  "bentley": "characters/images/bentley/brand-badge.webp",
+  "vgu": "characters/images/vgu/game-illustration.svg",
+  "bach-khoa-tphcm": "characters/images/bach-khoa-tphcm/game-illustration.svg",
+  "bach-khoa-ha-noi": "characters/images/bach-khoa-ha-noi/game-illustration.svg",
+  "kinh-te-tphcm": "characters/images/kinh-te-tphcm/game-illustration.svg",
+  "ngoai-thuong": "characters/images/ngoai-thuong/game-illustration.svg",
+  "y-duoc-tphcm": "characters/images/y-duoc-tphcm/game-illustration.svg",
+  "quoc-gia-ha-noi": "characters/images/quoc-gia-ha-noi/game-illustration.svg",
+  "quoc-gia-tphcm": "characters/images/quoc-gia-tphcm/game-illustration.svg",
+  "dh-can-tho": "characters/images/dh-can-tho/game-illustration.svg",
+  "dh-hue": "characters/images/dh-hue/game-illustration.svg",
+  "dh-da-nang": "characters/images/dh-da-nang/game-illustration.svg",
+  "fpt": "characters/images/fpt/game-illustration.svg",
+  "rmit": "characters/images/rmit/game-illustration.svg",
+  "ton-duc-thang": "characters/images/ton-duc-thang/game-illustration.svg",
+  "su-pham-tphcm": "characters/images/su-pham-tphcm/game-illustration.svg",
+  "quang-linh-vlogs": "characters/images/quang-linh-vlogs/game-illustration.svg",
+  "lam-vlog": "characters/images/lam-vlog/game-illustration.svg",
+  "hang-du-muc": "characters/images/hang-du-muc/game-illustration.svg",
+  "binh-gold": "characters/images/binh-gold/game-illustration.svg",
+  "viruss": "characters/images/viruss/game-illustration.svg",
+  "em-hoc-sinh": "characters/images/em-hoc-sinh/game-illustration.svg"
 };

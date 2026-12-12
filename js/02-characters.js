@@ -145,10 +145,11 @@ function charColor(ch){
   return /^#[0-9a-fA-F]{3,8}$/.test(c)?c:'#0284c7';
 }
 
-// Hình nhân vật cố định: ảnh trong characters/images/<id>.* được build.mjs
-// nhúng sẵn vào catalog; chưa có ảnh thì SVG gốc hoặc avatar chữ cái phối màu.
+// Hình nhân vật cố định: logo/ảnh minh họa riêng, ảnh nhúng hoặc ảnh chân dung, rồi đến SVG gốc.
 // Người chơi chỉ chọn nhân vật, không tải ảnh riêng.
 function resolveCharMedia(ch){
+  const badge=typeof CHARACTER_BADGES!=='undefined'&&Object.hasOwn(CHARACTER_BADGES,ch?.id)?CHARACTER_BADGES[ch.id]:'';
+  if(badge)return{kind:'img',src:badge};
   if(ch?.image)return{kind:'img',src:ch.image};
   const portrait=typeof LICENSED_PORTRAITS!=='undefined'&&Object.hasOwn(LICENSED_PORTRAITS,ch?.id)?LICENSED_PORTRAITS[ch.id]:'';
   if(portrait)return{kind:'img',src:portrait};

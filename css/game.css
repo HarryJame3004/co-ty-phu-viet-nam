@@ -1244,16 +1244,16 @@ body{background:#e9e5d9;color:var(--ink)}
 .tile[data-kind="nhanpham"] .nm{color:#293e6d;font-weight:900}
 .tile[data-kind="nhanpham"] .nm::before{content:"✦";display:block;color:#536fa8;font-size:1.65em;line-height:.95}
 .card-flip-dialog.nhanpham{background:linear-gradient(180deg,#f5f7fe,#e0e8fa)}
-/* Địa danh: ảnh nhẹ phía sau, chữ/nhà/quân vẫn nổi rõ trên ô. */
+/* Địa danh: giữ ảnh rõ; nền sáng chỉ nằm ngay sau chữ và giá. */
 .tile[data-landmark-photo]{isolation:isolate}
 .tile[data-landmark-photo]::after{
   position:absolute;inset:0;z-index:-1;content:"";pointer-events:none;
-  background-image:linear-gradient(155deg,#fffaf0a5 0%,#fffaf043 48%,#fffaf0df 100%),var(--landmark-tile-image);
-  background-position:center,var(--landmark-position,center);background-size:100% 100%,var(--landmark-size,cover);
+  background-image:var(--landmark-tile-image);
+  background-position:var(--landmark-position,center);background-size:var(--landmark-size,cover);
 }
 .tile[data-landmark-photo] :is(.nm,.price){
   align-self:center;max-width:100%;border-radius:3px;padding-inline:.16em;
-  background:#fffdf1e8;text-shadow:none;
+  background:#fffdf1f5;color:#25382f;text-shadow:none;
 }
 .landmark-photo{
   margin:0 0 10px;border:1px solid #cbb993;border-radius:12px;overflow:hidden;background:#f7efdc;color:#24372d
@@ -1265,7 +1265,10 @@ body{background:#e9e5d9;color:var(--ink)}
 .landmark-photo figcaption b{font-size:15px}
 .landmark-photo figcaption small,.landmark-credit{font-size:11px;color:#4b5b50;overflow-wrap:anywhere}
 .landmark-credit a{color:#184c43;text-decoration:underline;text-underline-offset:.12em}
-.purchase-landmark:not([hidden]){display:block;margin-top:9px}
-.landmark-photo-compact{margin-bottom:0}
-.landmark-photo-compact img{height:clamp(70px,20vw,108px)}
-.landmark-photo-compact figcaption b{font-size:12px}
+.purchase-landmark:not([hidden]){display:block;margin:0 0 11px}
+.landmark-photo-compact{margin:0}
+.landmark-photo-compact img{height:clamp(118px,36vw,190px);height:clamp(105px,min(37vw,27dvh),190px)}
+.landmark-photo-compact figcaption{padding:6px 10px;row-gap:2px}
+.landmark-photo-compact figcaption b{font-size:14px}
+.landmark-photo-compact figcaption small,.landmark-photo-compact .landmark-credit{display:inline;line-height:1.2}
+@media(max-height:520px){.landmark-photo-compact img{height:clamp(86px,24dvh,116px)}}

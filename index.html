@@ -983,6 +983,82 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
   body[data-phase="pending"] .caybox{display:none}
   .quiz-opt{min-height:48px}
 }
+
+/* ===== Bàn cờ to hơn 12/12: vòng ô ngoài sâu/to, giữa bàn gọn lại =====
+   Lưới không còn 11 cột đều: cột/hàng ngoài 1.65fr, 9 cột giữa 1fr.
+   Ô góc +44% mỗi chiều, ô cạnh sâu +44% (diện tích +30%),
+   giữa bàn từ 82% xuống 73% chiều ngang bàn. Bàn 72 ô: ngoài 2.1fr. */
+.board{
+  grid-template-columns:1.65fr repeat(9,minmax(0,1fr)) 1.65fr;
+  grid-template-rows:1.65fr repeat(9,minmax(0,1fr)) 1.65fr;
+  gap:1.5px;
+}
+.board.board-72{
+  grid-template-columns:2.1fr repeat(17,minmax(0,1fr)) 2.1fr;
+  grid-template-rows:2.1fr repeat(17,minmax(0,1fr)) 2.1fr;
+  gap:1px;
+}
+/* Bàn chiếm màn hình hơn: panel phải hẹp lại, bớt đệm quanh */
+.wrap{padding:6px 10px;gap:10px;grid-template-columns:minmax(0,1fr) 336px}
+.board-wrap{width:min(100%,calc(100dvh - 74px),980px);max-width:980px;padding:4px;border-width:3px}
+.top{padding:5px 14px}
+/* Chữ ô to rõ hơn nhờ ô sâu hơn */
+.tile{font-size:clamp(6px,1.74cqw,12px);line-height:1.06;padding:2px 2px 3px}
+.tile .nm{line-height:1.08}
+.tile .price{font-size:.98em;font-weight:900;color:#b91c1c}
+.tile .stripe{height:13%;min-height:5px;margin:-2px -2px 2px}
+.tile.corner{font-size:clamp(6.5px,1.95cqw,13px)}
+.board.board-72 .tile{font-size:clamp(4.6px,1.12cqw,9.5px);line-height:1.04;padding:1px}
+.board.board-72 .tile .price{font-size:.95em}
+.board.board-72 .tile.corner{font-size:clamp(5.5px,1.4cqw,11px)}
+/* Quân cờ rõ hơn trên ô sâu */
+.char-token{width:clamp(20px,5.4cqw,48px);height:clamp(20px,5.4cqw,48px)}
+.tile.corner .char-token{width:clamp(24px,6.8cqw,60px);height:clamp(24px,6.8cqw,60px)}
+.board.board-72 .char-token{width:clamp(14px,3.8cqw,32px);height:clamp(14px,3.8cqw,32px)}
+/* Giữa bàn gọn: tiêu đề/thẻ/hình lượt nhỏ lại, không lấn vòng ô */
+.center{padding:2.5% 3%}
+.center-content{padding:0 0 3%;justify-content:center;gap:1%}
+.center h1{font-size:clamp(16px,5.8cqw,44px)}
+.center .subtitle{font-size:clamp(6.5px,1.45cqw,11px);padding:2px 8px;margin-top:3px}
+.center-art{height:34%;gap:clamp(5px,2.6cqw,24px)}
+.deck-stack{width:clamp(36px,10cqw,76px);height:clamp(48px,13.5cqw,100px);font-size:clamp(7.5px,1.7cqw,13px)}
+.deck-dollar{width:clamp(16px,4cqw,32px);height:clamp(16px,4cqw,32px);font-size:clamp(11px,2.6cqw,20px)}
+.center .law{font-size:clamp(7px,1.45cqw,11px);padding:3px 10px}
+.center-turn-img{max-width:36cqw}
+.center-turn-label{font-size:clamp(8.5px,2cqw,15px)}
+.die3d{width:clamp(48px,10cqw,96px);height:clamp(48px,10cqw,96px)}
+.die-face.f-front{transform:rotateY(0deg) translateZ(calc(clamp(48px,10cqw,96px)/2))}
+.die-face.f-back{transform:rotateY(180deg) translateZ(calc(clamp(48px,10cqw,96px)/2))}
+.die-face.f-right{transform:rotateY(90deg) translateZ(calc(clamp(48px,10cqw,96px)/2))}
+.die-face.f-left{transform:rotateY(-90deg) translateZ(calc(clamp(48px,10cqw,96px)/2))}
+.die-face.f-top{transform:rotateX(90deg) translateZ(calc(clamp(48px,10cqw,96px)/2))}
+.die-face.f-bottom{transform:rotateX(-90deg) translateZ(calc(clamp(48px,10cqw,96px)/2))}
+@media(max-width:850px){
+  .wrap{padding:4px;gap:5px}
+  .board-wrap{width:min(100%,calc(100dvh - 348px));padding:2px;border-width:2px;border-radius:10px}
+  .tile{font-size:clamp(6.2px,1.8cqw,11px)}
+  .board.board-72 .tile{font-size:clamp(4.8px,1.18cqw,8px)}
+  .board.board-72 .tile .price{display:block;font-size:.92em}
+  .center-art{height:46%}
+  body[data-phase="pending"] .board-wrap{width:min(100%,calc(100dvh - 492px))}
+}
+@media(max-height:540px) and (min-width:560px){
+  .wrap{grid-template-columns:minmax(0,1fr) 304px;padding:4px;gap:8px}
+  .board-wrap{width:min(100%,calc(100dvh - 66px))}
+}
+/* Ô cạnh trái/phải: rộng mà thấp — dải màu dọc bên mép ngoài, bỏ icon to
+   để tên + giá không bị cắt; chữ canh giữa phần còn lại. */
+.tile-side{justify-content:center;gap:0}
+.tile-side .stripe{position:absolute;top:0;bottom:0;height:auto;min-height:0;width:13%;margin:0;border-bottom:none}
+.tile-left .stripe{left:0;border-right:2px solid #18181b}
+.tile-right .stripe{right:0;border-left:2px solid #18181b}
+.tile-left{padding-left:16%}
+.tile-right{padding-right:16%}
+.tile-side .nm::before{display:none!important}
+.tile-side .nm{font-size:.96em}
+.board.board-72 .tile-side .stripe{width:16%}
+.board.board-72 .tile-left{padding-left:19%}
+.board.board-72 .tile-right{padding-right:19%}
 </style>
 </head>
 <body>
@@ -1878,7 +1954,7 @@ function renderBoard(b,state=null){
   let corners=[0,side,side*2,side*3];
   b.classList.toggle('board-72',len===72);
   board.forEach((d,i)=>{
-    let x=el('div','tile'+(corners.includes(i)?' corner':''));
+    let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
     x.style.cssText=posStyle(i,len);
     if(d[3])x.style.setProperty('--color',COLORS[d[3]]);

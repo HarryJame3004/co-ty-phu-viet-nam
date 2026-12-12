@@ -14,7 +14,7 @@ function renderBoard(b,state=null){
   let corners=[0,side,side*2,side*3];
   b.classList.toggle('board-72',len===72);
   board.forEach((d,i)=>{
-    let x=el('div','tile'+(corners.includes(i)?' corner':''));
+    let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
     x.style.cssText=posStyle(i,len);
     if(d[3])x.style.setProperty('--color',COLORS[d[3]]);

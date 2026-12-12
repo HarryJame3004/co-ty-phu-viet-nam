@@ -19,20 +19,6 @@ const REGION_NAMES={
 const SUB_FACTORS=[0.8,1.0,1.3];
 const SUB_LABELS=['Vùng ven (0.8x)','Trung tâm (1.0x)','Điểm nhấn (1.3x)'];
 
-// Classic 40-tile board: [name, kind, price, colorGroup]
-const data=[
-  ['Trạm khởi hành','start'],['Phú Lâm','property',60,'brown'],['Khí vận','luck'],['Nhà bè Phú Xuân','property',60,'brown'],
-  ['Thuế lợi tức','tax',200],['Bến xe Lục Tỉnh','station',200],['Thị Nghè','property',100,'light'],['Cơ hội','chance'],
-  ['Hàng Xanh','property',100,'light'],['Cầu Kiệu','property',120,'light'],['Thăm tù','jail'],['Phan Đình Phùng','property',140,'pink'],
-  ['Công ty điện lực','company',150],['Trịnh Minh Thế','property',140,'pink'],['Lý Thái Tổ','property',160,'pink'],['Bến xe lam Chợ Lớn','station',200],
-  ['Đại lộ Hùng Vương','property',180,'orange'],['Du lịch','travel'],['Đại lộ Gia Long','property',180,'orange'],['Nguyễn Huệ','property',200,'orange'],
-  ['Kỳ nghỉ','vacation'],['Đường Công Lý','property',220,'red'],['Cơ hội','chance'],['Đại lộ Thống Nhất','property',220,'red'],
-  ['Đại lộ Cộng Hòa','property',240,'red'],['Bến xe An Đông','station',200],['Đại lộ Hồng Thập Tự','property',260,'yellow'],['Hai Bà Trưng','property',260,'yellow'],
-  ['Công ty thủy cục','company',150],['Xa lộ Biên Hòa','property',280,'yellow'],['Vô tù','gotojail'],['Phan Thanh Giản','property',300,'green'],
-  ['Lê Văn Duyệt','property',300,'green'],['Khí vận','luck'],['Nguyễn Thái Học','property',320,'green'],['Bến xe lam Sài Gòn','station',200],
-  ['Cơ hội','chance'],['Nha Trang','property',350,'dark'],['Thuế lương bổng','tax',100],['Cố đô Huế','property',400,'dark']
-];
-
 // 63 Provinces & Municipalities board (72 tiles = 63 properties + 4 corners + 2 chance + 1 luck + 1 travel + 1 tax)
 // Each entry: [fullName, kind, price, colorGroup, shortName]
 const VN63_DATA=[
@@ -234,12 +220,9 @@ function matchPlaceImageKey(name){
   return null;
 }
 
-function getActiveMode(state=game){
-  return (state&&state.boardMode)?state.boardMode:selectedBoardMode;
-}
-function activeBoard(state=game){
-  return getActiveMode(state)==='vn63'?VN63_DATA:data;
-}
+const BOARD_MODE='vn63';
+function getActiveMode(){return BOARD_MODE;}
+function activeBoard(){return VN63_DATA;}
 function boardLen(state=game){
   return activeBoard(state).length;
 }
@@ -275,7 +258,7 @@ const el=(tag,cls,html)=>{let x=document.createElement(tag);if(cls)x.className=c
 let game=null,muted=false,audio=null,ws=null,online=false,room='',isHost=false,myId='',toastTimer=null;
 let netSeq=0,connectTimer=null,joinFallbackTimer=null,helloRetryTimer=null,heartbeatTimer=null;
 let isConnecting=false,joined=false,gotState=false,lastConnectIsHost=false,lastConnectCode='';
-let selectedBoardMode='classic',selectedAuction=true,selectedSubPick=1,miniTimerInterval=null,hostQuizSecret=null,hostRpsSecrets=null,hostMiniTimeout=null;
+let selectedAuction=true,selectedSubPick=1,miniTimerInterval=null,hostQuizSecret=null,hostRpsSecrets=null,hostMiniTimeout=null;
 let lastAutoDetailKey='',lastShownCardSeq=0,lastConfettiSeq=0;
 let selectedCharId=(typeof CHARACTER_CATALOG!=='undefined'&&CHARACTER_CATALOG[0]?.id)||'bac-si-tu';
 let selectedCharCat='all',charSearchQuery='';

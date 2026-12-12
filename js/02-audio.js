@@ -125,23 +125,33 @@ function cardIllustrationSvg(art='gift',type='chance'){
 
 function cardFlip(title,txt,art='gift',drawerName=''){
   let old=document.querySelector('.card-flip-modal');
-  if(old)old.remove();
+  if(old){if(typeof old.dismissCard==='function')old.dismissCard();else old.remove()}
   let isChance=title==='CƠ HỘI';
   let type=isChance?'chance':'luck';
   let e=el('div','modal card-flip-modal');
-  e.style.zIndex=25;
-  e.innerHTML=`<div class="dialog card-flip-dialog ${type}">
+  e.style.zIndex=35;
+  e.innerHTML=`<div class="dialog card-flip-dialog ${type}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="card-flip-badge">${esc(title)}${drawerName?` · ${esc(drawerName)}`:''}</div>
     ${cardIllustrationSvg(art,type)}
     <p class="card-flip-text">${esc(txt)}</p>
     <button type="button" class="primary card-flip-ok">Đã rõ</button>
   </div>`;
-  const close=()=>{clearTimeout(timer);e.remove()};
-  e.querySelector('.card-flip-ok').onclick=close;
-  e.addEventListener('click',ev=>{if(ev.target===e)close()});
-  document.body.append(e);
-  let waitMs=(game&&game.pending)?1500:2600;
-  let timer=setTimeout(close,waitMs);
+  return new Promise(resolve=>{
+    let timer;
+    const close=()=>{clearTimeout(timer);e.remove();resolve()};
+    e.dismissCard=close;
+    e.querySelector('.card-flip-ok').onclick=close;
+    e.addEventListener('click',ev=>{if(ev.target===e)close()});
+    document.body.append(e);
+    const dialog=e.querySelector('.card-flip-dialog');
+    if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      dialog.animate?.([
+        {transform:'perspective(700px) rotateY(-88deg) scale(.94)',opacity:.15},
+        {transform:'perspective(700px) rotateY(0deg) scale(1)',opacity:1}
+      ],{duration:390,easing:'ease-out'});
+    }
+    timer=setTimeout(close,game?.pending?1800:3400);
+  });
 }
 
 function toast(t){

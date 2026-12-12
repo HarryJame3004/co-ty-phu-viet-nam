@@ -8,14 +8,14 @@ Thư mục mã nguồn dạng module cho bản web một file duy nhất (`game/
 game/
 ├── index.template.html   # Khung HTML + placeholder {{CSS}} và {{JS}}
 ├── css/
-│   └── game.css          # Toàn bộ CSS (bàn 40/72 ô, mini-map, lật thẻ, pháo giấy, responsive)
+│   └── game.css          # Toàn bộ CSS (bàn 72 ô, lật thẻ, pháo giấy, responsive)
 ├── js/
 │   ├── 00-characters.js  # Sinh tự động bởi build.mjs từ characters/characters.json (không sửa tay)
 │   ├── 00-images.js      # `PLACE_IMAGES`: 12 ảnh WebP base64 địa danh Việt Nam
-│   ├── 01-data.js        # `KEY`, `URLBASE`, `COLORS`, `data` (40 ô), `VN63_DATA` (72 ô), `SUB_AREAS`, helpers
+│   ├── 01-data.js        # `KEY`, `URLBASE`, `COLORS`, `VN63_DATA` (72 ô), `SUB_AREAS`, helpers
 │   ├── 02-audio.js       # SFX (xúc xắc, mua đất, quiz...), nhạc nền tùy chọn từ music/, pháo giấy/lì xì, minh họa SVG từng thẻ & `cardFlip`
 │   ├── 02-characters.js  # Chọn nhân vật ở sảnh, SVG nhân vật gốc, avatar/quân cờ, chống trùng nhân vật
-│   ├── 03-board.js       # `posStyle`, `renderBoard` (40 & 72 ô, Bác sĩ Tú), panel chi tiết + mini-map, gallery sảnh
+│   ├── 03-board.js       # `posStyle`, `renderBoard` (72 ô, Bác sĩ Tú), panel chi tiết khu vực, gallery sảnh
 │   ├── 04-engine.js      # `newGame`, `render`, `actions`, `roll`, `moveSteps`, `land`, `rentFor`, `buy`, combo vùng
 │   ├── 05-auction.js     # `startAuction`, `advanceBid`, `auctionBid`, `auctionPass`, `auctionContinue`, nhóm Tù
 │   ├── 06-cards.js       # `decks` (thẻ Việt Nam mới + SVG riêng), `startSwap`, `startBrokerSell`, `nextTurn`, `build`, `mortgage`
@@ -35,16 +35,16 @@ game/
 
 0. **Sảnh vào game đơn giản + link mời**: mở trang chỉ thấy thẻ vào game căn giữa (không preview bàn cờ/dải ảnh), không tài khoản — đặt tên, chọn nhân vật, tạo phòng hoặc vào phòng. Host tạo phòng xong thấy link mời `kernova.click/?room=MÃ` kèm nút Chép link/Chia sẻ trong phòng chờ; khách mở link thì mã tự điền, ẩn chọn chế độ bàn, chỉ đặt tên + chọn nhân vật + bấm Vào phòng. Vẫn nhập mã thủ công được. Tối ưu điện thoại (một cột, nút to, không tràn ngang) và laptop (thẻ căn giữa).
 
-1. **Hai chế độ bàn cờ chọn ở sảnh**:
-   - **Cổ điển (40 ô)** và **63 Tỉnh Thành Việt Nam (72 ô, lưới 19×19)** chia theo 8 vùng miền (`Tây Bắc`, `Đông Bắc`, `Đồng bằng sông Hồng`, `Bắc Trung Bộ`, `Nam Trung Bộ`, `Tây Nguyên`, `Đông Nam Bộ`, `Tây Nam Bộ`).
-   - Engine tổng quát hóa độ dài bàn (`boardLen()`), vị trí góc (`boardSpecial()`) và đồng bộ `boardMode` từ host sang khách.
+1. **Một bàn cờ duy nhất**:
+   - **63 Tỉnh Thành Việt Nam (72 ô, lưới 19×19)** chia theo 8 vùng miền (`Tây Bắc`, `Đông Bắc`, `Đồng bằng sông Hồng`, `Bắc Trung Bộ`, `Nam Trung Bộ`, `Tây Nguyên`, `Đông Nam Bộ`, `Tây Nam Bộ`).
+   - Solo và phòng online đều dùng 72 ô. Nếu gặp phòng 40 ô cũ, tải lại trang và tạo phòng mới.
    - Trong bản 63 tỉnh: sở hữu **từ 3 tỉnh cùng vùng** được xây nhà; sở hữu **trọn vùng** nhận thưởng **Combo Đủ Vùng +150₫** và tăng tiền thuê vùng.
-2. **Panel chi tiết ô đất + Mini-map khu vực con + Ảnh địa danh**:
+2. **Panel chi tiết ô đất + thẻ khu vực con + ảnh địa danh**:
    - Bấm bất kỳ ô nào hoặc khi đáp vào ô chưa chủ đều mở panel chi tiết có ảnh thật (12 địa danh từ `PLACE_IMAGES`) hoặc SVG phong cảnh theo vùng miền.
-   - Mỗi ô đất có **3 khu vực con** (`0.8×` / `1.0×` / `1.3×`), chọn trực tiếp trên mini-map SVG trước khi mua; đấu giá giữ giá gốc `1.0×`.
+   - Mỗi ô đất có **3 khu vực con** (`0.8×` / `1.0×` / `1.3×`), chọn trực tiếp bằng thẻ khu vực trước khi mua; đấu giá giữ giá gốc `1.0×`.
 3. **Mini-game kiến thức & Ngân hàng 160 câu hỏi (`09-questions.js` + `09-minigame.js`)**:
    - 10 môn học × 16 câu = **160 câu** (Toán, Văn, Lý, Hóa, Sử, Địa, Sinh chia 3 mức lớp 1-5 / 6-9 / 10-12; thêm Lập trình Python/C++/JS/thuật toán, Tiếng Anh và Tiếng Đức).
-   - Kích hoạt qua thẻ hoặc 25% xác suất khi đáp ô Cơ hội / Khí vận, đồng hồ đếm ngược 12–15 giây; đáp án đúng chỉ host giữ (`hostQuizSecret`), không broadcast cho khách trước khi chấm.
+   - Kích hoạt qua thẻ hoặc 25% xác suất khi đáp ô Cơ hội / Khí vận, thẻ lật trước khi bắt đầu đồng hồ 12–15 giây; đáp án đúng chỉ host giữ (`hostQuizSecret`), không broadcast cho khách trước khi chấm.
    - **Thẻ Thách đấu chỉ định**: chọn 1 đối thủ giải đố 15 giây cược 100₫ hoặc mất lượt.
 4. **Thẻ Việt Nam mới & Minh họa SVG gốc từng thẻ**:
    - Đủ các thẻ bắt buộc (`Sổ đỏ thần tốc`, `Cò đất 1.5×`, `Kẹt xe mất lượt`, `Mưa rào`, `Trúng vé số xóm`, `Hàng xóm tốt bụng`, `Bão lũ tốc mái`, `Đặc sản quê nhà`, `Lạc đường lùi 3 ô`, `Gặp quý nhân`) cùng loạt thẻ đời thường Việt Nam hài hước (`Hít bụi nhập viện`, `Ngộ độc trà sữa`, `Té xe`, `Mất điện thoại`, `Quên ví`, `Say nắng`, `Mưa ngập chết máy xe`, `Kẹt thang máy`, `Hết xăng`, `Bị chó rượt`, `Mẹ gửi đồ ăn`, `Lương về`, `Tiền điện`, `Đứt cáp Wi-Fi`, `Karaoke khuya`, `Trà đá vỉa hè`, `Shipper giao nhầm`, `Săn sale 0đ`...).

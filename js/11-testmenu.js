@@ -35,11 +35,10 @@ function ensureBot(){
   log('🤖 Bot Test đã vào ván để test cùng bạn.');
   return game.players.length-1;
 }
-function startLocalTest(mode){
+function startLocalTest(){
   if(online && otherHumans()>0) return refuse();
-  selectedBoardMode=(mode==='vn63')?'vn63':'classic';
   let name=($('#onlineName')?.value||'').trim()||'Sếp';
-  cleanupNet(false); online=false; isHost=false; room='';
+  cleanupNet(true); online=false; isHost=false; room='';
   newGame(0,'normal',name,colors[0],false);
   game.testMode=true; ensureBot();
   log('🧪 Ván TEST solo + Bot Test bắt đầu. Gõ "test" để mở menu test.');
@@ -49,7 +48,7 @@ function ensureTestGame(){
   if(!testAllowed()){ refuse(); return false; }
   if(!game || !game.started){
     if(online && isHost && game){ ensureBot(); game.testMode=true; startOnlineGame(); }
-    else startLocalTest(selectedBoardMode);
+    else startLocalTest();
   }
   if(!game || !game.started) return false;
   ensureBot(); game.testMode=true;
@@ -91,8 +90,7 @@ async function drawSpecific(type,match){
 /* ---------- Các mục test ---------- */
 const TEST_ITEMS=[
  ['🚀 Ván test',[
-   ['Ván test 40 ô + bot',()=>startLocalTest('classic')],
-   ['Ván test 63 tỉnh + bot',()=>startLocalTest('vn63')],
+   ['Ván test 63 tỉnh + bot',()=>startLocalTest()],
    ['Thêm Bot Test vào ván',()=>{ if(ensureTestGame()){render();persist();toast('🤖 Bot Test sẵn sàng.');} }],
    ['Cho bot đi 1 lượt ngay',()=>{ if(!ensureTestGame())return; resetForTest(); game.turn=botIdx(); game.phase='roll'; render(); persist(); }],
    ['+1000₫ cho mình',()=>{ if(!ensureTestGame())return; game.players[humanIdx()].cash+=1000; render();persist(); }],
@@ -300,7 +298,7 @@ function botNeedsAct(){
     return q.player===bi||q.target===bi;
   }
   if(game.phase==='trade') return game.trade&&game.trade.to===bi;
-  return game.turn===bi && game.phase!=='rolling';
+  return game.turn===bi && !['rolling','card'].includes(game.phase);
 }
 function scheduleBot(){
   if(!botNeedsAct()){ botSig=''; return; }
@@ -321,7 +319,7 @@ practiceButton.type='button';
 practiceButton.textContent='Chơi thử với Bot';
 practiceButton.id='practiceBot';
 $('#rulesBtn').after(practiceButton);
-practiceButton.onclick=()=>startLocalTest(selectedBoardMode);
+practiceButton.onclick=()=>startLocalTest();
 const practiceForm=document.createElement('form');
 practiceForm.id='practiceCodeForm';
 practiceForm.className='chatrow hidden';

@@ -287,10 +287,10 @@ function hostAction(q){
   else if(q.action==='mortgage')mortgage(+q.value,true);
 }
 function hostTrade(q){
-  if(!game?.started)return;
+  if(!tradeTurnOpen())return;
   let from=game.players.findIndex(p=>p.id===q.id),to=Number(q.to);
   if(from<0||from!==game.turn||to<0||to>=game.players.length||to===from||game.players[to].out)return;
-  game.trade={from,to,give:q.give||[],want:q.want||[],cash:Math.max(0,Number(q.cash)||0)};
+  game.trade={from,resumePhase:game.phase,to,give:q.give||[],want:q.want||[],cash:Math.max(0,Number(q.cash)||0)};
   game.phase='trade';
   log(`${game.players[from].name} gửi đề nghị trao đổi.`);
   render();broadcastState();

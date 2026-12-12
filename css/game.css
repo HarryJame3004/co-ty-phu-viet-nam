@@ -1053,3 +1053,39 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 .board.board-72 .tile-side .stripe{width:16%}
 .board.board-72 .tile-left{padding-left:19%}
 .board.board-72 .tile-right{padding-right:19%}
+
+/* Board-first play layout: preserve the original art and palette.
+   The game panel scrolls independently; a long turn must not resize the board. */
+@media (min-width:851px){
+  .wrap{
+    max-width:1320px;
+    margin-inline:auto;
+    grid-template-columns:minmax(0,1fr) clamp(306px,27vw,352px);
+    gap:clamp(10px,1.8vw,24px);
+    padding-inline:clamp(10px,2vw,28px)
+  }
+  .board-wrap{max-width:980px}
+  .side{scrollbar-gutter:stable}
+  .control-card{box-shadow:0 4px 0 #18181b,0 7px 16px #18181b14}
+}
+@media (max-width:850px) and (orientation:portrait){
+  .wrap{gap:8px;padding:5px 6px;align-items:stretch}
+  .board-wrap,body[data-phase="pending"] .board-wrap{
+    width:min(100%,max(180px,calc(100dvh - 235px)),510px)
+  }
+  .side{
+    flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;
+    padding:0 2px calc(10px + env(safe-area-inset-bottom))
+  }
+  .side .tab-card.tab-open{flex:0 0 auto;min-height:fit-content;overflow:visible}
+  .side .tab-card[data-tab="chat"] .chatlog{min-height:76px}
+  .side .tab-card[data-tab="log"] .log{min-height:94px}
+  .control-card{padding:7px 9px}
+  .actions button.primary,.actions button.green{min-height:52px}
+}
+@media (max-height:540px) and (min-width:560px) and (orientation:landscape){
+  .board-wrap,body[data-phase="pending"] .board-wrap{
+    width:min(100%,calc(100dvh - 62px))
+  }
+  .side{overscroll-behavior-y:contain}
+}

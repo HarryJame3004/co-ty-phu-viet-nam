@@ -237,7 +237,9 @@ async function moveForwardSteps(p,steps){
 
 async function drawCard(type,pi){
   let deck=decks[type],ix=game.deck[type]++%deck.length,p=game.players[pi];
-  if(p.lucky||(game.cay?.active&&game.cay.player===p.id)){
+  const bias=luckyBias(p);
+  if(bias) ix=luckyPracticeCard(deck,type,bias)??ix;
+  else if(p.lucky||(game.cay?.active&&game.cay.player===p.id)){
     let good=deck.map((x,i)=>x[0].match(/Nhận|nhận|thưởng|Trúng|Tiến|Ra tù|miễn|quà|Sổ đỏ|quý nhân|Lương|Mẹ|sale|Đặc sản|Cò đất/i)?i:-1).filter(i=>i>=0);
     if(good.length)ix=good[Math.floor(Math.random()*good.length)];
     p.lucky=false;

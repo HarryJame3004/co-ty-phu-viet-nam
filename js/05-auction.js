@@ -1,9 +1,12 @@
 function startAuction(){
   let board=activeBoard();
   game.phase='auction';
-  game.auction={tile:current().pos,bid:0,leader:null,bidder:game.turn,turnOwner:game.turn,passes:0,eligible:game.players.map((p,i)=>p.out?-1:i).filter(i=>i>=0),remaining:game.players.filter(p=>!p.out).length};
+  const owner=game.turn;
+  const eligible=game.players.flatMap((p,i)=>!p.out&&p.cash>=10?[i]:[]);
+  const bidder=eligible.includes(owner)?owner:(eligible.find(i=>i>owner)??eligible[0]??-1);
+  game.auction={tile:current().pos,bid:0,leader:null,bidder,turnOwner:owner,passes:0,eligible,remaining:eligible.length};
   log(`Đấu giá ${board[current().pos][0]} bắt đầu từ 0₫ (giá gốc ${board[current().pos][2]}₫).`);
-  render();persist();
+  auctionContinue();
 }
 function advanceBid(){
   let q=game.auction,ix=q.eligible.indexOf(q.bidder);
@@ -15,11 +18,15 @@ function advanceBid(){
 }
 function auctionBid(fromNet=false){
   if(!game||game.phase!=='auction'||(online&&!fromNet&&!activeHuman()))return;
-  let q=game.auction;q.bid+=10;q.leader=game.turn;q.passes=0;advanceBid();auctionContinue();
+  let q=game.auction;
+  if(!q||q.bidder!==game.turn||current().out||current().cash<q.bid+10)return;
+  q.bid+=10;q.leader=game.turn;q.passes=0;advanceBid();auctionContinue();
 }
 function auctionPass(fromNet=false){
   if(!game||game.phase!=='auction'||(online&&!fromNet&&!activeHuman()))return;
-  let q=game.auction;q.eligible[q.eligible.indexOf(game.turn)]=-1;q.passes++;advanceBid();auctionContinue();
+  let q=game.auction;
+  if(!q||q.bidder!==game.turn||!q.eligible.includes(game.turn))return;
+  q.eligible[q.eligible.indexOf(game.turn)]=-1;q.passes++;advanceBid();auctionContinue();
 }
 function auctionContinue(){
   let q=game.auction,board=activeBoard();
@@ -55,7 +62,7 @@ function useJailCard(fromNet=false){
 }
 async function jailRoll(fromNet=false){
   if(!game||game.phase!=='jail'||(online&&!fromNet&&!activeHuman()))return;
-  let p=current();game.dice=diceRoll();render();await delay(300);
+  let p=current();game.dice=diceRoll(false,p);render();await delay(300);
   if(game.dice[0]===game.dice[1]){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp.`);await moveSteps(game.turn,game.dice[0]+game.dice[1]);}
   else{p.jail--;if(p.jail<=0){p.jail=0;log(`${p.name} đã ở tù đủ 3 lượt, được ra tù.`)}else log(`${p.name} chưa đổ được đôi, còn tối đa ${p.jail} lượt trong tù.`);game.phase='done'}
   render();persist();

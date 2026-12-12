@@ -345,6 +345,7 @@ async function drawCard(type,pi,{quiz=false}={}){
 }
 
 function checkWinner(){
+  if(game.winner!==null||hasQueuedDebt())return;
   let alive=game.players.map((p,i)=>p.out?-1:i).filter(i=>i>=0);
   if(game.players.length>=2&&alive.length===1){
     game.winner=alive[0];game.phase='winner';
@@ -355,7 +356,7 @@ function checkWinner(){
 }
 
 function nextTurn(fromNet=false){
-  if(!game||!game.started||(online&&!fromNet&&!activeHuman()))return;
+  if(!game||!game.started||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
   if(game.winner!==null){rankGame();return}
   if(current())current().noBuyTurn=false;
   let total=game.players.length,tries=0;
@@ -415,7 +416,7 @@ function ownsSet(pi,color){
   return ids.every(i=>game.owners[i]===pi);
 }
 function build(i,fromNet=false){
-  if(!game||!game.started)return;
+  if(!game||!game.started||game.auction?.kind==='debt')return;
   if(online&&!isHost){
     if(!activeHuman())return toast('Chưa đến lượt của bạn.');
     sendNet({type:'action',id:myId,action:'build',value:i});
@@ -439,7 +440,7 @@ function build(i,fromNet=false){
   sfx('buy');render();persist();
 }
 function mortgage(i,fromNet=false){
-  if(!game||!game.started)return;
+  if(!game||!game.started||game.auction?.kind==='debt')return;
   if(online&&!isHost){
     if(!activeHuman())return toast('Chưa đến lượt của bạn.');
     sendNet({type:'action',id:myId,action:'mortgage',value:i});

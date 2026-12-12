@@ -86,6 +86,7 @@ function playerTagsHtml(p){
 
 function render(){
   if(!game)return;
+  maybeStartDebtAuction();
   document.body.dataset.phase=game.pending?'pending':game.phase;
   document.body.dataset.started=game.started?'1':'0';
   let board=activeBoard();
@@ -162,7 +163,7 @@ function render(){
   $('#players').innerHTML=game.players.map((p,i)=>`<div class="player ${game.started&&i===game.turn?'active':''}" onclick="window.inspectPlayer(${i})">${renderCharAvatar(p,'md')}<div><b>${esc(p.name)}${online&&p.id===myId?' (bạn)':''}${p.out?' · phá sản':''}</b><small>${esc(getCharacter(p.charId).name)} · ${p.properties.length} tài sản · ô ${esc(board[p.pos]?.[4]||board[p.pos]?.[0]||'')}</small>${playerTagsHtml(p)}</div><span class="cash">${p.cash}₫</span></div>`).join('');
 
   let me=myPlayer();
-  let canManage=!!me&&game.started&&game.winner===null&&activeHuman()&&!['rolling','card'].includes(game.phase)&&me.id===current().id;
+  let canManage=!!me&&game.started&&game.winner===null&&activeHuman()&&!['rolling','card'].includes(game.phase)&&game.auction?.kind!=='debt'&&me.id===current().id;
   $('#assets').innerHTML=me&&me.properties.length
     ?me.properties.map(i=>{
       let d=board[i];
@@ -177,6 +178,10 @@ function render(){
   $('#pendingBox').innerHTML=game.pending?pendingUI():'';
   syncMiniTimerBar();
   actions();
+  const auctionInfo=$('#auctionInfo'),sale=game.auction;
+  if(auctionInfo)auctionInfo.innerHTML=sale?.kind==='debt'
+    ?`<div class="small"><b>Đấu giá trả nợ:</b> ${esc(board[sale.tile][0])} · ${game.houses[sale.tile]===5?'1 khách sạn':`${game.houses[sale.tile]} nhà`} · Người bán: ${esc(game.players[sale.seller].name)}<br>Giá hiện tại: ${sale.bid}₫. Toàn bộ giá thắng chuyển cho người bán.</div>`
+    :'';
   const purchaseTile=$('#dialog')?.dataset.purchaseTile;
   if(purchaseTile!=null&&!$('#modal').classList.contains('hidden')&&(
     !game.started||game.phase!=='buy'||game.winner!==null||
@@ -326,7 +331,7 @@ async function travelTo(i,fromNet=false){
   if(game!==travelGame)return;
   await land(game.turn,{viaTravel:true});
   if(game!==travelGame)return;
-  if(current().jail||current().out)game.extraRoll=false;
+  if(p.jail||p.out)game.extraRoll=false;
   render();persist();
 }
 async function roll(fromNet=false){
@@ -358,7 +363,7 @@ async function roll(fromNet=false){
   }
   await moveSteps(game.turn,a+b);
   if(game!==rollingGame)return;
-  if(current().jail||current().out)game.extraRoll=false;
+  if(p.jail||p.out)game.extraRoll=false;
   render();
   persist();
 }
@@ -470,7 +475,11 @@ function pay(to,amount,msg){
   log(msg);if(p.cash<0)resolveDebt(p);
 }
 function resolveDebt(p){
-  if(p.cash>=0)return;
+  if(p.cash>=0||p.out)return;
+  enqueueDebt(p);
+}
+function resolveDebtWithoutAuction(p){
+  if(!p||p.cash>=0||p.out)return;
   let board=activeBoard();
   let val=p.properties.reduce((s,i)=>s+(game.mortgaged[i]?0:board[i][2]*.5),0);
   if(p.cash+val>=0){

@@ -45,6 +45,14 @@ function connect(code,host){
   lastConnectIsHost=host;
   lastConnectCode=room;
   myId=Math.random().toString(36).slice(2,10);
+  if(!host){
+    // Giữ chỗ của khách khi tải lại cùng tab hoặc kết nối lại vào phòng.
+    try{
+      const key='cotiphu_guest_'+room,saved=sessionStorage.getItem(key);
+      if(/^[a-z0-9]{8}$/.test(saved||''))myId=saved;
+      else sessionStorage.setItem(key,myId);
+    }catch{}
+  }
   isConnecting=true;joined=false;gotState=false;
 
   const setConnectingInfo=txt=>{
@@ -176,7 +184,7 @@ function handleNet(q){
     if(!existing){
       if(game.started){sendNet({type:'join_rejected',to:q.id,reason:'Ván đấu đã bắt đầu.'});return}
       if(game.players.length>=MAX_PLAYERS){sendNet({type:'join_rejected',to:q.id,reason:`Phòng đã đủ ${MAX_PLAYERS}/${MAX_PLAYERS} người chơi.`});return}
-      let startCash=game.speed==='fast'?1000:1500;
+      let startCash=0;
       let pc=colors.find(c=>!game.players.some(p=>p.piece===c))||colors[game.players.length%colors.length];
       let gname=String(q.name||'Khách').trim().slice(0,18)||'Khách';
       // Host kiểm tra trùng nhân vật: trùng/không hợp lệ thì tự đổi nhân vật trống.
@@ -237,7 +245,8 @@ function handleNet(q){
     gotState=true;isConnecting=false;
     clearTimeout(connectTimer);connectTimer=null;
     clearInterval(helloRetryTimer);helloRetryTimer=null;
-    game=q.state;online=true;
+    if(startingCashStateIsOlder(state))return;
+    game=state;online=true;
     let meInRoom=game.players?.find(p=>p.id===myId);
     if(meInRoom?.charId)selectedCharId=meInRoom.charId;
     $('#lobby').classList.add('hidden');
@@ -271,6 +280,10 @@ function sendChat(text){
 }
 function hostAction(q){
   if(!isHost||!game||!game.started)return;
+  if(startingCashWaiting()){
+    if(q.action==='spinstart')settleStartingCashSpin(q.id,q.value);
+    return;
+  }
   let idx=game.players.findIndex(p=>p.id===q.id);
   if(idx<0||idx!==game.turn)return;
   if(game.auction?.kind==='debt'&&q.action!=='bid'&&q.action!=='auctionpass')return;

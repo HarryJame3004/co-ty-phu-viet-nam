@@ -1496,6 +1496,16 @@ body{
 
 /* Show the complete user-supplied meme, including its caption, in the room picker. */
 #characterPortrait img[src$="/user-portrait.png"]{object-fit:contain;background:#fffaf0}
+
+/* Keep quiz feedback in the same centered, top-layer dialog as the question. */
+#pendingBox[open]{max-width:calc(100vw - 24px)}
+.quiz-result{display:grid;gap:9px;overflow-wrap:anywhere}
+.quiz-result #closeQuizResult{justify-self:end;margin-top:3px}
+.quiz-answer-row{padding:7px 9px;border-radius:9px;overflow-wrap:anywhere}
+.quiz-correct{background:#e4f5ea;color:#185437}
+.quiz-wrong{background:#fbe8e2;color:#842d23}
+.quiz-effect{display:block}
+.quiz-speed-attempts:not(:empty){display:grid;gap:4px;margin:7px 0;max-height:24dvh;overflow:auto}
 </style>
 </head>
 <body>
@@ -5613,46 +5623,41 @@ $('#menuBtn').onclick=()=>{if(confirm('Về sảnh? Ván hiện tại sẽ kết
   };
 })();
 initCharacterUi();
+const SPEED_QUIZ_REWARD=100,SPEED_QUIZ_PENALTY=30;
 let quizQuestionSeq=0;
 function quizQuestionId(){return Date.now().toString(36)+'-'+(++quizQuestionSeq).toString(36);}
 function quizIdentity(pi){
   const p=game.players[pi];
   return {name:p.name,character:p.charId?getCharacter(p.charId).name:''};
 }
-function quizAttempt(pi,q,choice,ok,timedOut=false){
-  return {...quizIdentity(pi),choice:timedOut?null:q.opts[choice],ok,timedOut};
+function quizAttempt(pi,q,choice,ok,timedOut=false,cashDelta=0,skipped=false){
+  return {...quizIdentity(pi),choice:timedOut?null:q.opts[choice],ok,timedOut,cashDelta,skipped};
 }
 function publishQuizResult(q,secret,answers,reason=''){
-  game.quizPublicResult={id:q.questionId,kind:q.kind,question:q.q,correct:secret.correctText,answers,reason,until:Date.now()+10000};
+  game.quizPublicResult={id:q.questionId,kind:q.kind,question:q.q,correct:secret.correctText,answers,reason,until:Date.now()+8000};
 }
 function quizAnswerLines(answers){
-  return answers.map(a=>`<div><b>${esc(a.character||a.name)}</b>: ${a.timedOut?'⏰ Hết giờ, không chọn đáp án':`${a.ok?'✅ Đúng':'❌ Sai'} · Chọn: ${esc(a.choice)}`}</div>`).join('');
+  return answers.map(a=>{
+    const effect=a.skipped?'Mất 1 lượt':Number.isFinite(a.cashDelta)&&a.cashDelta
+      ?(a.cashDelta>0?'Thưởng +':'Phạt −')+formatMoney(Math.abs(a.cashDelta)):'';
+    return `<div class="quiz-answer-row ${a.ok?'quiz-correct':'quiz-wrong'}"><b>${esc(a.character||a.name)}</b>: ${a.timedOut?'⏰ Hết giờ':`${a.ok?'✅ Đúng':'❌ Sai'} · Chọn: ${esc(a.choice)}`}${effect?`<strong class="quiz-effect">${effect}</strong>`:''}</div>`;
+  }).join('');
 }
-let quizResultNode=null,quizResultTimer=null,shownQuizResult=null;
-function renderQuizResultPopup(){
+let dismissedQuizResult=null,quizResultClock=null,quizResultTimer=null;
+function currentQuizResult(card,q){
   const r=game?.started&&game.quizPublicResult;
-  if(!r||r.until<=Date.now()||game.pending||document.querySelector('.card-flip-modal')){
-    if(quizResultNode)quizResultNode.hidden=true;
-    return;
-  }
-  if(shownQuizResult===r.id&&!quizResultNode)return;
-  if(!quizResultNode){
-    quizResultNode=document.createElement('aside');
-    quizResultNode.id='quizPublicResult';
-    quizResultNode.setAttribute('role','status');quizResultNode.setAttribute('aria-live','polite');
-    quizResultNode.style.cssText='position:fixed;z-index:34;bottom:max(16px, env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92vw,520px);max-height:40vh;overflow:auto;padding:12px 15px;border:2px solid #153e2a;border-radius:14px;background:#fff9e6;color:#172b20;box-shadow:0 5px 20px #0005;font-size:14px';
-    document.body.append(quizResultNode);
-  }
-  quizResultNode.hidden=false;
-  if(shownQuizResult===r.id)return;
-  shownQuizResult=r.id;
-  quizResultNode.innerHTML=`<button type="button" aria-label="Đóng kết quả" style="float:right;padding:2px 8px">×</button><strong>🧠 Kết quả ${r.kind==='speed_quiz'?'Rung chuông vàng':r.kind==='quiz_duel'?'thách đấu':'câu hỏi'}</strong>
-    <div>${esc(r.question)}</div>${quizAnswerLines(r.answers)}${r.reason?`<div>${esc(r.reason)}</div>`:''}
-    <div><b>Đáp án đúng:</b> ${esc(r.correct)}</div>`;
-  const dismiss=()=>{if(shownQuizResult===r.id){quizResultNode?.remove();quizResultNode=null}};
-  quizResultNode.querySelector('button').onclick=dismiss;
-  clearTimeout(quizResultTimer);
-  quizResultTimer=setTimeout(dismiss,Math.max(0,r.until-Date.now()));
+  return !card&&r&&r.id!==dismissedQuizResult&&r.until>Date.now()
+    &&(!q||q.kind==='debt_sale'||q.kind==='debt_loan')?r:null;
+}
+function closeQuizResult(id){
+  dismissedQuizResult=id;
+  renderPendingPopup();
+}
+function quizResultUI(r){
+  return `<div class="quiz-result"><b>${esc(r.question)}</b>
+    ${quizAnswerLines(r.answers||[])}${r.reason?`<div>${esc(r.reason)}</div>`:''}
+    <div><b>Đáp án đúng:</b> ${esc(r.correct)}</div>
+    <button id="closeQuizResult" type="button" class="primary">Tiếp tục</button></div>`;
 }
 window.submitQuizChoice=(action,choice,questionId)=>{
   const q=game?.pending;
@@ -5731,7 +5736,7 @@ function resolveQuizAnswer(pi,choice,timedOut=false){
   let p=game.players[pi];
   hostQuizSecret=null;
   let ok=!timedOut&&choice===sec.ans;
-  publishQuizResult(x,sec,[quizAttempt(pi,x,choice,ok,timedOut)]);
+  publishQuizResult(x,sec,[quizAttempt(pi,x,choice,ok,timedOut,ok?sec.reward:-sec.penalty)]);
   if(ok){
     p.cash+=sec.reward;
     p.quizWins=(p.quizWins||0)+1;
@@ -5780,7 +5785,7 @@ function resolveQuizDuel(choice,timedOut=false){
   let challenger=game.players[x.player],target=game.players[x.target];
   hostQuizSecret=null;
   let ok=!timedOut&&choice===sec.ans;
-  publishQuizResult(x,sec,[quizAttempt(x.target,x,choice,ok,timedOut)]);
+  publishQuizResult(x,sec,[quizAttempt(x.target,x,choice,ok,timedOut,ok?100:x.penaltyMode==='skip'?0:-100,!ok&&x.penaltyMode==='skip')]);
   if(ok){
     challenger.cash-=100;
     target.cash+=100;
@@ -5829,7 +5834,7 @@ function startSpeedQuiz(){
     returnPhase:game.phase
   };
   game.phase='pending';
-  log(`🔔 RUNG CHUÔNG VÀNG CẢ PHÒNG (${game.pending.subjectLabel}): Ai bấm đúng đầu tiên nhận +${formatMoney(100)}!`);
+  log(`🔔 RUNG CHUÔNG VÀNG CẢ PHÒNG (${game.pending.subjectLabel}): Đúng đầu tiên +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)}`);
   scheduleHostMiniTimeout(durationMs,()=>finishSpeedQuizTimeout());
   render();persist();
 }
@@ -5949,15 +5954,16 @@ function hostMinigamePending(q){
     if(!sec||sec.questionId!==x.questionId)return true;
     const ok=choice===sec.ans;
     x.attempts=x.attempts||[];
-    x.attempts.push(quizAttempt(idx,x,choice,ok));
+    const delta=ok?SPEED_QUIZ_REWARD:-SPEED_QUIZ_PENALTY;
+    const p=game.players[idx];
+    p.cash+=delta;
+    x.attempts.push(quizAttempt(idx,x,choice,ok,false,delta));
     if(ok){
       clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
       hostQuizSecret=null;
-      let p=game.players[idx];
-      p.cash+=100;
       p.quizWins=(p.quizWins||0)+1;
-      log(`🔔 ${p.name} bấm đúng nhanh nhất ("${sec.correctText}")! Nhận +${formatMoney(100)}.`);
-      sfx('quiz_ok');moneyEffect(`+${formatMoney(100)}`);
+      log(`🔔 ${p.name} bấm đúng nhanh nhất ("${sec.correctText}")! Nhận +${formatMoney(SPEED_QUIZ_REWARD)}.`);
+      sfx('quiz_ok');moneyEffect(`+${formatMoney(SPEED_QUIZ_REWARD)}`);
       triggerConfettiEvent('fest');
       publishQuizResult(x,sec,x.attempts);
       game.pending=null;
@@ -5966,7 +5972,8 @@ function hostMinigamePending(q){
     }else{
       x.locked=x.locked||[];
       x.locked.push(idx);
-      log(`❌ ${game.players[idx].name} bấm sai trong Rung chuông vàng.`);
+      log(`❌ ${p.name} bấm sai trong Rung chuông vàng, mất ${formatMoney(SPEED_QUIZ_PENALTY)}.`);
+      resolveDebt(p);
       if(x.locked.length>=game.players.filter(p=>!p.out).length){
         clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
         const ct=sec.correctText;hostQuizSecret=null;
@@ -6017,30 +6024,40 @@ const CHALLENGE_TITLES={
   land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất',lottery:'🎟️ Cửa hàng vé số',lixi:'🧧 Vòng quay Lì xì',debt_sale:'🏠 Bán hoặc cầm cố',debt_loan:'🤝 Vay tiền cứu ván'
 };
 let challengeMarkup='',challengeStage='';
-$('#pendingBox').addEventListener('cancel',e=>e.preventDefault());
+$('#pendingBox').addEventListener('cancel',e=>{
+  e.preventDefault();
+  if(quizResultClock)closeQuizResult(quizResultClock);
+});
 
 function renderPendingPopup(){
-  renderQuizResultPopup();
   const dialog=$('#pendingBox'), content=$('#challengeContent'), q=game?.pending;
   const notice=$('#toast');
-  const title=game?.started&&q&&(q.kind!=='lottery'||canUseLotteryPopup(q))&&(q.kind!=='debt_loan'||canUseDebtLoanPopup(q))&&CHALLENGE_TITLES[q.kind];
+  const questionTitle=game?.started&&q&&(q.kind!=='lottery'||canUseLotteryPopup(q))&&(q.kind!=='debt_loan'||canUseDebtLoanPopup(q))&&CHALLENGE_TITLES[q.kind];
   // Card reveal comes first, including on guests receiving state while it is still visible.
   const card=document.querySelector('.card-flip-modal');
   if(card&&q?.kind==='lixi'&&q.stage!=='waiting'&&card.dismissCard){card.dismissCard();return;}
+  const result=currentQuizResult(card,q);
+  const title=result?(result.kind==='speed_quiz'?'🔔 Kết quả Rung chuông vàng':result.kind==='quiz_duel'?'⚔️ Kết quả thách đấu':'🧠 Kết quả câu hỏi'):questionTitle;
+  if(quizResultClock!==(result?.id||null)){
+    clearTimeout(quizResultTimer);
+    quizResultClock=result?.id||null;
+    if(result)quizResultTimer=setTimeout(()=>closeQuizResult(result.id),Math.max(0,result.until-Date.now()));
+  }
   if(!title||card){
     if(dialog.open)dialog.close();
     if(notice.parentNode===dialog)document.body.append(notice);
     if(challengeMarkup){content.replaceChildren();challengeMarkup='';challengeStage='';syncMiniTimerBar()}
     return;
   }
-  const nextStage=`${q.kind}:${q.stage||''}:${q.player??''}:${q.target??''}:${q.endsAt??''}`;
+  const nextStage=result?'result:'+result.id:`${q.kind}:${q.stage||''}:${q.player??''}:${q.target??''}:${q.endsAt??''}`;
   const isNewStage=nextStage!==challengeStage;
   if(isNewStage) content.replaceChildren(); // Never carry previous round's selection into a new phase.
-  const html=pendingUI();
+  const html=result?quizResultUI(result):pendingUI();
   const hadFocus=document.activeElement;
   const focusId=!isNewStage&&content.contains(hadFocus)?hadFocus.id:'';
   if(isNewStage||html!==challengeMarkup){
     content.innerHTML=html;
+    if(result)$('#closeQuizResult').onclick=()=>closeQuizResult(result.id);
     challengeMarkup=html;
     syncMiniTimerBar();
   }
@@ -6059,7 +6076,7 @@ function renderPendingPopup(){
     document.getElementById(focusId)?.focus({preventScroll:true});
   }
   if(notice.parentNode!==dialog)dialog.append(notice);
-  if(q.kind==='lixi')syncLixiAnimation(q,content);
+  if(!result&&q.kind==='lixi')syncLixiAnimation(q,content);
 }
 
 function renderTimerHtml(q){
@@ -6130,8 +6147,8 @@ function minigamePendingUI(q){
     let optsHtml=quizOptionButtons(q,'speed_answer',locked);
     return `<div class="minigame-box">
       <div><b>🔔 Rung chuông vàng cả phòng!</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
-      <div class="small">Ai bấm đúng đầu tiên nhận +${formatMoney(100)}! ${locked?'(Bạn đã gửi đáp án cho câu này)':''}</div>
-      <div class="small" aria-live="polite">${quizAnswerLines(q.attempts||[])}</div>
+      <div class="small">Đúng đầu tiên +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)} ${locked?'(Bạn đã gửi đáp án cho câu này)':''}</div>
+      <div class="quiz-speed-attempts" aria-live="polite">${quizAnswerLines(q.attempts||[])}</div>
       ${renderTimerHtml(q)}
       <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
       <div class="quiz-opts">${optsHtml}</div>

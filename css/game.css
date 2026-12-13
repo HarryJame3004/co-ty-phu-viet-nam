@@ -1466,3 +1466,13 @@ body{
 
 /* Show the complete user-supplied meme, including its caption, in the room picker. */
 #characterPortrait img[src$="/user-portrait.png"]{object-fit:contain;background:#fffaf0}
+
+/* Keep quiz feedback in the same centered, top-layer dialog as the question. */
+#pendingBox[open]{max-width:calc(100vw - 24px)}
+.quiz-result{display:grid;gap:9px;overflow-wrap:anywhere}
+.quiz-result #closeQuizResult{justify-self:end;margin-top:3px}
+.quiz-answer-row{padding:7px 9px;border-radius:9px;overflow-wrap:anywhere}
+.quiz-correct{background:#e4f5ea;color:#185437}
+.quiz-wrong{background:#fbe8e2;color:#842d23}
+.quiz-effect{display:block}
+.quiz-speed-attempts:not(:empty){display:grid;gap:4px;margin:7px 0;max-height:24dvh;overflow:auto}

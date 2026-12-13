@@ -135,20 +135,50 @@ function rankGame(){
   showModal(`<h2>🏆 Xếp hạng ván đấu</h2>${score.map((p,i)=>`<div class="rank">${i+1}. ${esc(p.name)} — ${p.out?'Phá sản':formatMoney(p.cash)+' · '+p.assets+' tài sản'}</div>`).join('')}<p>🎖 <b>Danh hiệu ván đấu:</b><br>👑 Đại gia: ${esc(rich||'—')} · 🏘️ Trùm địa ốc: ${esc(most||'—')} · 🏦 Chúa tể thế chấp: ${esc(debtor||'—')}${scholar?.quizWins?`<br>🧠 Học bá: ${esc(scholar.name)} (${scholar.quizWins} câu đúng)`:''}${duelist?.duelWins?` · ⚔️ Vua thách đấu: ${esc(duelist.name)} (${duelist.duelWins} thắng)`:''}</p><p class="small">Ván dài ${game.round} lượt.</p><button class="primary" onclick="window.toLobby()">Về sảnh</button>`);
 }
 
+let modalReturnFocus=null;
 function showModal(html,variant=''){
-  let d=$('#dialog');
+  const modal=$('#modal'),d=$('#dialog');
+  if(modal.classList.contains('hidden'))modalReturnFocus=document.activeElement;
   d.classList.toggle('purchase-sheet',variant==='purchase-sheet');
   if(variant!=='purchase-sheet')delete d.dataset.purchaseTile;
   d.setAttribute('role','dialog');
   d.setAttribute('aria-modal','true');
-  if(variant==='purchase-sheet')d.setAttribute('aria-labelledby','purchaseTitle');else d.removeAttribute('aria-labelledby');
   d.innerHTML=`<button type="button" class="modal-close" aria-label="Đóng">✕</button>${html}`;
-  d.querySelector('.modal-close').onclick=closeModal;
-  $('#modal').classList.remove('hidden');
+  const title=d.querySelector('h2');
+  if(title){
+    title.id||='gameDialogTitle';
+    d.setAttribute('aria-labelledby',title.id);
+    d.removeAttribute('aria-label');
+  }else{
+    d.removeAttribute('aria-labelledby');
+    d.setAttribute('aria-label','Hộp thoại trò chơi');
+  }
+  const close=d.querySelector('.modal-close');
+  close.onclick=closeModal;
+  modal.classList.remove('hidden');
+  close.focus({preventScroll:true});
 }
-function closeModal(){$('#modal').classList.add('hidden')}
+function closeModal(){
+  const modal=$('#modal');
+  if(modal.classList.contains('hidden'))return;
+  modal.classList.add('hidden');
+  const previous=modalReturnFocus;
+  modalReturnFocus=null;
+  if(previous?.isConnected)previous.focus({preventScroll:true});
+}
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classList.contains('hidden'))closeModal()});
+document.addEventListener('keydown',e=>{
+  if($('#modal').classList.contains('hidden')||document.querySelector('dialog:modal'))return;
+  if(e.key==='Escape'){e.preventDefault();closeModal();return}
+  if(e.key!=='Tab')return;
+  const d=$('#dialog');
+  const focusable=Array.from(d.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex]')).filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length>0);
+  const first=focusable[0],last=focusable.at(-1),active=document.activeElement;
+  if(!first||(!d.contains(active))||(e.shiftKey?active===first:active===last)){
+    e.preventDefault();
+    (e.shiftKey?last:first)?.focus();
+  }
+});
 
 window.pickSubArea=(i,idx)=>{selectedSubPick=idx;showTileDetail(i,true)};
 window.buySubArea=subIdx=>{

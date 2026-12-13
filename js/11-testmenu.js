@@ -235,7 +235,7 @@ function botPendingAction(){
     return false;
   }
   if(q.kind==='broker'&&q.player===bi){
-    let t=bot.properties.find(i=>game.houses[i]===0);
+    let t=brokerLots(bi)[0];
     submit(t!=null&&Math.random()<.7?'broker_sell':'broker_skip',{tile:t??-1}); return true;
   }
   if(q.kind==='abcd'){
@@ -245,7 +245,7 @@ function botPendingAction(){
   }
   if(q.kind==='cash'&&q.player===bi){ submit('cash',{target:hi}); return true; }
   if(q.kind==='land'&&q.player===bi){
-    let own=bot.properties.find(i=>game.houses[i]<5), other=game.players[hi].properties.find(i=>game.houses[i]<5);
+    let own=swappableLand(bi)[0], other=swappableLand(hi)[0];
     if(own!=null&&other!=null) submit('land',{target:hi,own,other});
     else { game.pending=null; game.phase='done'; log('🤖 Bot Test: chưa đủ đất hai bên để đổi Nhân phẩm, bỏ qua.'); render(); persist(); }
     return true;
@@ -308,7 +308,9 @@ function botNeedsAct(){
     if(['lixi','debt_sale','debt_loan'].includes(q.kind))return false; // Vòng quay tự chạy bằng hẹn giờ của host.
     if(q.kind==='speed_quiz') return !(q.locked||[]).includes(bi);
     if(q.kind==='rps'&&q.stage==='play') return (q.player===bi||q.target===bi)&&!(q.submitted||[]).includes(bi);
-    return q.player===bi||q.target===bi;
+    if(q.kind==='quiz_duel')return (q.stage==='answer'?q.target:q.player)===bi;
+    if(q.kind==='abcd')return (q.stage==='secret'?q.target:q.player)===bi;
+    return q.player===bi;
   }
   if(game.phase==='trade') return game.trade&&game.trade.to===bi;
   return game.turn===bi && !['rolling','card','starting_cash'].includes(game.phase);

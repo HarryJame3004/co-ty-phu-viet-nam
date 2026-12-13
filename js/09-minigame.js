@@ -70,6 +70,24 @@ function scheduleHostMiniTimeout(ms,onTimeout){
   hostMiniTimeout=timer;
 }
 
+// Optional decisions are not wagers until submitted. If a player is absent,
+// resume the turn without taking money or manufacturing a choice for them.
+const OPTIONAL_STAGE_MS=20000;
+function armOptionalStage(q){
+  q.optionalStage=true;
+  q.durationMs=OPTIONAL_STAGE_MS;
+  q.endsAt=Date.now()+q.durationMs;
+  scheduleHostMiniTimeout(q.durationMs,()=>expireOptionalStage(q));
+}
+function expireOptionalStage(q){
+  if(game?.pending!==q||!q.optionalStage)return;
+  clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
+  game.pending=null;
+  game.phase='done';
+  log('⏰ Hết giờ lựa chọn. Bỏ qua thử thách, không đổi tiền hoặc tài sản.');
+  checkWinner();render();persist();
+}
+
 function startQuiz(pi,opts={}){
   if(!game||game.pending)return;
   let subjList=opts.subjects||Object.keys(SUBJECT_LABELS);
@@ -148,6 +166,7 @@ function startQuizDuel(pi){
   };
   game.phase='pending';
   log(`⚔️ Thách đấu chỉ định: ${game.players[pi].name} đang chọn đối thủ.`);
+  armOptionalStage(game.pending);
   render();persist();
 }
 
@@ -239,6 +258,7 @@ function startRps(pi){
   };
   game.phase='pending';
   log(`✌️ ${game.players[pi].name} mở kèo Oẳn tù tì cược tiền!`);
+  armOptionalStage(game.pending);
   render();persist();
 }
 
@@ -292,6 +312,7 @@ function hostMinigamePending(q){
 
   if(x.kind==='quiz_duel'){
     if(x.stage==='pick'&&q.action==='duel_pick'&&idx===x.player){
+      if(expired){expireOptionalStage(x);return true}
       let t=Number(q.data?.target);
       if(t===idx||!game.players[t]||game.players[t].out)return true;
       let picked=pickQuizQuestion(['toan','van','hoa','ly','sinh','code','anh','duc'],game.round);
@@ -302,6 +323,7 @@ function hostMinigamePending(q){
       x.target=t;
       x.penaltyMode=q.data?.penalty==='skip'?'skip':'cash';
       x.stage='answer';
+      delete x.optionalStage;
       x.subject=picked.subject;
       x.subjectLabel=SUBJECT_LABELS[picked.subject]||picked.subject;
       x.grade=picked.grade||(DIFF_LABELS[picked.diff]||'');
@@ -364,10 +386,12 @@ function hostMinigamePending(q){
 
   if(x.kind==='rps'){
     if(x.stage==='pick'&&q.action==='rps_pick'&&idx===x.player){
+      if(expired){expireOptionalStage(x);return true}
       let t=Number(q.data?.target),bet=Math.max(50,Math.min(150,Number(q.data?.bet)||50));
       if(t===idx||!game.players[t]||game.players[t].out)return true;
       hostRpsSecrets={a:null,b:null};
       x.target=t;x.bet=bet;x.stage='play';
+      delete x.optionalStage;
       x.submitted=[];
       let durationMs=15000;
       x.endsAt=Date.now()+durationMs;x.durationMs=durationMs;
@@ -427,7 +451,7 @@ function renderPendingPopup(){
   const nextStage=result?'result:'+result.id:`${q.kind}:${q.stage||''}:${q.player??''}:${q.target??''}:${q.endsAt??''}`;
   const isNewStage=nextStage!==challengeStage;
   if(isNewStage) content.replaceChildren(); // Never carry previous round's selection into a new phase.
-  const html=result?quizResultUI(result):pendingUI();
+  const html=result?quizResultUI(result):(q.optionalStage?renderTimerHtml(q):'')+pendingUI();
   const hadFocus=document.activeElement;
   const focusId=!isNewStage&&content.contains(hadFocus)?hadFocus.id:'';
   if(isNewStage||html!==challengeMarkup){

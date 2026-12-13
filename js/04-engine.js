@@ -199,8 +199,8 @@ function render(){
   actions();
   const auctionInfo=$('#auctionInfo'),sale=game.auction;
   if(auctionInfo)auctionInfo.innerHTML=sale?.kind==='debt'
-    ?`<div class="small"><b>Đấu giá trả nợ:</b> ${esc(assetName(sale.tile))} · Đất trống · Người bán: ${esc(game.players[sale.seller].name)}<br>Giá hiện tại: ${formatMoney(sale.bid)}. Toàn bộ giá thắng chuyển cho người bán.</div>`
-    :'';
+    ?`<div class="small"><b>Đấu giá trả nợ:</b> ${esc(assetName(sale.tile))} · Đất trống · Người bán: ${esc(game.players[sale.seller].name)}<br>Giá hiện tại: ${formatMoney(sale.bid)}. Toàn bộ giá thắng chuyển cho người bán. Mỗi lượt trả giá có 20 giây.</div>`
+    :sale?`<div class="small"><b>Đấu giá đất trống:</b> ${esc(assetName(sale.tile))} · Mỗi lượt trả giá có 20 giây.</div>`:'';
   const purchaseTile=$('#dialog')?.dataset.purchaseTile;
   if(purchaseTile!=null&&!$('#modal').classList.contains('hidden')&&(
     !game.started||game.phase!=='buy'||game.winner!==null||

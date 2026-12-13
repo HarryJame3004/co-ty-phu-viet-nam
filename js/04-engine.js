@@ -10,7 +10,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     id,name:nm,piece:pc,charId,cash:startCash,pos:0,out:false,jail:0,jailCards:0,properties:[],human,
     skipTurns:0,rentShield:0,buildDiscount:0,noBuyTurn:false,quizWins:0,duelWins:0,mortgages:0
   });
-  let myChar=getCharacter(selectedCharId);
+  let myChar=assignCharId(selectedCharId,[]).char;
   selectedCharId=myChar.id;
   let ps=[makeP(myId,name,piece,true,myChar.id)];
   let taken=new Set([piece]);

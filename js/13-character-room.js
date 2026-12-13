@@ -4,10 +4,16 @@ function resetCharacterRoom(){
   characterDraft='';characterPaint='';practiceCharacter='';practiceStart=null;
   $('#characterCategory').value='all';
 }
-function allCharactersReady(){
-  if(!game)return false;
-  const people=game.players.filter(p=>p.human&&!p.isBot&&!p.out);
-  return people.length>0&&people.every(p=>p.charConfirmed&&p.charId)&&new Set(people.map(p=>p.charId)).size===people.length;
+function waitingHumans(){
+  return game?.players.filter(p=>p.human&&!p.isBot&&!p.out)||[];
+}
+function roomStartBlock(){
+  const people=waitingHumans();
+  if(people.length<2)return 'Cần ít nhất 2 người để bắt đầu. Mời thêm bạn vào phòng.';
+  if(!people.every(p=>p.charConfirmed&&p.charId)||new Set(people.map(p=>p.charId)).size!==people.length){
+    return 'Đang chờ mọi người xác nhận nhân vật.';
+  }
+  return '';
 }
 function hostConfirmCharacter(id,charId){
   if(!isHost||!game?.characterLobby||game.started)return;
@@ -80,7 +86,7 @@ function renderCharacterRoom(){
   }
   $('#lobby').classList.add('hidden');
   $('#game').classList.add('hidden');
-  const people=practice?[]:game.players.filter(p=>p.human&&!p.isBot&&!p.out);
+  const people=practice?[]:waitingHumans();
   const me=people.find(p=>p.id===myId);
   const pick=practice?practiceCharacter:(me?.charConfirmed?me.charId:'');
   const picked=!!pick;
@@ -91,7 +97,7 @@ function renderCharacterRoom(){
   }
   const ch=list.find(c=>c.id===characterDraft);
   const owner=!practice&&people.find(p=>p.id!==myId&&p.charConfirmed&&p.charId===ch?.id);
-  set('characterRoomTitle',practice?'Chơi thử với Bot':'Phòng chờ '+(game.roomCode||room));
+  set('characterRoomTitle',practice?'Phòng chơi với bot':'Phòng chờ '+(game.roomCode||room));
   set('characterRoomMeta',practice?'Chọn nhân vật trước khi vào bàn.':people.length+' / '+MAX_PLAYERS+' người · '+people.filter(p=>p.charConfirmed).length+' đã xác nhận');
   $('#characterRoomOptions').classList.toggle('hidden',practice);
   const auction=$('#characterAuction');
@@ -112,14 +118,15 @@ function renderCharacterRoom(){
   const confirmBtn=$('#characterConfirm');
   confirmBtn.disabled=!ch||!!owner||pick===ch.id||(!practice&&!me);
   set('characterConfirm',ch&&pick===ch.id?'✓ Đã xác nhận':picked?'Đổi sang nhân vật này':'Xác nhận nhân vật');
-  const ready=practice?picked:allCharactersReady();
+  const blocker=practice?(picked?'':'Xác nhận nhân vật để bắt đầu.'):roomStartBlock();
   const roster=$('#characterRoster');
   const rosterHtml=people.map(p=>`<li><b>${esc(p.name)}${p.id===myId?' (bạn)':''}</b><span>${p.charConfirmed?'✓ '+esc(getCharacter(p.charId).name):'Đang chọn…'}</span></li>`).join('');
   if(roster.innerHTML!==rosterHtml)roster.innerHTML=rosterHtml;
   const start=$('#characterStart');
   start.classList.toggle('hidden',!practice&&!isHost);
-  start.disabled=!ready;
-  set('characterReady',!picked?'Lướt ngang hoặc dùng mũi tên để chọn.':practice?'Sẵn sàng vào bàn.':isHost?(ready?'Mọi người đã sẵn sàng.':'Chờ mọi người chọn nhân vật.'):'Chờ chủ phòng bắt đầu.');
+  start.disabled=!!blocker;
+  set('characterStartStatus',blocker||(practice?'Sẵn sàng vào bàn.':isHost?'Mọi người đã sẵn sàng.':'Mọi người đã sẵn sàng. Chờ chủ phòng bấm Bắt đầu.'));
+  set('characterReady',!picked?'Lướt ngang hoặc dùng mũi tên để chọn.':'✓ Bạn đã xác nhận nhân vật.');
   if(wasHidden)$('#characterCarousel').focus({preventScroll:true});
   return true;
 }

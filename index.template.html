@@ -55,7 +55,10 @@
     <label class="lobby-label" for="onlineName">Tên của bạn</label>
     <input id="onlineName" class="lobby-input" maxlength="18" placeholder="Ví dụ: Khôi" autocomplete="nickname">
 
-    <button id="createRoom" type="button" class="primary lobby-big">🎲 Tạo phòng</button>
+    <div class="lobby-room-actions">
+      <button id="createRoom" type="button" class="primary lobby-big">Tạo phòng chơi với người khác</button>
+      <button id="practiceBot" type="button" class="lobby-big">Tạo phòng chơi với bot</button>
+    </div>
 
     <div class="lobby-divider"><span>hoặc vào phòng của bạn bè</span></div>
     <div class="formrow lobby-joinrow">
@@ -79,6 +82,10 @@
       <button type="button" id="characterBack">← Về sảnh</button>
     </div>
     <div class="waiting-summary" id="characterRoomMeta"></div>
+    <div class="waiting-start">
+      <button type="button" id="characterStart" class="green lobby-big" aria-describedby="characterStartStatus" disabled>Bắt đầu</button>
+      <p id="characterStartStatus" role="status"></p>
+    </div>
     <div id="characterRoomOptions" class="waiting-options hidden">
       <button type="button" id="characterInvite">🔗 Chép link mời</button>
       <button type="button" id="characterAuction" aria-pressed="true">🔨 Đấu giá: Bật</button>
@@ -94,7 +101,6 @@
     <button type="button" id="characterConfirm" class="primary lobby-big">Xác nhận nhân vật</button>
     <div id="characterReady" class="small waiting-ready" aria-live="polite"></div>
     <ul id="characterRoster" class="waiting-roster"></ul>
-    <button type="button" id="characterStart" class="green lobby-big">▶ Bắt đầu ván</button>
   </section>
 </main>
 

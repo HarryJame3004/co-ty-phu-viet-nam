@@ -331,15 +331,7 @@ async function drawCard(type,pi,{quiz=false}={}){
     const reason=type==='chance'?'Thử thách ô Cơ hội!':'Thử thách ô Khí vận!';
     card=['Thử thách trí tuệ Bác sĩ Tú! Giải đúng nhận thưởng, sai bị phạt.',()=>startQuiz(pi,{reason}),'quiz'];
   }else{
-    let ix=state.deck[type]++%deck.length;
-    const bias=luckyBias(p);
-    if(bias) ix=luckyPracticeCard(deck,type,bias)??ix;
-    else if(p.lucky){
-      let good=deck.map((x,i)=>x[0].match(/Nhận|nhận|thưởng|Trúng|Tiến|Ra tù|miễn|quà|Sổ đỏ|quý nhân|Lương|Mẹ|sale|Đặc sản|Cò đất/i)?i:-1).filter(i=>i>=0);
-      if(good.length)ix=good[Math.floor(Math.random()*good.length)];
-      p.lucky=false;
-    }
-    card=deck[ix];
+    card=deck[state.deck[type]++%deck.length];
   }
   const [description,fn,art='gift']=card, priorPos=p.pos;
   const txt=moneyText(description);

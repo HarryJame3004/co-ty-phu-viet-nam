@@ -63,10 +63,6 @@ function restoreRescueTurn(context){
 function insolvencyLoss(pi){
   const p=game.players[pi];
   if(!p||p.out)return;
-  // Kept only for the existing single-player QA fixture, never normal rooms.
-  if(game.testMode&&game.players.length===1&&p.cash<0){
-    p.cash=500;log(`🏦 Ván test: ngân hàng cấp lại ${formatMoney(500)} để tiếp tục kiểm thử.`);return;
-  }
   p.out=true;
   closeDebtLoansFor(pi);
   for(const i of [...p.properties])if(game.owners[i]===pi)removeBankLot(pi,i);

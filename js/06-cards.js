@@ -1,6 +1,9 @@
+function brokerLots(pi){
+  return (game.players[pi]?.properties||[]).filter(i=>game.owners[i]===pi&&assetEntry(i)?.[1]==='property'&&game.houses[i]===0&&!game.mortgaged[i]);
+}
 function startBrokerSell(pi){
   let p=game.players[pi];
-  let sellable=p.properties.filter(i=>assetEntry(i)?.[1]==='property'&&game.houses[i]===0);
+  let sellable=brokerLots(pi);
   if(!sellable.length){
     p.cash+=60;
     log(`🤝 Cò đất: ${p.name} chưa có đất trống để bán, nhận +${formatMoney(60)} tiền môi giới.`);
@@ -12,6 +15,7 @@ function startBrokerSell(pi){
     publicRule:'Cò đất: Chọn 1 bất động sản chưa xây nhà để bán cho ngân hàng với giá 1.5×!'
   };
   game.phase='pending';
+  armOptionalStage(game.pending);
   log(`🤝 Cò đất: ${p.name} có quyền bán 1 đất giá 1.5× cho ngân hàng.`);
   render();persist();
 }
@@ -155,11 +159,12 @@ function startSwap(kind){
   }
   game.pending={
     kind,player:game.turn,stage:kind==='abcd'?'challenge':'select',
-    publicRule:kind==='land'?moneyText('Đổi 1 đất/nhà mỗi bên; không khách sạn; chênh giá trên 150₫ phải bù.')
+    publicRule:kind==='land'?moneyText(usesLots()?'Đổi 1 thửa đất chưa xây mỗi bên; chênh giá trên 150₫ phải bù.':'Đổi 1 đất/nhà mỗi bên; không khách sạn; chênh giá trên 150₫ phải bù.')
       :kind==='cash'?moneyText('Đổi tiền mặt; phần chênh tối đa 400₫ được chuyển.')
       :moneyText('Cược 50–300₫. Đúng: x2, x3 từ 200₫, x4 cược 300₫ nếu đang ít tiền nhất. Sai: mất nửa cược cho đối phương.')
   };
   game.phase='pending';
+  armOptionalStage(game.pending);
   log(`Thẻ ${kind==='land'?'Nhân phẩm':kind==='cash'?'Swap tiền':'Swap ABCD'}: ${game.pending.publicRule}`);
   render();persist();
 }
@@ -175,7 +180,7 @@ function pendingUI(){
   let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('')||'<option value="-1">Ngân hàng (solo)</option>';
   if(q.kind==='broker'){
     if(!ownerIsMe)return `<div class="minigame-box"><b>🤝 ${esc(game.players[q.player].name)} đang chọn đất bán cho Cò đất…</b></div>`;
-    let opts=game.players[q.player].properties.filter(i=>game.houses[i]===0).map(i=>`<option value="${i}">${esc(assetName(i))} (bán ${formatMoney(Math.round(landValue(i)*1.5))})</option>`).join('');
+    let opts=brokerLots(q.player).map(i=>`<option value="${i}">${esc(assetName(i))} (bán ${formatMoney(Math.round(landValue(i)*1.5))})</option>`).join('');
     return `<div class="minigame-box"><b>🤝 Cò đất giá 1.5×</b><div class="small">${esc(q.publicRule)}</div><div class="formrow"><select id="brokerTile">${opts}</select></div><div class="formrow"><button type="button" class="primary" onclick="window.brokerSell(false)">Bán cho ngân hàng</button><button type="button" onclick="window.brokerSell(true)">Giữ lại</button></div></div>`;
   }
   if(q.kind==='abcd'&&q.stage==='challenge'){
@@ -222,10 +227,11 @@ function hostPending(q){
   if(hostMinigamePending(q))return;
   let x=game.pending,idx=game.players.findIndex(p=>p.id===q.id),board=activeBoard(),data=q.data||{};
   if(idx<0||game.players[idx].out)return;
+  if(x.optionalStage&&Date.now()>=x.endsAt){expireOptionalStage(x);return}
   if(x.kind==='broker'&&idx===x.player){
     if(q.action==='broker_sell'){
       let t=data.tile,p=game.players[idx];
-      if(!Number.isInteger(t)||game.owners[t]!==idx||game.houses[t]!==0||!p.properties.includes(t))return;
+      if(!Number.isInteger(t)||!brokerLots(idx).includes(t))return;
       let price=Math.round(landValue(t)*1.5);
       p.cash+=price;p.properties=p.properties.filter(v=>v!==t);
       game.owners[t]=null;game.mortgaged[t]=false;if(game.subAreas)delete game.subAreas[t];
@@ -243,8 +249,10 @@ function hostPending(q){
     x.target=target;x.bet=bet;
     if(x.target===-1){x.secret='ABCD'[Math.floor(Math.random()*4)];x.stage='guess';log('🏦 Ngân hàng đã khóa đáp án bí mật A/B/C/D.')}
     else x.stage='secret';
+    armOptionalStage(x);
   }else if(x.kind==='abcd'&&x.stage==='secret'&&q.action==='secret'&&idx===x.target&&['A','B','C','D'].includes(data.secret)){
     x.secret=data.secret;x.stage='guess';log(`${game.players[x.target].name} đã khóa đáp án bí mật.`);
+    armOptionalStage(x);
   }else if(x.kind==='abcd'&&x.stage==='guess'&&q.action==='guess'&&idx===x.player&&['A','B','C','D'].includes(data.guess)){
     let bet=x.bet,a=game.players[x.player],b=game.players[x.target];
     if(data.guess===x.secret){
@@ -283,6 +291,7 @@ function hostPending(q){
     }else return;
     game.pending=null;game.phase='done';
   }else return;
+  if(!game.pending&&x.optionalStage){clearTimeout(hostMiniTimeout);hostMiniTimeout=null;}
   render();persist();
 }
 

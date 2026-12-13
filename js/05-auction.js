@@ -1,18 +1,18 @@
-let debtBidTimer=null;
-const DEBT_BID_MS=20000;
+let auctionBidTimer=null;
+const AUCTION_BID_MS=20000;
 function nextAuctionBid(q){return q.leader===null?(q.opening??10):q.bid+10;}
 function mayBidInAuction(q,i,amount=nextAuctionBid(q)){
   const p=game.players[i];
   return !!p&&!p.out&&p.cash>=amount&&(q.kind!=='debt'||i!==q.seller);
 }
-function armDebtBidTimeout(q){
-  clearTimeout(debtBidTimer);
+function armAuctionBidTimeout(q){
+  clearTimeout(auctionBidTimer);
   const state=game,bidder=q.bidder;
-  debtBidTimer=setTimeout(()=>{
+  auctionBidTimer=setTimeout(()=>{
     if(game!==state||state.auction!==q||state.phase!=='auction'||q.bidder!==bidder)return;
     log(`${state.players[bidder].name} hết 20 giây trả giá, tự động bỏ qua.`);
     auctionPass(true);
-  },DEBT_BID_MS);
+  },AUCTION_BID_MS);
 }
 function startDebtLotAuction(pi,tile,resume){
   if(!saleOptions(pi).includes(tile))return false;
@@ -24,12 +24,12 @@ function startDebtLotAuction(pi,tile,resume){
   game.auction=q;game.phase='auction';game.turn=bidder;
   closeModal();
   log(`🔨 ${game.players[pi].name} đưa đất trống ${assetName(tile)} ra đấu giá từ ${formatMoney(opening)}.`);
-  armDebtBidTimeout(q);
+  armAuctionBidTimeout(q);
   render();persist();
   return true;
 }
 function finishDebtAuction(q){
-  clearTimeout(debtBidTimer);debtBidTimer=null;
+  clearTimeout(auctionBidTimer);auctionBidTimer=null;
   const debtor=game.players[q.seller],buyer=game.players[q.leader],tile=q.tile,d=assetEntry(tile);
   if(d&&saleOptions(q.seller).includes(tile)){
     if(q.leader!==null&&mayBidInAuction(q,q.leader,q.bid)){
@@ -85,6 +85,7 @@ function auctionContinue(){
   let q=game.auction;
   if(q.bidder<0||q.eligible.filter(i=>i>=0&&i!==q.leader).length===0){
     if(q.kind==='debt')return finishDebtAuction(q);
+    clearTimeout(auctionBidTimer);auctionBidTimer=null;
     const d=assetEntry(q.tile);
     if(q.leader!==null&&d&&game.owners[q.tile]===null&&mayBidInAuction(q,q.leader,q.bid)){
       let p=game.players[q.leader];
@@ -97,7 +98,7 @@ function auctionContinue(){
     game.auction=null;game.phase='done';checkWinner();render();persist();return;
   }
   game.turn=q.bidder;
-  if(q.kind==='debt')armDebtBidTimeout(q);
+  armAuctionBidTimeout(q);
   render();persist();
 }
 function sendJail(pi){

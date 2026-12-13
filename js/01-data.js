@@ -19,9 +19,9 @@ const REGION_NAMES={
 const SUB_FACTORS=[0.8,1.0,1.3];
 const SUB_LABELS=['Vùng ven (0.8x)','Trung tâm (1.0x)','Điểm nhấn (1.3x)'];
 
-// 63 Provinces & Municipalities board (72 tiles = 63 properties + 4 corners + 2 chance + 1 luck + 1 travel + 1 tax)
+// Bàn 72 ô chỉ giữ để khách vào được phòng cũ đang chơi.
 // Each entry: [fullName, kind, price, colorGroup, shortName]
-const VN63_DATA=[
+const VN63_LEGACY=[
   ['Trạm khởi hành','start',0,null,'KHỞI HÀNH'],
   ['Hòa Bình','property',120,'taybac','Hòa Bình'],
   ['Sơn La','property',110,'taybac','Sơn La'],
@@ -95,6 +95,24 @@ const VN63_DATA=[
   ['Bạc Liêu','property',130,'taynambo','Bạc Liêu'],
   ['Cà Mau','property',170,'taynambo','Cà Mau']
 ];
+
+// Hai ô mới mỗi cạnh giữ các góc và đủ 63 ô tỉnh thành.
+const EXTRA_TILES_BEFORE=new Map([
+  [4,'luck'],[15,'chance'],[19,'chance'],[32,'luck'],
+  [39,'lottery'],[51,'chance'],[59,'luck'],[68,'luck']
+]);
+const NEW_SPECIALS={
+  chance:['Cơ hội','chance',0,null,'CƠ HỘI'],
+  luck:['Khí vận','luck',0,null,'KHÍ VẬN'],
+  lottery:['Cửa hàng vé số','lottery',0,null,'VÉ SỐ']
+};
+let propertyRank=0;
+const VN63_DATA=VN63_LEGACY.flatMap((tile,index)=>{
+  const extra=EXTRA_TILES_BEFORE.get(index);
+  const price=tile[1]==='property'?90+5*Math.round(52*(propertyRank++/62)**1.2):tile[2];
+  const next=[tile[0],tile[1],price,tile[3],tile[4]];
+  return extra?[NEW_SPECIALS[extra],next]:[next];
+});
 
 // 3 sub-areas per property: [0.8x, 1.0x, 1.3x]
 const SUB_AREAS={
@@ -220,9 +238,30 @@ function matchPlaceImageKey(name){
   return null;
 }
 
-const BOARD_MODE='vn63';
-function getActiveMode(){return BOARD_MODE;}
-function activeBoard(){return VN63_DATA;}
+const BOARD_MODE='vn63-v2';
+const LEGACY_BOARD_MODE='vn63';
+function getActiveMode(){return 'vn63';} // Cùng luật sở hữu ba tỉnh, khác phiên bản bố cục.
+function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:VN63_DATA;}
+function compatibleBoardState(state){
+  return [BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&state.owners?.length===activeBoard(state).length;
+}
+function usesLegacyMoney(state=game){return state?.boardMode===LEGACY_BOARD_MODE;}
+function moneyNumber(amount,state=game){return Number(amount)*(usesLegacyMoney(state)?1:1_000_000);}
+const moneyDigits=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3});
+function formatMoney(amount,{compact=false,full=false,state=game}={}){
+  const n=moneyNumber(amount,state);
+  if(usesLegacyMoney(state)||!n||full)return moneyDigits.format(n)+'₫';
+  const unit=Math.abs(n)>=1_000_000_000?1_000_000_000:1_000_000;
+  const suffix=unit===1_000_000_000?'tỷ':compact?'tr':'triệu';
+  return moneyDigits.format(n/unit)+(compact?'':' ')+suffix+(compact?'':' ₫');
+}
+function formatMoneyRange(min,max){return `${formatMoney(min)} – ${formatMoney(max)}`;}
+function moneyText(text){
+  return text.replace(/(\d+)–(\d+)₫|(\d+)₫/gu,(_,a,b,n)=>n===undefined?formatMoneyRange(+a,+b):formatMoney(+n));
+}
+function basePropertyRent(i,state=game){
+  return Math.max(2,Math.round(activeBoard(state)[i][2]*(usesLegacyMoney(state)?0.10:0.09)));
+}
 function boardLen(state=game){
   return activeBoard(state).length;
 }

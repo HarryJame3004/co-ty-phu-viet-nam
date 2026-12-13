@@ -50,7 +50,7 @@ function maybeStartDebtAuction(){
     const q={kind:'debt',tile,bid:0,leader:null,bidder,turnOwner,resumePhase,seller,passes:0,eligible};
     game.auction=q;game.phase='auction';game.turn=bidder;
     closeModal();
-    log(`Đấu giá trả nợ: ${debtor.name} bán cả lô ${activeBoard()[tile][0]} cùng nhà hiện có, đang thiếu ${-debtor.cash}₫.`);
+    log(`Đấu giá trả nợ: ${debtor.name} bán cả lô ${activeBoard()[tile][0]} cùng nhà hiện có, đang thiếu ${formatMoney(-debtor.cash)}.`);
     armDebtBidTimeout(q);
     return;
   }
@@ -66,7 +66,7 @@ function finishDebtAuction(q,board){
     debtor.properties=debtor.properties.filter(i=>i!==tile);
     if(!buyer.properties.includes(tile))buyer.properties.push(tile);
     game.owners[tile]=q.leader; // Không xóa nhà, khu vực hay thế chấp đi cùng lô.
-    log(`${buyer.name} thắng ${d[0]} và trả ${q.bid}₫ cho ${debtor.name}.`);sfx('buy');
+    log(`${buyer.name} thắng ${d[0]} và trả ${formatMoney(q.bid)} cho ${debtor.name}.`);sfx('buy');
     if(debtor.cash>=0)queue?.delete(debtor);
     checkRegionComboBonus(q.leader,d[3]);
   }else{
@@ -86,7 +86,7 @@ function startAuction(){
   const eligible=game.players.flatMap((p,i)=>!p.out&&p.cash>=10?[i]:[]);
   const bidder=eligible.includes(owner)?owner:(eligible.find(i=>i>owner)??eligible[0]??-1);
   game.auction={tile:current().pos,bid:0,leader:null,bidder,turnOwner:owner,passes:0,eligible,remaining:eligible.length};
-  log(`Đấu giá ${board[current().pos][0]} bắt đầu từ 0₫ (giá gốc ${board[current().pos][2]}₫).`);
+  log(`Đấu giá ${board[current().pos][0]} bắt đầu từ ${formatMoney(0)} (giá gốc ${formatMoney(board[current().pos][2])}).`);
   auctionContinue();
 }
 function advanceBid(){
@@ -117,7 +117,7 @@ function auctionContinue(){
       let p=game.players[q.leader],d=board[q.tile];
       p.cash-=q.bid;p.properties.push(q.tile);game.owners[q.tile]=q.leader;
       if(d[1]==='property'){game.subAreas=game.subAreas||{};game.subAreas[q.tile]=1}
-      log(`${p.name} thắng đấu giá ${d[0]} với ${q.bid}₫ (khu vực chuẩn 1.0x).`);sfx('buy');
+      log(`${p.name} thắng đấu giá ${d[0]} với ${formatMoney(q.bid)} (khu vực chuẩn 1.0x).`);sfx('buy');
       if(d[1]==='property')checkRegionComboBonus(q.leader,d[3]);
     }else log('Không ai mua đất trong phiên đấu giá.');
     if(q.turnOwner!=null)game.turn=q.turnOwner;
@@ -135,8 +135,8 @@ function sendJail(pi){
 function payJail(fromNet=false){
   if(!game||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
   let p=current();
-  if(p.cash>=50){p.cash-=50;p.jail=0;log(`${p.name} trả 50₫ để ra tù.`);game.phase='roll';render();roll(fromNet)}
-  else toast('Không đủ 50₫.');
+  if(p.cash>=50){p.cash-=50;p.jail=0;log(`${p.name} trả ${formatMoney(50)} để ra tù.`);game.phase='roll';render();roll(fromNet)}
+  else toast(moneyText('Không đủ 50₫.'));
 }
 function useJailCard(fromNet=false){
   if(!game||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;

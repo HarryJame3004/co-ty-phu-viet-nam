@@ -37,9 +37,9 @@ function renderLandmarkPhoto(tile,area=1,compact=false){
     <figcaption><b>${esc(photo.name||tile[0])}</b><small>${context}</small>${renderLandmarkCredits(photo)}</figcaption>
   </figure>`;
 }
-let landmarkBoardStyles=null;
+const landmarkBoardStyles=new WeakMap();
 function getLandmarkBoardStyles(board){
-  if(landmarkBoardStyles)return landmarkBoardStyles;
+  if(landmarkBoardStyles.has(board))return landmarkBoardStyles.get(board);
   const rules=[];
   const indexes=new Set();
   board.forEach((tile,i)=>{
@@ -48,7 +48,7 @@ function getLandmarkBoardStyles(board){
     if(!src)return;
     // JSON quoting keeps URLs with percent escapes safe in a CSS string.
     const position=sprite?`;--landmark-position:${(photo.spriteIndex%8)/7*100}% ${Math.floor(photo.spriteIndex/8)/7*100}%;--landmark-size:800% 800%`:'';
-    rules.push(`.tile[data-landmark-photo="${i}"]{--landmark-tile-image:url(${JSON.stringify(src)})${position}}`);
+    rules.push(`.board[data-board-length="${board.length}"] .tile[data-landmark-photo="${i}"]{--landmark-tile-image:url(${JSON.stringify(src)})${position}}`);
     indexes.add(i);
   });
   if(rules.length){
@@ -56,7 +56,7 @@ function getLandmarkBoardStyles(board){
     style.textContent=rules.join('\n');
     document.head.append(style);
   }
-  landmarkBoardStyles=indexes;
+  landmarkBoardStyles.set(board,indexes);
   return indexes;
 }
 
@@ -66,7 +66,10 @@ function renderBoard(b,state=null){
   let board=activeBoard(state),len=board.length,side=len/4;
   let corners=[0,side,side*2,side*3];
   const photoTiles=getLandmarkBoardStyles(board);
-  b.classList.toggle('board-72',len===72);
+  b.classList.add('board-regional');
+  b.dataset.boardLength=String(len);
+  b.style.setProperty('--board-inner',side-1);
+  b.style.setProperty('--board-side',side+1);
   board.forEach((d,i)=>{
     let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
@@ -74,7 +77,7 @@ function renderBoard(b,state=null){
     x.style.cssText=posStyle(i,len);
     if(d[3])x.style.setProperty('--color',COLORS[d[3]]);
     let own=state&&state.owners?state.owners[i]:null;
-    let label=len===72&&d[4]?d[4]:d[0];
+    let label=d[1]==='tax'?'THUẾ '+formatMoney(d[2],{compact:true,state}):d[4]||d[0];
     let subTag='';
     if(own!=null&&d[1]==='property'&&state?.subAreas?.[i]!=null){
       subTag=`<span class="sub-dot">${SUB_FACTORS[state.subAreas[i]]}x</span>`;
@@ -82,12 +85,12 @@ function renderBoard(b,state=null){
     if(state?.mortgaged?.[i])x.classList.add('mortgaged');
     if(d[1]==='property'||d[1]==='station'||d[1]==='company'){
       x.classList.add('clickable');
-      x.title=`${d[0]} (${d[2]}₫) — Bấm xem chi tiết`;
+      x.title=`${d[0]} (${formatMoney(d[2],{full:true,state})}) — Bấm xem chi tiết`;
     }else{
       x.title=d[0];
     }
     let turnId=state&&state.started?state.players[state.turn]?.id:null;
-    x.innerHTML=`${d[1]==='start'?'<div class="tileinner">':''}${d[3]?'<div class="stripe"></div>':''}${d[1]==='gotojail'?'<svg viewBox="0 0 40 38" width="28" height="25" aria-label="Cảnh sát"><path d="M7 35V18a13 13 0 0 1 26 0v17" fill="#a94f35" stroke="#292d25" stroke-width="2"/><circle cx="20" cy="13" r="7" fill="#d7a77a" stroke="#292d25"/><path d="M10 10h20l-3-6H13z" fill="#53684a" stroke="#292d25"/><path d="M15 21v14m10-14v14" stroke="#f2dfbd" stroke-width="3"/></svg>':''}<div class="nm">${esc(label)}</div><div class="price">${d[2]?d[2]+'₫':''}</div><div class="owner">${own!=null?esc(state.players[own]?.name||'')+subTag:''}</div><div class="houses">${state&&state.houses?.[i]?state.houses[i]===5?'⌂':'⌂'.repeat(state.houses[i]):''}</div>${(()=>{let here=state?state.players.filter(q=>!q.out&&q.pos===i):[];return `<div class="tokens" data-count="${here.length}">${here.map(q=>renderCharToken(q,q.id===turnId)).join('')}</div>`})()}${d[1]==='start'?'</div>':''}`;
+    x.innerHTML=`${d[1]==='start'?'<div class="tileinner">':''}${d[3]?'<div class="stripe"></div>':''}${d[1]==='gotojail'?'<svg viewBox="0 0 40 38" width="28" height="25" aria-label="Cảnh sát"><path d="M7 35V18a13 13 0 0 1 26 0v17" fill="#a94f35" stroke="#292d25" stroke-width="2"/><circle cx="20" cy="13" r="7" fill="#d7a77a" stroke="#292d25"/><path d="M10 10h20l-3-6H13z" fill="#53684a" stroke="#292d25"/><path d="M15 21v14m10-14v14" stroke="#f2dfbd" stroke-width="3"/></svg>':''}<div class="nm">${esc(label)}</div><div class="price">${d[2]&&d[1]!=='tax'?formatMoney(d[2],{compact:true,state}):''}</div><div class="owner">${own!=null?esc(state.players[own]?.name||'')+subTag:''}</div><div class="houses">${state&&state.houses?.[i]?state.houses[i]===5?'⌂':'⌂'.repeat(state.houses[i]):''}</div>${(()=>{let here=state?state.players.filter(q=>!q.out&&q.pos===i):[];return `<div class="tokens" data-count="${here.length}">${here.map(q=>renderCharToken(q,q.id===turnId)).join('')}</div>`})()}${d[1]==='start'?'</div>':''}`;
     if(state&&state.started&&state.players[state.turn]?.pos===i)x.classList.add('current');
     x.onclick=()=>showTileDetail(i,false);
     b.append(x);
@@ -281,7 +284,7 @@ function renderSubAreaChoices(i,selectedSub,canPick){
     return `<button type="button" class="sub-card ${active?'active':''}" ${canPick?'':'disabled'} ${clickAttr}>
       <div class="sub-factor">${SUB_FACTORS[idx]}x thuê</div>
       <div class="sub-name">${esc(label)}</div>
-      <div class="sub-price">${price}₫</div>
+      <div class="sub-price">${formatMoney(price)}</div>
     </button>`;
   }).join('');
   return `<div class="minimap-box">
@@ -306,7 +309,7 @@ function showPropertyPurchase(i,selected){
     <section class="purchase-landmark"></section>
     <fieldset class="purchase-options">
       <legend>Chọn 1 khu vực</legend>
-      ${names.map((label,j)=>`<label class="purchase-option" title="${esc(label)}"><input type="radio" name="buy-area" value="${j}" ${j===selected?'checked':''}><span>${short[j]}</span><b>${tilePurchasePrice(i,j)}₫</b><small>Thuê ×${SUB_FACTORS[j].toFixed(1)}</small></label>`).join('')}
+      ${names.map((label,j)=>`<label class="purchase-option" title="${esc(label)}"><input type="radio" name="buy-area" value="${j}" ${j===selected?'checked':''}><span>${short[j]}</span><b>${formatMoney(tilePurchasePrice(i,j))}</b><small>Thuê ×${SUB_FACTORS[j].toFixed(1)}</small></label>`).join('')}
     </fieldset>
     <p class="purchase-balance" aria-live="polite"></p>
     <div class="purchase-actions">
@@ -316,9 +319,9 @@ function showPropertyPurchase(i,selected){
     <details class="purchase-details">
       <summary>Chi tiết ô đất</summary>
       <div><span>Khu vực đã chọn</span><b class="purchase-selected-label"></b></div>
-      <div><span>Giá gốc</span><b>${tile[2]}₫</b></div>
+      <div><span>Giá gốc</span><b>${formatMoney(tile[2])}</b></div>
       <div><span>Thuê đất trống</span><b class="purchase-base-rent"></b></div>
-      <div><span>Chi phí xây một nhà</span><b>${housePrice(tile[3])}₫</b></div>
+      <div><span>Chi phí xây một nhà</span><b>${formatMoney(housePrice(tile[3]))}</b></div>
       <p>${progress}. Ba khu vực trên chỉ là lựa chọn cho cùng một ô đất.</p>
     </details>`, 'purchase-sheet');
   const sheet=$('#dialog');
@@ -330,12 +333,12 @@ function showPropertyPurchase(i,selected){
     const price=tilePurchasePrice(i,choice);
     const canAfford=me.cash>=price;
     confirm.disabled=!canAfford;
-    confirm.textContent=`Mua ${price}₫`;
+    confirm.textContent=`Mua ${formatMoney(price)}`;
     const balance=sheet.querySelector('.purchase-balance');
-    balance.textContent=canAfford?`Bạn có ${me.cash}₫ · Còn ${me.cash-price}₫ sau khi mua`:`Bạn có ${me.cash}₫ · Thiếu ${price-me.cash}₫`;
+    balance.textContent=canAfford?`Bạn có ${formatMoney(me.cash)} · Còn ${formatMoney(me.cash-price)} sau khi mua`:`Bạn có ${formatMoney(me.cash)} · Thiếu ${formatMoney(price-me.cash)}`;
     balance.classList.toggle('short',!canAfford);
     sheet.querySelector('.purchase-selected-label').textContent=names[choice];
-    sheet.querySelector('.purchase-base-rent').textContent=Math.round(Math.max(2,Math.round(tile[2]/10))*SUB_FACTORS[choice])+'₫';
+    sheet.querySelector('.purchase-base-rent').textContent=formatMoney(Math.round(basePropertyRent(i)*SUB_FACTORS[choice]));
     if(choice!==lastPhotoChoice){
       const photo=sheet.querySelector('.purchase-landmark');
       const markup=renderLandmarkPhoto(tile,choice,true);
@@ -358,13 +361,13 @@ function showTileDetail(i,isBuyPrompt=false){
   let b=activeBoard(),d=b[i];
   if(!d)return;
   if(d[1]!=='property'&&d[1]!=='station'&&d[1]!=='company'){
-    let desc=d[1]==='start'?`Qua hoặc dừng tại đây nhận ${game?.pass||200}₫.`
-      :d[1]==='jail'?'Khách ghé thăm bình yên; người bị bắt giam tối đa 3 lượt, đổ đôi ra ngay, hết 3 lượt tự ra (hoặc trả 50₫/dùng thẻ).'
-      :d[1]==='vacation'?`Kỳ nghỉ: đáp vào mất 1 lượt đi${game?.jackpot?` · nhận Quỹ xóm ${game.jackpot}₫`:''}.`
+    let desc=d[1]==='start'?`Qua hoặc dừng tại đây nhận ${formatMoney(game?.pass||200)}.`
+      :d[1]==='jail'?moneyText('Khách ghé thăm bình yên; người bị bắt giam tối đa 3 lượt, đổ đôi ra ngay, hết 3 lượt tự ra (hoặc trả 50₫/dùng thẻ).')
+      :d[1]==='vacation'?`Kỳ nghỉ: đáp vào mất 1 lượt đi${game?.jackpot?` · nhận Quỹ xóm ${formatMoney(game.jackpot)}`:''}.`
       :d[1]==='travel'?'Du lịch: đáp vào được chọn bay tới ô bất kỳ, ô đích xử lý như đáp bình thường.'
       :d[1]==='gotojail'?'Bị đưa thẳng vào tù, không qua Trạm.'
-      :d[1]==='tax'?`Nộp thuế ${d[2]}₫ vào Quỹ xóm.`
-      :d[1]==='nhanpham'?'Rút 1 thẻ Nhân phẩm: nhận hoặc mất từ 15₫ đến 60₫. Mỗi bộ có 10 thẻ may và 10 thẻ xui.'
+      :d[1]==='tax'?`Nộp thuế ${formatMoney(d[2])} vào Quỹ xóm.`
+      :d[1]==='lottery'?'Dừng ở đây để mua tối đa một vé hoặc bỏ qua. Có ba giải, đặc biệt 2 tỷ đồng tiền game.':d[1]==='nhanpham'?moneyText('Rút 1 thẻ Nhân phẩm: nhận hoặc mất từ 15₫ đến 60₫. Mỗi bộ có 10 thẻ may và 10 thẻ xui.')
       :'Rút 1 thẻ ngẫu nhiên (có cơ hội kích hoạt mini-game tri thức!).';
     showModal(`<h2>${esc(d[0])}</h2><p>${esc(desc)}</p>`);
     return;
@@ -384,20 +387,20 @@ function showTileDetail(i,isBuyPrompt=false){
 
   let rentTable='';
   if(d[1]==='property'){
-    let base=Math.max(2,Math.round(d[2]/10));
+    let base=basePropertyRent(i);
     let r=(mult)=>Math.round(base*mult*factor);
     rentTable=`<div class="rent-grid">
-      <div><span>Đất trống</span><b>${r(1)}₫</b></div>
-      <div><span>Đủ bộ màu</span><b>${r(2)}₫</b></div>
-      <div><span>1 nhà</span><b>${r(5)}₫</b></div>
-      <div><span>2 nhà</span><b>${r(10)}₫</b></div>
-      <div><span>3 nhà</span><b>${r(15)}₫</b></div>
-      <div><span>4 nhà</span><b>${r(20)}₫</b></div>
-      <div><span>Khách sạn</span><b>${r(30)}₫</b></div>
-      <div><span>Giá xây 1 nhà</span><b>${housePrice(d[3])}₫</b></div>
+      <div><span>Đất trống</span><b>${formatMoney(r(1))}</b></div>
+      <div><span>Đủ bộ màu</span><b>${formatMoney(r(2))}</b></div>
+      <div><span>1 nhà</span><b>${formatMoney(r(5))}</b></div>
+      <div><span>2 nhà</span><b>${formatMoney(r(10))}</b></div>
+      <div><span>3 nhà</span><b>${formatMoney(r(15))}</b></div>
+      <div><span>4 nhà</span><b>${formatMoney(r(20))}</b></div>
+      <div><span>Khách sạn</span><b>${formatMoney(r(30))}</b></div>
+      <div><span>Giá xây 1 nhà</span><b>${formatMoney(housePrice(d[3]))}</b></div>
     </div>`;
   }else if(d[1]==='station'){
-    rentTable=`<div class="rent-grid"><div><span>1 bến</span><b>25₫</b></div><div><span>2 bến</span><b>50₫</b></div><div><span>3 bến</span><b>100₫</b></div><div><span>4 bến</span><b>200₫</b></div></div>`;
+    rentTable=`<div class="rent-grid"><div><span>1 bến</span><b>${formatMoney(25)}</b></div><div><span>2 bến</span><b>${formatMoney(50)}</b></div><div><span>3 bến</span><b>${formatMoney(100)}</b></div><div><span>4 bến</span><b>${formatMoney(200)}</b></div></div>`;
   }else{
     rentTable=`<div class="rent-grid"><div><span>1 công ty</span><b>4× xúc xắc</b></div><div><span>2 công ty</span><b>10× xúc xắc</b></div></div>`;
   }
@@ -408,7 +411,7 @@ function showTileDetail(i,isBuyPrompt=false){
   let chosenLabel=own!=null&&d[1]==='property'?`<span class="badge">Khu vực: ${esc(getSubAreas(i)[activeSub])} (${factor}x)</span>`:'';
   let buyBtns=canBuyHere
     ?`<div class="formrow buy-footer">
-        <button type="button" class="primary" ${canAfford?'':'disabled'} onclick="window.buySubArea(${activeSub})">${canAfford?`Mua ${buyPrice}₫ · còn ${me.cash-buyPrice}₫`:`Không đủ ${buyPrice}₫ (có ${me?me.cash:0}₫)`}</button>
+        <button type="button" class="primary" ${canAfford?'':'disabled'} onclick="window.buySubArea(${activeSub})">${canAfford?`Mua ${formatMoney(buyPrice)} · còn ${formatMoney(me.cash-buyPrice)}`:`Không đủ ${formatMoney(buyPrice)} (có ${formatMoney(me?me.cash:0)})`}</button>
         <button type="button" class="green" onclick="window.buyDecline()">${auctionOn()?'Đưa đấu giá':'Bỏ qua (không mua)'}</button>
       </div>`
     :'';
@@ -417,13 +420,13 @@ function showTileDetail(i,isBuyPrompt=false){
     ${hero}
     <div class="detail-meta">
       <span class="badge" style="border-color:${COLORS[d[3]]||'#94a3b8'}">${esc(REGION_NAMES[d[3]]||'Tiện ích')}</span>
-      <span class="badge">Giá gốc: ${d[2]}₫</span>
+      <span class="badge">Giá gốc: ${formatMoney(d[2])}</span>
       <span class="badge">Chủ: ${ownerName}${game?.mortgaged?.[i]?' (Thế chấp)':''}</span>
       ${game?.houses?.[i]?`<span class="badge">${game.houses[i]===5?'🏨 Khách sạn':`🏠 ${game.houses[i]} nhà`}</span>`:''}
       ${chosenLabel}
     </div>
     ${d[1]==='property'?renderSubAreaChoices(i,activeSub,canBuyHere):''}
-    ${d[1]==='property'&&getActiveMode()==='vn63'?'<div class="small" style="margin-top:4px">💡 Đủ 3 tỉnh cùng vùng để xây nhà; sở hữu trọn vùng thưởng +150₫ &amp; tăng tiền thuê!</div>':''}
+    ${d[1]==='property'&&getActiveMode()==='vn63'?moneyText('<div class="small" style="margin-top:4px">💡 Đủ 3 tỉnh cùng vùng để xây nhà; sở hữu trọn vùng thưởng +150₫ &amp; tăng tiền thuê!</div>'):''}
     ${rentTable}
     ${buyBtns}
   `);

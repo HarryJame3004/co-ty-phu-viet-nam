@@ -65,16 +65,16 @@ function resolveQuizAnswer(pi,choice,timedOut=false){
     p.cash+=sec.reward;
     p.quizWins=(p.quizWins||0)+1;
     let extra=(sec.diff===3);
-    log(`✅ ${p.name} trả lời ĐÚNG (${sec.correctText})! Nhận +${sec.reward}₫${extra?' + được thêm lượt đổ!':'.'}`);
-    toast(`Đúng rồi! +${sec.reward}₫`);
+    log(`✅ ${p.name} trả lời ĐÚNG (${sec.correctText})! Nhận +${formatMoney(sec.reward)}${extra?' + được thêm lượt đổ!':'.'}`);
+    toast(`Đúng rồi! +${formatMoney(sec.reward)}`);
     sfx('quiz_ok');
-    moneyEffect(`+${sec.reward}₫`);
+    moneyEffect(`+${formatMoney(sec.reward)}`);
     if(sec.reward>=100)triggerConfettiEvent('fest');
     game.pending=null;
     game.phase=extra?'roll':'done';
   }else{
     p.cash-=sec.penalty;
-    log(`${timedOut?'⏰ Hết giờ':'❌ Trả lời sai'}! Đáp án đúng: "${sec.correctText}". ${p.name} mất ${sec.penalty}₫.`);
+    log(`${timedOut?'⏰ Hết giờ':'❌ Trả lời sai'}! Đáp án đúng: "${sec.correctText}". ${p.name} mất ${formatMoney(sec.penalty)}.`);
     toast(timedOut?'Hết giờ!':'Sai mất rồi!');
     sfx('quiz_fail');
     resolveDebt(p);
@@ -93,7 +93,7 @@ function startQuizDuel(pi){
     kind:'quiz_duel',
     player:pi,
     stage:'pick',
-    publicRule:'Chọn 1 đối thủ giải câu hỏi (Toán/Văn/Hóa/Lý/Sinh/Anh/Đức/Code) trong 15s. Đối thủ đúng: bạn mất 100₫; đối thủ sai: bạn thắng 100₫ hoặc đối thủ mất lượt!'
+    publicRule:moneyText('Chọn 1 đối thủ giải câu hỏi (Toán/Văn/Hóa/Lý/Sinh/Anh/Đức/Code) trong 15s. Đối thủ đúng: bạn mất 100₫; đối thủ sai: bạn thắng 100₫ hoặc đối thủ mất lượt!')
   };
   game.phase='pending';
   log(`⚔️ Thách đấu chỉ định: ${game.players[pi].name} đang chọn đối thủ.`);
@@ -113,7 +113,7 @@ function resolveQuizDuel(choice,timedOut=false){
     target.cash+=100;
     target.quizWins=(target.quizWins||0)+1;
     target.duelWins=(target.duelWins||0)+1;
-    log(`🛡️ ${target.name} giải ĐÚNG (${sec.correctText})! ${challenger.name} trả 100₫ cho ${target.name}.`);
+    log(`🛡️ ${target.name} giải ĐÚNG (${sec.correctText})! ${challenger.name} trả ${formatMoney(100)} cho ${target.name}.`);
     sfx('quiz_ok');
     triggerConfettiEvent('fest');
   }else{
@@ -124,7 +124,7 @@ function resolveQuizDuel(choice,timedOut=false){
     }else{
       target.cash-=100;
       challenger.cash+=100;
-      log(`⚔️ ${target.name} ${timedOut?'hết giờ':'trả lời sai'} (đáp án: ${sec.correctText})! ${target.name} mất 100₫ cho ${challenger.name}.`);
+      log(`⚔️ ${target.name} ${timedOut?'hết giờ':'trả lời sai'} (đáp án: ${sec.correctText})! ${target.name} mất ${formatMoney(100)} cho ${challenger.name}.`);
     }
     sfx('quiz_fail');
   }
@@ -154,7 +154,7 @@ function startSpeedQuiz(){
     returnPhase:game.phase
   };
   game.phase='pending';
-  log(`🔔 RUNG CHUÔNG VÀNG CẢ PHÒNG (${game.pending.subjectLabel}): Ai bấm đúng đầu tiên nhận +100₫!`);
+  log(`🔔 RUNG CHUÔNG VÀNG CẢ PHÒNG (${game.pending.subjectLabel}): Ai bấm đúng đầu tiên nhận +${formatMoney(100)}!`);
   scheduleHostMiniTimeout(durationMs,()=>finishSpeedQuizTimeout());
   render();persist();
 }
@@ -179,7 +179,7 @@ function startRps(pi){
     kind:'rps',
     player:pi,
     stage:'pick',
-    publicRule:'Oẳn tù tì cược 50–150₫. Hai bên chọn bí mật Búa/Bao/Kéo (chỉ host giữ cho đến khi mở).'
+    publicRule:moneyText('Oẳn tù tì cược 50–150₫. Hai bên chọn bí mật Búa/Bao/Kéo (chỉ host giữ cho đến khi mở).')
   };
   game.phase='pending';
   log(`✌️ ${game.players[pi].name} mở kèo Oẳn tù tì cược tiền!`);
@@ -199,17 +199,17 @@ function resolveRps(timedOut=false){
     log('✌️ Oẳn tù tì hủy do cả hai hết giờ chọn.');
   }else if(ca&&!cb){
     b.cash-=x.bet;a.cash+=x.bet;a.duelWins=(a.duelWins||0)+1;
-    log(`✌️ ${b.name} hết giờ chọn! ${a.name} thắng ${x.bet}₫.`);
+    log(`✌️ ${b.name} hết giờ chọn! ${a.name} thắng ${formatMoney(x.bet)}.`);
   }else if(!ca&&cb){
     a.cash-=x.bet;b.cash+=x.bet;b.duelWins=(b.duelWins||0)+1;
-    log(`✌️ ${a.name} hết giờ chọn! ${b.name} thắng ${x.bet}₫.`);
+    log(`✌️ ${a.name} hết giờ chọn! ${b.name} thắng ${formatMoney(x.bet)}.`);
   }else if(ca===cb){
     log(`✌️ Oẳn tù tì HÒA: cả hai cùng ra ${label[ca]}. Không ai mất tiền!`);
   }else{
     let aWin=(ca==='rock'&&cb==='scissors')||(ca==='paper'&&cb==='rock')||(ca==='scissors'&&cb==='paper');
     let winP=aWin?a:b,loseP=aWin?b:a;
     loseP.cash-=x.bet;winP.cash+=x.bet;winP.duelWins=(winP.duelWins||0)+1;
-    log(`✌️ ${a.name} (${label[ca]}) vs ${b.name} (${label[cb]}): ${winP.name} thắng ${x.bet}₫!`);
+    log(`✌️ ${a.name} (${label[ca]}) vs ${b.name} (${label[cb]}): ${winP.name} thắng ${formatMoney(x.bet)}!`);
     sfx('cash');
     if(x.bet>=100)triggerConfettiEvent('fest');
   }
@@ -275,8 +275,8 @@ function hostMinigamePending(q){
       let p=game.players[idx];
       p.cash+=100;
       p.quizWins=(p.quizWins||0)+1;
-      log(`🔔 ${p.name} bấm đúng nhanh nhất ("${sec.correctText}")! Nhận +100₫.`);
-      sfx('quiz_ok');moneyEffect(`+100₫`);
+      log(`🔔 ${p.name} bấm đúng nhanh nhất ("${sec.correctText}")! Nhận +${formatMoney(100)}.`);
+      sfx('quiz_ok');moneyEffect(`+${formatMoney(100)}`);
       triggerConfettiEvent('fest');
       game.pending=null;
       game.phase=x.returnPhase||'roll';
@@ -306,7 +306,7 @@ function hostMinigamePending(q){
       x.submitted=[];
       let durationMs=15000;
       x.endsAt=Date.now()+durationMs;x.durationMs=durationMs;
-      log(`✌️ ${game.players[x.player].name} vs ${game.players[t].name} cược ${bet}₫ — chọn bí mật Búa/Bao/Kéo!`);
+      log(`✌️ ${game.players[x.player].name} vs ${game.players[t].name} cược ${formatMoney(bet)} — chọn bí mật Búa/Bao/Kéo!`);
       scheduleHostMiniTimeout(durationMs,()=>resolveRps(true));
       render();persist();
       return true;
@@ -331,7 +331,7 @@ function hostMinigamePending(q){
 const CHALLENGE_TITLES={
   quiz:'🧠 Thử thách trí tuệ',quiz_duel:'⚔️ Thách đấu trí tuệ',speed_quiz:'🔔 Rung chuông vàng',
   rps:'✌️ Oẳn tù tì',abcd:'🔒 Swap ABCD',cash:'💱 Swap tiền',
-  land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất'
+  land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất',lottery:'🎟️ Cửa hàng vé số'
 };
 let challengeMarkup='',challengeStage='';
 $('#pendingBox').addEventListener('cancel',e=>e.preventDefault());
@@ -339,7 +339,7 @@ $('#pendingBox').addEventListener('cancel',e=>e.preventDefault());
 function renderPendingPopup(){
   const dialog=$('#pendingBox'), content=$('#challengeContent'), q=game?.pending;
   const notice=$('#toast');
-  const title=game?.started&&q&&CHALLENGE_TITLES[q.kind];
+  const title=game?.started&&q&&(q.kind!=='lottery'||canUseLotteryPopup(q))&&CHALLENGE_TITLES[q.kind];
   // Card reveal comes first, including on guests receiving state while it is still visible.
   if(!title||document.querySelector('.card-flip-modal')){
     if(dialog.open)dialog.close();
@@ -409,7 +409,7 @@ function minigamePendingUI(q){
     let optsHtml=q.opts.map((opt,idx)=>`<button type="button" class="quiz-opt" ${canAns?'':'disabled'} onclick="window.miniQuizAnswer(${idx})"><b>${['A','B','C','D'][idx]}.</b> ${esc(opt)}</button>`).join('');
     return `<div class="minigame-box">
       <div><b>🧠 ${esc(q.reason)}</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
-      <div class="small">${esc(game.players[q.player].name)} đang giải · Đúng +${q.reward}₫${q.diff===3?' + Thêm lượt':''} · Sai -${q.penalty}₫</div>
+      <div class="small">${esc(game.players[q.player].name)} đang giải · Đúng +${formatMoney(q.reward)}${q.diff===3?' + Thêm lượt':''} · Sai -${formatMoney(q.penalty)}</div>
       ${renderTimerHtml(q)}
       <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
       <div class="quiz-opts">${optsHtml}</div>
@@ -423,7 +423,7 @@ function minigamePendingUI(q){
       return `<div class="minigame-box">
         <b>⚔️ Thách đấu chỉ định</b>
         <div class="small">${esc(q.publicRule)}</div>
-        <div class="formrow"><select id="duelTarget">${others}</select><select id="duelPenalty"><option value="cash">Thua mất 100₫</option><option value="skip">Thua mất 1 lượt</option></select></div>
+        <div class="formrow"><select id="duelTarget">${others}</select><select id="duelPenalty"><option value="cash">Thua mất ${formatMoney(100)}</option><option value="skip">Thua mất 1 lượt</option></select></div>
         <button type="button" class="primary" onclick="window.miniDuelPick()">Gửi thách đấu!</button>
       </div>`;
     }
@@ -431,7 +431,7 @@ function minigamePendingUI(q){
     let optsHtml=q.opts.map((opt,idx)=>`<button type="button" class="quiz-opt" ${canAns?'':'disabled'} onclick="window.miniDuelAnswer(${idx})"><b>${['A','B','C','D'][idx]}.</b> ${esc(opt)}</button>`).join('');
     return `<div class="minigame-box">
       <div><b>⚔️ Thách đấu: ${esc(game.players[q.player].name)} 🆚 ${esc(game.players[q.target].name)}</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
-      <div class="small">${esc(game.players[q.target].name)} trả lời trong 15s (${q.penaltyMode==='skip'?'sai mất lượt':'sai mất 100₫'}, đúng ăn 100₫)</div>
+      <div class="small">${esc(game.players[q.target].name)} trả lời trong 15s (${q.penaltyMode==='skip'?'sai mất lượt':moneyText('sai mất 100₫')}, đúng ăn ${formatMoney(100)})</div>
       ${renderTimerHtml(q)}
       <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
       <div class="quiz-opts">${optsHtml}</div>
@@ -443,7 +443,7 @@ function minigamePendingUI(q){
     let optsHtml=q.opts.map((opt,idx)=>`<button type="button" class="quiz-opt" ${locked?'disabled':''} onclick="window.miniSpeedAnswer(${idx})"><b>${['A','B','C','D'][idx]}.</b> ${esc(opt)}</button>`).join('');
     return `<div class="minigame-box">
       <div><b>🔔 Rung chuông vàng cả phòng!</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
-      <div class="small">Ai bấm đúng đầu tiên nhận +100₫! ${locked?'(Bạn đã bị khóa lượt câu này)':''}</div>
+      <div class="small">Ai bấm đúng đầu tiên nhận +${formatMoney(100)}! ${locked?'(Bạn đã bị khóa lượt câu này)':''}</div>
       ${renderTimerHtml(q)}
       <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
       <div class="quiz-opts">${optsHtml}</div>
@@ -457,7 +457,7 @@ function minigamePendingUI(q){
       return `<div class="minigame-box">
         <b>✌️ Oẳn tù tì cược tiền</b>
         <div class="small">${esc(q.publicRule)}</div>
-        <div class="formrow"><select id="rpsTarget">${others}</select><select id="rpsBet"><option value="50">Cược 50₫</option><option value="100">Cược 100₫</option><option value="150">Cược 150₫</option></select></div>
+        <div class="formrow"><select id="rpsTarget">${others}</select><select id="rpsBet"><option value="50">Cược ${formatMoney(50)}</option><option value="100">Cược ${formatMoney(100)}</option><option value="150">Cược ${formatMoney(150)}</option></select></div>
         <button type="button" class="primary" onclick="window.miniRpsPick()">Mở kèo!</button>
       </div>`;
     }
@@ -465,7 +465,7 @@ function minigamePendingUI(q){
     let already=(q.submitted||[]).includes(myIdx);
     let canPick=isParticipant&&!already;
     return `<div class="minigame-box">
-      <b>✌️ Oẳn tù tì (${q.bet}₫): ${esc(game.players[q.player].name)} 🆚 ${esc(game.players[q.target].name)}</b>
+      <b>✌️ Oẳn tù tì (${formatMoney(q.bet)}): ${esc(game.players[q.player].name)} 🆚 ${esc(game.players[q.target].name)}</b>
       <div class="small">Đã khóa: ${(q.submitted||[]).length}/2 người</div>
       ${renderTimerHtml(q)}
       <div class="formrow">

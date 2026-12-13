@@ -32,6 +32,8 @@ const LICENSED_PORTRAITS = {
   "vladimir-putin": "characters/images/vladimir-putin/commons-portrait.jpg"
 };
 const CHARACTER_BADGES = {
+  "co-gai-ao-dai": "characters/images/co-gai-ao-dai/user-portrait.png",
+  "chu-cong-an": "characters/images/chu-cong-an/user-portrait.png",
   "lamborghini": "characters/images/lamborghini/brand-badge.webp",
   "ferrari": "characters/images/ferrari/brand-badge.webp",
   "bugatti": "characters/images/bugatti/brand-badge.webp",

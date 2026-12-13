@@ -57,3 +57,5 @@ Logo được hiển thị để nhận diện hãng trong bộ chọn, không h
 ## Hình minh họa trong game
 
 Học sinh và 15 trường dùng hình minh họa do trò chơi vẽ, không phải ảnh chụp hay logo chính thức của trường. Quang Linh Vlogs, Lâm Vlog, Hằng Du Mục, Bình Gold và ViruSs dùng biểu tượng chủ đề, không phải ảnh chân dung.
+
+Cô gái áo dài và Pikachu 500k dùng ảnh do chủ dự án gửi. Tệp hiển thị giữ nguyên nội dung và chữ có sẵn trong ảnh.

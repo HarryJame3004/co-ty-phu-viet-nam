@@ -33,6 +33,8 @@ game/
 
 ## Các tính năng đã triển khai
 
+Hoa đào và hoa mai bay nhẹ từng đợt; tắt khi ẩn trang hoặc bật giảm chuyển động.
+
 0. **Sảnh vào game đơn giản + link mời**: mở trang chỉ thấy thẻ vào game căn giữa (không preview bàn cờ/dải ảnh), không tài khoản — đặt tên, chọn nhân vật, tạo phòng hoặc vào phòng. Host tạo phòng xong thấy link mời `kernova.click/?room=MÃ` kèm nút Chép link/Chia sẻ trong phòng chờ; khách mở link thì mã tự điền, ẩn chọn chế độ bàn, chỉ đặt tên + chọn nhân vật + bấm Vào phòng. Vẫn nhập mã thủ công được. Tối ưu điện thoại (một cột, nút to, không tràn ngang) và laptop (thẻ căn giữa).
 
 1. **Một bàn cờ duy nhất**:
@@ -40,10 +42,11 @@ game/
    - Ván mới dùng 84 ô: 63 ô đất, 5 ô Cơ hội, 6 ô Khí vận và 3 cửa hàng vé số (trái, phải và cạnh trên). Khách vẫn vào được phòng 72 ô và 80 ô cũ mà không bị đổi giá.
    - Vòng quay vốn 500–1.000 triệu ₫, theo nấc 50 triệu. Hai ô đắt nhất là TP.HCM (sát Trạm khi về đích) và Hà Nội (đối xứng). Giá ba khu vực tham chiếu tương quan thị trường và đã cân lại theo [ghi chú giá](LAND-PRICE-NOTES.md). Đơn vị hiển thị ván mới là triệu/tỷ đồng trong game, không quy đổi ra tiền thật.
    - Vé số: 1/2/3 triệu ₫, tối đa một vé mỗi lần dừng, có thể bỏ qua. Giải đặc biệt 2 tỷ ₫ với xác suất 1 trên 1.000.000; hai giải nhỏ 2×/4× giá vé.
-   - Trong bản 63 tỉnh: sở hữu **từ 3 tỉnh cùng vùng** được xây nhà; sở hữu **trọn vùng** nhận thưởng **Combo Đủ Vùng +150₫** và tăng tiền thuê vùng.
+   - Ván mới: sở hữu đủ 3 lô **trong cùng một tỉnh** mới được xây. Màu vùng chỉ để phân biệt. Ván cũ giữ nguyên luật xây và tiền thưởng vùng.
 2. **Panel chi tiết ô đất + thẻ khu vực con + ảnh địa danh**:
    - Bấm bất kỳ ô nào hoặc khi đáp vào ô chưa chủ đều mở panel chi tiết có ảnh thật (12 địa danh từ `PLACE_IMAGES`) hoặc SVG phong cảnh theo vùng miền.
-   - Mỗi ô đất có **3 khu vực con** với giá riêng; đấu giá đất trống bắt đầu ở 80% giá Vùng ven và người thắng nhận khu vực đó.
+   - Mỗi tỉnh có **3 lô sở hữu riêng**: Bình thường, Trung bình, Cao cấp. Đáp ngẫu nhiên đúng lô có chủ thì trả tiền thuê lô đó; nếu tỉnh còn lô trống, có thể chọn mua một lô còn trống. Có thể đề nghị đổi nhiều lô hoặc trả tiền mua lại, chỉ chuyển nếu chủ đồng ý.
+   - **5 cấp xây:** Nhà cấp 1–4 rồi Khách sạn. Giá mỗi cấp bám theo giá đất Trung bình; tiền thuê tính trên giá lô đã đáp và tăng theo cấp.
 3. **Mini-game kiến thức & Ngân hàng 160 câu hỏi (`09-questions.js` + `09-minigame.js`)**:
    - 10 môn học × 16 câu = **160 câu** (Toán, Văn, Lý, Hóa, Sử, Địa, Sinh chia 3 mức lớp 1-5 / 6-9 / 10-12; thêm Lập trình Python/C++/JS/thuật toán, Tiếng Anh và Tiếng Đức).
    - Kích hoạt qua thẻ hoặc 25% xác suất khi đáp ô Cơ hội / Khí vận, thẻ lật trước khi bắt đầu đồng hồ 12–15 giây; đáp án đúng chỉ host giữ (`hostQuizSecret`), không broadcast cho khách trước khi chấm.

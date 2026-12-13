@@ -31,6 +31,12 @@ function luckyPracticeDice(p, bias, rng=Math.random) {
       case 'vacation':score-=35;break;
       case 'chance':case 'luck':score+=bias>0?40:-38;break;
       case 'property':case 'station':case 'company':
+        if(usesLots()&&tile[1]==='property'){
+          const assets=lotsAt(target);
+          if(!p.noBuyTurn&&assets.some(id=>game.owners[id]===null&&p.cash>=landValue(id)))score+=58;
+          if(!p.rentShield)score-=assets.reduce((sum,id)=>game.owners[id]!=null&&game.owners[id]!==mine&&!game.mortgaged[id]?sum+(65+Math.min(45,rentFor(id,steps)))/3:sum,0);
+          break;
+        }
         if(own===null && !p.noBuyTurn && p.cash>=tile[2]) score+=58;
         else if(own!==null && own!==mine && !game.mortgaged[target] && !p.rentShield) score-=65+Math.min(45,rentFor(target,steps));
         break;

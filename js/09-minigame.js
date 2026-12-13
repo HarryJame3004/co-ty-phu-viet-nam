@@ -5,6 +5,22 @@ function quizIdentity(pi){
   const p=game.players[pi];
   return {name:p.name,character:p.charId?getCharacter(p.charId).name:''};
 }
+function quizResponder(q){
+  if(q.kind==='quiz_duel'&&q.stage==='answer')return q.target;
+  if(q.kind==='quiz'||q.kind==='speed_quiz'&&(q.singleResponder??online))return q.player;
+  return null;
+}
+function canAnswerQuiz(q,pi){
+  const responder=quizResponder(q);
+  return Number.isInteger(pi)&&pi>=0&&!!game.players[pi]&&!game.players[pi].out&&
+    (responder===null||pi===responder)&&!(q.locked||[]).includes(pi);
+}
+function quizRoleMessage(q,pi){
+  const responder=quizResponder(q);
+  if(responder===null)return (q.locked||[]).includes(pi)?'Bạn đã gửi đáp án.':'';
+  const label=quizIdentity(responder);
+  return `Người trả lời: <b>${esc(label.character||label.name)}</b>. ${pi===responder?'Đến lượt bạn chọn đáp án.':'Bạn chỉ xem, không thể chọn đáp án.'}`;
+}
 function quizAttempt(pi,q,choice,ok,timedOut=false,cashDelta=0,skipped=false){
   return {...quizIdentity(pi),choice:timedOut?null:q.opts[choice],ok,timedOut,cashDelta,skipped};
 }
@@ -36,7 +52,7 @@ function quizResultUI(r){
 }
 window.submitQuizChoice=(action,choice,questionId)=>{
   const q=game?.pending;
-  if(!q||(q.questionId??null)!==questionId)return;
+  if(!q||(q.questionId??null)!==questionId||!canAnswerQuiz(q,game.players.findIndex(p=>p.id===myId)))return;
   submitPending(action,questionId===null?{choice}:{choice,questionId});
 };
 function quizOptionButtons(q,action,disabled){
@@ -215,7 +231,7 @@ function startSpeedQuiz(){
   let durationMs=12000;
   hostQuizSecret={questionId,ans:picked.ans,correctText:picked.opts[picked.ans]};
   game.pending={
-    kind:'speed_quiz',questionId,
+    kind:'speed_quiz',questionId,singleResponder:online,
     player:game.turn,
     subject:picked.subject,
     subjectLabel:SUBJECT_LABELS[picked.subject]||picked.subject,
@@ -228,7 +244,7 @@ function startSpeedQuiz(){
     returnPhase:game.phase
   };
   game.phase='pending';
-  log(`🔔 RUNG CHUÔNG VÀNG CẢ PHÒNG (${game.pending.subjectLabel}): Đúng đầu tiên +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)}`);
+  log(`🔔 RUNG CHUÔNG VÀNG (${game.pending.subjectLabel}): ${online?(quizIdentity(game.turn).character||game.players[game.turn].name)+' trả lời':'Cả bàn thi trả lời'}. Đúng +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)}`);
   scheduleHostMiniTimeout(durationMs,()=>finishSpeedQuizTimeout());
   render();persist();
 }
@@ -345,8 +361,9 @@ function hostMinigamePending(q){
   }
 
   if(x.kind==='speed_quiz'&&q.action==='speed_answer'){
+    if(!canAnswerQuiz(x,idx))return true;
     if(expired){finishSpeedQuizTimeout();return true}
-    if(!validChoice||(x.locked||[]).includes(idx))return true;
+    if(!validChoice)return true;
     let sec=hostQuizSecret;
     if(!sec||sec.questionId!==x.questionId)return true;
     const ok=choice===sec.ans;
@@ -371,11 +388,12 @@ function hostMinigamePending(q){
       x.locked.push(idx);
       log(`❌ ${p.name} bấm sai trong Rung chuông vàng, mất ${formatMoney(SPEED_QUIZ_PENALTY)}.`);
       resolveDebt(p);
-      if(x.locked.length>=game.players.filter(p=>!p.out).length){
+      if(quizResponder(x)!==null||x.locked.length>=game.players.filter(p=>!p.out).length){
         clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
         const ct=sec.correctText;hostQuizSecret=null;
-        publishQuizResult(x,sec,x.attempts,'Cả phòng đều trả lời sai.');
-        log(`🔔 Cả phòng đều sai! Đáp án đúng là "${ct}".`);
+        const reason=quizResponder(x)!==null?'Người được chỉ định trả lời sai.':'Cả phòng đều trả lời sai.';
+        publishQuizResult(x,sec,x.attempts,reason);
+        log(`🔔 ${reason} Đáp án đúng là "${ct}".`);
         game.pending=null;
         game.phase=x.returnPhase||'roll';
       }
@@ -508,11 +526,11 @@ function minigamePendingUI(q){
   let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('');
 
   if(q.kind==='quiz'){
-    let canAns=myIdx===q.player;
+    let canAns=canAnswerQuiz(q,myIdx);
     let optsHtml=quizOptionButtons(q,'quiz_answer',!canAns);
     return `<div class="minigame-box">
       <div><b>🧠 ${esc(q.reason)}</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
-      <div class="small">${esc(game.players[q.player].name)} đang giải · Đúng +${formatMoney(q.reward)}${q.diff===3?' + Thêm lượt':''} · Sai -${formatMoney(q.penalty)}</div>
+      <div class="small">${quizRoleMessage(q,myIdx)} · Đúng +${formatMoney(q.reward)}${q.diff===3?' + Thêm lượt':''} · Sai -${formatMoney(q.penalty)}</div>
       ${renderTimerHtml(q)}
       <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
       <div class="quiz-opts">${optsHtml}</div>
@@ -530,11 +548,12 @@ function minigamePendingUI(q){
         <button type="button" class="primary" onclick="window.miniDuelPick()">Gửi thách đấu!</button>
       </div>`;
     }
-    let canAns=myIdx===q.target;
+    let canAns=canAnswerQuiz(q,myIdx);
     let optsHtml=quizOptionButtons(q,'duel_answer',!canAns);
     return `<div class="minigame-box">
       <div><b>⚔️ Thách đấu: ${esc(game.players[q.player].name)} 🆚 ${esc(game.players[q.target].name)}</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
-      <div class="small">${esc(game.players[q.target].name)} trả lời trong 15s (${q.penaltyMode==='skip'?'sai mất lượt':moneyText('sai mất 100₫')}, đúng ăn ${formatMoney(100)})</div>
+      <div class="small">${quizRoleMessage(q,myIdx)}</div>
+      <div class="small">Trả lời đúng: người thách đấu trả ${formatMoney(100)} cho người trả lời. Sai: ${q.penaltyMode==='skip'?'người trả lời mất một lượt':'người trả lời trả '+formatMoney(100)+' cho người thách đấu'}. Người xem không mất tiền.</div>
       ${renderTimerHtml(q)}
       <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
       <div class="quiz-opts">${optsHtml}</div>
@@ -542,11 +561,12 @@ function minigamePendingUI(q){
   }
 
   if(q.kind==='speed_quiz'){
-    let locked=myIdx<0||(q.locked||[]).includes(myIdx)||game.players[myIdx]?.out;
+    const single=quizResponder(q)!==null;
+    const locked=!canAnswerQuiz(q,myIdx);
     let optsHtml=quizOptionButtons(q,'speed_answer',locked);
     return `<div class="minigame-box">
-      <div><b>🔔 Rung chuông vàng cả phòng!</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
-      <div class="small">Đúng đầu tiên +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)} ${locked?'(Bạn đã gửi đáp án cho câu này)':''}</div>
+      <div><b>🔔 Rung chuông vàng${single?'':' cả phòng'}!</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
+      <div class="small">${single?'Đúng':'Đúng đầu tiên'} +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)}<br>${quizRoleMessage(q,myIdx)}</div>
       <div class="quiz-speed-attempts" aria-live="polite">${quizAnswerLines(q.attempts||[])}</div>
       ${renderTimerHtml(q)}
       <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>

@@ -1,4 +1,14 @@
-# Giá đất tham chiếu cho bản 63 tỉnh
+# Giá đất trong game
+
+## Bàn hiện tại: 34 tỉnh, thành
+
+- Danh mục đối chiếu [Quyết định 19/2025/QĐ-TTg](https://xaydungchinhsach.chinhphu.vn/bang-danh-muc-va-ma-so-cua-34-tinh-thanh-moi-cac-don-vi-hanh-chinh-cap-xa-moi-11925070418263625.htm) và [Nghị quyết 202/2025/QH15](https://vanban.chinhphu.vn/?classid=0&docid=213930&pageid=27160).
+- Tiền game, không phải giá thị trường. Vốn 500–1.000 triệu; mọi lô đều mua được ngay cả tại mức vốn thấp nhất. Giá phổ thông 55–330 triệu. Hệ số Bình thường/Cao cấp là 0,67/1,38 của giá Trung bình, làm tròn 5 triệu. Thuế là 65 triệu, còn cách tính thuê, nâng cấp và qua Trạm không đổi.
+- Hà Nội 205/320/420 triệu; TP.HCM 220/340/450 triệu. Hai ô premium nằm đối xứng. Ví dụ Lai Châu 55/85/115 triệu và Đà Nẵng 160/240/330 triệu. Ba lô của hai đô thị premium cộng lại vẫn lớn hơn vốn thấp, phù hợp mua dần hoặc trao đổi để xây.
+- Giá, ô, và thứ tự lô giữ nguyên trong phòng đã tạo theo bản trước.
+
+## Lưu trữ: bản 63 tỉnh
+
 
 Đối chiếu ngày 13/12/2026. Các mức dưới đây là **giá rao hoặc dải gợi ý trên tin đăng**, không phải giá đã giao dịch, bảng giá nhà nước hay thẩm định từng thửa. Tên tỉnh/quận trong game theo bản đồ 63 tỉnh trước đây. Khác loại đất, ngõ/mặt tiền, giấy tờ và diện tích thì giá có thể lệch nhiều.
 

@@ -8,19 +8,19 @@ Thư mục mã nguồn dạng module cho bản web một file duy nhất (`game/
 game/
 ├── index.template.html   # Khung HTML + placeholder {{CSS}} và {{JS}}
 ├── css/
-│   └── game.css          # Toàn bộ CSS (bàn 84 ô, lật thẻ, pháo giấy, responsive)
+│   └── game.css          # Toàn bộ CSS (bàn 52 ô, lật thẻ, pháo giấy, responsive)
 ├── js/
 │   ├── 00-characters.js  # Sinh tự động bởi build.mjs từ characters/characters.json (không sửa tay)
 │   ├── 00-images.js      # `PLACE_IMAGES`: 12 ảnh WebP base64 địa danh Việt Nam
-│   ├── 01-data.js        # `KEY`, `URLBASE`, `COLORS`, `VN63_DATA` (84 ô), `SUB_AREAS`, helpers
+│   ├── 01-data.js        # `KEY`, `URLBASE`, `COLORS`, `VN34_DATA` (52 ô) và các bàn cũ, `SUB_AREAS`, helpers
 │   ├── 02-audio.js       # SFX (xúc xắc, mua đất, quiz...), nhạc nền tùy chọn từ music/, pháo giấy/lì xì, minh họa SVG từng thẻ & `cardFlip`
 │   ├── 02-characters.js  # Chọn nhân vật ở sảnh, SVG nhân vật gốc, avatar/quân cờ, chống trùng nhân vật
-│   ├── 03-board.js       # `posStyle`, `renderBoard` (84 ô, Bác sĩ Tú), panel chi tiết khu vực, gallery sảnh
+│   ├── 03-board.js       # `posStyle`, `renderBoard` (52 ô, Bác sĩ Tú), panel chi tiết khu vực, gallery sảnh
 │   ├── 04-engine.js      # `newGame`, `render`, `actions`, `roll`, `moveSteps`, `land`, `rentFor`, `buy`, combo vùng
 │   ├── 05-auction.js     # `startAuction`, `advanceBid`, `auctionBid`, `auctionPass`, `auctionContinue`, nhóm Tù
 │   ├── 06-cards.js       # `decks` (thẻ Việt Nam mới + SVG riêng), `startSwap`, `startBrokerSell`, `nextTurn`, `build`, `mortgage`
 │   ├── 07-trade.js       # Trao đổi, xếp hạng mở rộng, modal, `window.*` bindings
-│   ├── 08-net.js         # Supabase Realtime host-authoritative, đồng bộ bàn 63 tỉnh, chat
+│   ├── 08-net.js         # Supabase Realtime host-authoritative, đồng bộ nhiều phiên bản bàn cờ, chat
 │   ├── 09-minigame.js    # Mini-game đố vui, Thách đấu chỉ định, Rung chuông vàng, Oẳn tù tì (đáp án giữ ở host)
 │   └── 09-questions.js   # Ngân hàng 160 câu hỏi 10 môn (Toán, Văn, Lý, Hóa, Sử, Địa, Sinh, Lập trình, Anh, Đức)
 ├── characters/           # characters.json (69 nhân vật) + images/<id>.* hình cố định + README hướng dẫn
@@ -40,8 +40,8 @@ Hoa đào và hoa mai bay nhẹ từng đợt; tắt khi ẩn trang hoặc bật
 0. **Sảnh vào game đơn giản + link mời**: mở trang chỉ thấy thẻ vào game căn giữa (không preview bàn cờ/dải ảnh), không tài khoản — đặt tên, chọn nhân vật, tạo phòng hoặc vào phòng. Host tạo phòng xong thấy link mời `kernova.click/?room=MÃ` kèm nút Chép link/Chia sẻ trong phòng chờ; khách mở link thì mã tự điền, ẩn chọn chế độ bàn, chỉ đặt tên + chọn nhân vật + bấm Vào phòng. Vẫn nhập mã thủ công được. Tối ưu điện thoại (một cột, nút to, không tràn ngang) và laptop (thẻ căn giữa).
 
 1. **Một bàn cờ duy nhất**:
-   - **63 Tỉnh Thành Việt Nam (84 ô, lưới 22×22)** chia theo 8 vùng miền (`Tây Bắc`, `Đông Bắc`, `Đồng bằng sông Hồng`, `Bắc Trung Bộ`, `Nam Trung Bộ`, `Tây Nguyên`, `Đông Nam Bộ`, `Tây Nam Bộ`).
-   - Ván mới dùng 84 ô: 63 ô đất, 5 ô Cơ hội, 6 ô Khí vận và 3 cửa hàng vé số (trái, phải và cạnh trên). Khách vẫn vào được phòng 72 ô và 80 ô cũ mà không bị đổi giá.
+   - **34 tỉnh, thành Việt Nam (52 ô, lưới 14×14)** theo các đơn vị hành chính hiện hành.
+   - 34 ô đất gồm 102 lô độc lập, 4 ô Cơ hội, 4 ô Khí vận, 3 cửa hàng vé số và các ô đặc biệt còn lại. Khách vẫn vào được phòng 72, 80 hoặc 84 ô cũ; thứ tự và giá cũ giữ nguyên.
    - Vòng quay vốn 500 triệu–1 tỷ ₫, theo nấc 50 triệu. Hai ô đắt nhất là TP.HCM (sát Trạm khi về đích) và Hà Nội (đối xứng). Giá ba khu vực tham chiếu tương quan thị trường và đã cân lại theo [ghi chú giá](LAND-PRICE-NOTES.md). Đơn vị hiển thị ván mới là triệu/tỷ đồng trong game, không quy đổi ra tiền thật.
    - Vé số: 1/2/3 triệu ₫, tối đa một vé mỗi lần dừng, có thể bỏ qua. Giải đặc biệt 2 tỷ ₫ với xác suất 1 trên 1.000.000; hai giải nhỏ 2×/4× giá vé.
    - Ván mới: sở hữu đủ 3 lô **trong cùng một tỉnh** mới được xây. Màu vùng chỉ để phân biệt. Ván cũ giữ nguyên luật xây và tiền thưởng vùng.

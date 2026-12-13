@@ -1,13 +1,12 @@
-function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=false,{skipStartingCash=false}={}){
+function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=false){
   clearMiniTimers();
   lastAutoDetailKey='';lastShownCardSeq=0;lastConfettiSeq=0;lastDiceSeqShown=null;
   online=net;
   myId=net?myId:'local';
   let mode=BOARD_MODE;
   let len=assetSlots({boardMode:mode});
-  let startCash=skipStartingCash?(speed==='fast'?1000:1500):0;
   let makeP=(id,nm,pc,human,charId)=>({
-    id,name:nm,piece:pc,charId,cash:startCash,pos:0,out:false,jail:0,jailCards:0,properties:[],human,
+    id,name:nm,piece:pc,charId,cash:0,pos:0,out:false,jail:0,jailCards:0,properties:[],human,isBot:!human,
     skipTurns:0,rentShield:0,buildDiscount:0,noBuyTurn:false,quizWins:0,duelWins:0,mortgages:0
   });
   let myChar=assignCharId(selectedCharId,[]).char;
@@ -19,7 +18,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     for(let i=0;i<n;i++){
       let pc=colors.find(x=>!taken.has(x));taken.add(pc);
       let botChar=pickAvailableChar(takenChars);takenChars.add(botChar.id);
-      ps.push(makeP('bot-'+i,['Bảy','Mận','Tư'][i]||'Máy',pc,false,botChar.id));
+      ps.push(makeP('bot-'+i,botChar.name,pc,false,botChar.id));
     }
   }
   game={
@@ -33,10 +32,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
   };
   $('#lobby').classList.add('hidden');
   $('#game').classList.remove('hidden');
-  if(!net){
-    if(skipStartingCash)log(`Ván test bắt đầu. Mỗi người nhận ${formatMoney(startCash)}.`);
-    else beginStartingCash();
-  }
+  if(!net)beginStartingCash();
   render();
   if(net&&isHost)broadcastState();
 }
@@ -46,13 +42,7 @@ function current(){return game.players[game.turn]}
 function activeHuman(){return !online||(!!game&&!!current()&&current().id===myId)}
 function myPlayer(){return !game?null:online?game.players.find(p=>p.id===myId):current()}
 
-function diceRoll(lucky=false,p=null){
-  const bias=p?luckyBias(p):0;
-  if(bias) return luckyPracticeDice(p,bias);
-  if(lucky){
-    let a=4+Math.floor(Math.random()*3),b=Math.random()<.36?a:4+Math.floor(Math.random()*3);
-    return[a,b];
-  }
+function diceRoll(){
   return[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
 }
 
@@ -66,19 +56,14 @@ function copyRoomCode(){
 
 function startOnlineGame(){
   if(!isHost||!game||game.started)return;
-  if(game.characterLobby&&!game.testMode&&!allCharactersReady())return toast('Mọi người cần xác nhận nhân vật trước khi bắt đầu.');
-  if(game.players.length<1)return toast('Cần ít nhất 1 người chơi để bắt đầu.');
+  const blocker=roomStartBlock();
+  if(blocker)return toast(blocker);
   game.started=true;
   game.phase='roll';
   game.turn=0;
   let modeLabel=`63 Tỉnh Thành (${boardLen()} ô)`;
-  if(game.testMode){
-    for(const p of game.players)p.cash=game.speed==='fast'?1000:1500;
-    log(`Ván test (${modeLabel}) bắt đầu với ${game.players.length} người chơi.`);
-  }else{
-    log(`Ván đấu (${modeLabel} · đấu giá ${auctionOn()?'BẬT':'TẮT'}) bắt đầu với ${game.players.length} người chơi. Quay vốn trước khi đổ xúc xắc.`);
-    beginStartingCash();
-  }
+  log(`Ván đấu (${modeLabel} · đấu giá ${auctionOn()?'BẬT':'TẮT'}) bắt đầu với ${game.players.length} người chơi. Quay vốn trước khi đổ xúc xắc.`);
+  beginStartingCash();
   render();
   broadcastState();
 }
@@ -114,7 +99,7 @@ function render(){
       ?`<span class="room-compact">Phòng <b>${esc(rc)}</b> · ${game.players.length}/${MAX_PLAYERS} người · 🔨 Đấu giá ${auctionOn()?'bật':'tắt'}</span><span class="room-compact-btns"><button type="button" id="copyInviteBtn" class="green">🔗 Mời bạn</button><button type="button" id="shareInviteBtn">📤</button></span><input id="inviteLinkInput" class="hidden" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng">`
       :`<span>Phòng <b>${esc(rc)}</b> · ${modeLabel} · 🔨 Đấu giá ${auctionOn()?'BẬT':'TẮT'} · ${game.players.length}/${MAX_PLAYERS} · Đang chờ</span><button type="button" id="copyCodeBtn">📋 Chép mã</button>`
       +`<div class="invite-row"><input id="inviteLinkInput" readonly value="${esc(inviteLink(rc))}" aria-label="Link mời vào phòng"><button type="button" id="copyInviteBtn" class="green">🔗 Chép link mời</button><button type="button" id="shareInviteBtn">📤 Chia sẻ</button></div>`
-      +'<div class="small" style="width:100%">Gửi link cho bạn bè, hoặc bấm Bắt đầu chơi solo ngay.</div>';
+      +'<div class="small" style="width:100%">Gửi link mời thêm bạn. Cần ít nhất 2 người để bắt đầu.</div>';
     let ccb=$('#copyCodeBtn');if(ccb)ccb.onclick=copyRoomCode;
     $('#copyInviteBtn').onclick=()=>copyInviteLink(rc);
     $('#shareInviteBtn').onclick=()=>shareInviteLink(rc);
@@ -133,7 +118,7 @@ function render(){
   if(tabAssets)tabAssets.textContent=`🏠 Đất ${meNow?meNow.properties.length:0}`;
   $('#status').textContent=!game.started
     ?(isHost&&game.players.length<2
-      ?`👉 Bấm Bắt đầu chơi solo ngay`
+      ?`Cần ít nhất 2 người để bắt đầu.`
       :isHost
         ?`👉 Đã có ${game.players.length}/${MAX_PLAYERS} người — bấm Bắt đầu ván!`
         :`⏳ Đã vào phòng (${game.players.length}/${MAX_PLAYERS}) — chờ chủ phòng bắt đầu…`)
@@ -274,7 +259,8 @@ function actions(){
 
   if(!game.started){
     if(isHost){
-      addLocal(game.players.length>=2?'▶ Bắt đầu ván':'▶ Bắt đầu ván solo (test 1 người)',startOnlineGame,'primary full');
+      const start=addLocal('Bắt đầu',startOnlineGame,'primary full');
+      start.disabled=!!roomStartBlock();
     }else{
       a.innerHTML='<span class="small full">Bạn đã vào bàn cờ. Chờ chủ phòng bấm Bắt đầu ván…</span>';
     }
@@ -366,8 +352,7 @@ async function roll(fromNet=false){
   const rollingGame=game;
   game.phase='rolling';render();persist();
   let p=current();
-  game.dice=diceRoll(!!p.lucky,p);
-  p.lucky=false;
+  game.dice=diceRoll();
   let [a,b]=game.dice;
   game.lastRoll=a+b;
   log(`${p.name} đổ ${a} + ${b} = ${a+b}.`);sfx('dice');
@@ -474,7 +459,7 @@ async function land(pi,opts={}){
     await drawCard('nhanpham',pi);
     if(game!==landingGame)return;
   }else if(d[1]==='chance'||d[1]==='luck'){
-    await drawCard(d[1],pi,{quiz:!luckyBias(p)&&Math.random()<0.25&&!game.pending});
+    await drawCard(d[1],pi,{quiz:Math.random()<0.25&&!game.pending});
     if(game!==landingGame)return;
   }else if(d[1]==='gotojail'){
     sendJail(pi);

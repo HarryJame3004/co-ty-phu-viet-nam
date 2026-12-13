@@ -85,7 +85,7 @@ function connect(code,host){
     joined=true;
     setRoomInUrl(room);
     clearTimeout(joinFallbackTimer);joinFallbackTimer=null;
-    let myName=($('#onlineName').value||'').trim()||(isHost?'Chủ phòng':'Khách');
+    const myName=isHost?'Chủ phòng':'Khách';
     if(isHost){
       isConnecting=false;
       clearTimeout(connectTimer);connectTimer=null;
@@ -187,14 +187,14 @@ function handleNet(q){
       if(game.players.length>=MAX_PLAYERS){sendNet({type:'join_rejected',to:q.id,reason:`Phòng đã đủ ${MAX_PLAYERS}/${MAX_PLAYERS} người chơi.`});return}
       let startCash=0;
       let pc=colors.find(c=>!game.players.some(p=>p.piece===c))||colors[game.players.length%colors.length];
-      let gname=String(q.name||'Khách').trim().slice(0,18)||'Khách';
+      const guestLabel='Khách';
       const takenChars=new Set(game.players.map(p=>p.charId).filter(Boolean));
       const assigned=game.characterLobby?null:assignCharId(q.charId,takenChars);
       game.players.push({
-        id:q.id,name:gname,piece:pc,charId:assigned?.char.id||'',charConfirmed:false,cash:startCash,pos:0,out:false,jail:0,jailCards:0,properties:[],human:true,
+        id:q.id,name:guestLabel,piece:pc,charId:assigned?.char.id||'',charConfirmed:false,cash:startCash,pos:0,out:false,jail:0,jailCards:0,properties:[],human:true,
         skipTurns:0,rentShield:0,buildDiscount:0,noBuyTurn:false,quizWins:0,duelWins:0,mortgages:0
       });
-      log(`${gname} đã vào phòng (${game.players.length}/${MAX_PLAYERS}).`);
+      log(`${guestLabel} đã vào phòng (${game.players.length}/${MAX_PLAYERS}).`);
     }
     let joinedPlayer=game.players.find(p=>p.id===q.id);
     sendNet({type:'hello_ack',to:q.id,host:myId,charId:joinedPlayer?.charId||''});
@@ -223,6 +223,7 @@ function handleNet(q){
     }
     if(player.charId!==wanted.id){
       player.charId=wanted.id;
+      player.name=wanted.name;
       log(`${player.name} đổi nhân vật sang ${wanted.name}.`);
     }
     broadcastState();render();
@@ -276,7 +277,7 @@ function appendChat(name,text){
 function sendChat(text){
   text=text.trim();if(!text)return;
   let me=myPlayer();
-  let name=me?.name||($('#onlineName').value||'').trim()||'Khách';
+  const name=me?.name||(isHost?'Chủ phòng':'Khách');
   if(online)sendNet({type:'chat',id:myId,name,text});
   appendChat(name,text);
 }
@@ -362,7 +363,7 @@ $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả ${formatMoney(50)}/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng cả phòng và nhiều thẻ Việt Nam vui nhộn.</p>
   <p><b>Cơ hội, Khí vận &amp; vé số:</b> Ở bàn 84 ô có 5 ô Cơ hội và 6 ô Khí vận; có cửa hàng vé số ở hai cạnh dọc và một ở cạnh trên.</p><p><b>Vòng quay Lì xì:</b> Thẻ Cơ hội có thể mở vòng quay cho cả bàn. Bạn nhận hoặc gửi 5, 10 hay 15 triệu mỗi người, giới hạn theo số dư.</p><p><b>Thiếu tiền:</b> Chỉ bán được đất chưa xây; đất đã nâng vẫn cầm cố, giữ nhà nhưng ngừng thu thuê tới khi chuộc. Khi hết cách xoay tài sản, có thể hỏi vay trước lúc phá sản.</p><p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ ${formatMoneyRange(15,60)}. Trộn lại khi hết bộ.</p>
-  <p><b>Phòng trực tuyến (1–8 người, 1 người chơi solo test được):</b> Host làm trọng tài; mọi người xác nhận nhân vật riêng trong phòng chờ rồi chủ phòng mới bắt đầu; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
+  <p><b>Phòng trực tuyến (2–8 người):</b> Host làm trọng tài; mọi người xác nhận nhân vật riêng trong phòng chờ rồi chủ phòng mới bắt đầu; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
 $('#joinRoom').onclick=()=>{
   let c=$('#roomCode').value.trim().toUpperCase();
@@ -385,16 +386,12 @@ $('#menuBtn').onclick=()=>{if(confirm('Về sảnh? Ván hiện tại sẽ kết
   if(invited){
     $('#roomCode').value=invited;
     let b=$('#inviteBanner');
-    b.innerHTML=`🎉 Bạn được mời vào phòng <b>${esc(invited)}</b>. Đặt tên rồi bấm <b>Vào phòng</b> để chọn nhân vật.`;
+    b.innerHTML=`🎉 Bạn được mời vào phòng <b>${esc(invited)}</b>. Bấm <b>Vào phòng</b> để chọn nhân vật.`;
     b.classList.remove('hidden');
     $('#createRoom')?.classList.add('hidden');
-    setTimeout(()=>$('#onlineName')?.focus(),60);
+    setTimeout(()=>$('#joinRoom')?.focus(),60);
   }
   $('#roomCode').onkeydown=e=>{if(e.key==='Enter')$('#joinRoom').click()};
-  $('#onlineName').onkeydown=e=>{
-    if(e.key!=='Enter')return;
-    if($('#roomCode').value.trim().length===6)$('#joinRoom').click();
-    else $('#createRoom').click();
-  };
+
 })();
 initCharacterUi();

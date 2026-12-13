@@ -1120,8 +1120,6 @@ body{background:#e9e5d9;color:var(--ink)}
 .side .tab-card{display:none}
 .side .tab-card.tab-open{display:flex;flex-direction:column}
 #actions:empty,#cayBox:empty,#auctionInfo:empty{display:none}
-#practiceCodeForm:not(.hidden){margin-top:8px;gap:5px}
-#practiceCodeForm input{min-width:0}
 .lobby-card .primary,.side .primary{background:var(--felt);color:#fffaf0;border-color:var(--felt-dark)}
 .lobby-card .lobby-sub{line-height:1.45}
 .card-flip-dialog{transform-origin:center;backface-visibility:hidden;animation:none}
@@ -1498,3 +1496,12 @@ body{
 .quiz-wrong{background:#fbe8e2;color:#842d23}
 .quiz-effect{display:block}
 .quiz-speed-attempts:not(:empty){display:grid;gap:4px;margin:7px 0;max-height:24dvh;overflow:auto}
+
+/* Distinguish local bot play from an online room; put the host's start control first. */
+.lobby-room-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lobby-room-actions .lobby-big{font-size:clamp(13px,3.6vw,16px);line-height:1.18}
+.waiting-start{text-align:center;margin:10px 0;background:#f1ecdc;border:1px solid #d3c4a4;border-radius:12px;padding:8px}
+#characterStart{display:block;margin:0 auto;width:min(100%,300px);min-height:48px;font-size:18px}
+#characterStart:disabled{opacity:1;background:#e8e5da;color:#55584c;border:1px solid #bfb9a8;box-shadow:none;cursor:not-allowed}
+#characterStartStatus{margin:6px 0 0;color:#354c41;font-size:13px;line-height:1.3}
+.waiting-start:has(#characterStart.hidden) #characterStartStatus{margin:0;font-weight:700}

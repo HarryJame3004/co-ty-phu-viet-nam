@@ -42,7 +42,7 @@ Hoa đào và hoa mai bay nhẹ từng đợt; tắt khi ẩn trang hoặc bật
 1. **Một bàn cờ duy nhất**:
    - **63 Tỉnh Thành Việt Nam (84 ô, lưới 22×22)** chia theo 8 vùng miền (`Tây Bắc`, `Đông Bắc`, `Đồng bằng sông Hồng`, `Bắc Trung Bộ`, `Nam Trung Bộ`, `Tây Nguyên`, `Đông Nam Bộ`, `Tây Nam Bộ`).
    - Ván mới dùng 84 ô: 63 ô đất, 5 ô Cơ hội, 6 ô Khí vận và 3 cửa hàng vé số (trái, phải và cạnh trên). Khách vẫn vào được phòng 72 ô và 80 ô cũ mà không bị đổi giá.
-   - Vòng quay vốn 500–1.000 triệu ₫, theo nấc 50 triệu. Hai ô đắt nhất là TP.HCM (sát Trạm khi về đích) và Hà Nội (đối xứng). Giá ba khu vực tham chiếu tương quan thị trường và đã cân lại theo [ghi chú giá](LAND-PRICE-NOTES.md). Đơn vị hiển thị ván mới là triệu/tỷ đồng trong game, không quy đổi ra tiền thật.
+   - Vòng quay vốn 50–200 triệu ₫, theo nấc 25 triệu. Hai ô đắt nhất là TP.HCM (sát Trạm khi về đích) và Hà Nội (đối xứng). Giá ba khu vực tham chiếu tương quan thị trường và đã cân lại theo [ghi chú giá](LAND-PRICE-NOTES.md). Đơn vị hiển thị ván mới là triệu/tỷ đồng trong game, không quy đổi ra tiền thật.
    - Vé số: 1/2/3 triệu ₫, tối đa một vé mỗi lần dừng, có thể bỏ qua. Giải đặc biệt 2 tỷ ₫ với xác suất 1 trên 1.000.000; hai giải nhỏ 2×/4× giá vé.
    - Ván mới: sở hữu đủ 3 lô **trong cùng một tỉnh** mới được xây. Màu vùng chỉ để phân biệt. Ván cũ giữ nguyên luật xây và tiền thưởng vùng.
 2. **Panel chi tiết ô đất + thẻ khu vực con + ảnh địa danh**:

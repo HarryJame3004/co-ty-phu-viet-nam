@@ -1,12 +1,12 @@
 // Vòng quay vốn: chủ ván chọn người quay và chốt kết quả đúng một lần.
-const STARTING_CASH_VALUES=[50,75,100,125,150,175,200];
-const PRIOR_MARKET_CASH=Array.from({length:11},(_,i)=>500+i*50);
+const STARTING_CASH_VALUES=Array.from({length:11},(_,i)=>500+i*50);
+const PRIOR_LOW_CASH=[50,75,100,125,150,175,200];
 const LEGACY_STARTING_CASH=Array.from({length:11},(_,i)=>1000+i*100);
 function startingCashValues(state=game){
   const spin=state?.startingCash;
   if(!spin)return STARTING_CASH_VALUES;
-  if(spin.choices?.length===STARTING_CASH_VALUES.length&&STARTING_CASH_VALUES.every((v,i)=>spin.choices[i]===v))return STARTING_CASH_VALUES;
-  return usesMarketPrices(state)?PRIOR_MARKET_CASH:LEGACY_STARTING_CASH;
+  if(spin.choices?.length===PRIOR_LOW_CASH.length&&PRIOR_LOW_CASH.every((v,i)=>spin.choices[i]===v))return PRIOR_LOW_CASH;
+  return usesMarketPrices(state)?STARTING_CASH_VALUES:LEGACY_STARTING_CASH;
 }
 function startingCashGradient(values){
   const step=360/values.length;

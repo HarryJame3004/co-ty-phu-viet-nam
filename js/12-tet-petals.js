@@ -13,6 +13,7 @@
   }
   let next, cleanup, layer;
   let shown = false;
+  let paletteOffset = 0;
   const canAnimate = () => !document.hidden && !reduced.matches;
   function clearPetals() {
     clearTimeout(cleanup);
@@ -23,7 +24,8 @@
     if (!canAnimate()) return;
     clearPetals();
     const compact = window.innerWidth < 600;
-    const count = shown ? (compact ? 4 : 6) : (compact ? 3 : 4);
+    const count = compact ? 6 : 9;
+    if(!shown)paletteOffset = sample()<.5 ? 0 : 1;
     shown = true;
     layer = document.createElement('div');
     layer.className = 'tet-petals';
@@ -31,19 +33,19 @@
     for (let i = 0; i < count; i++) {
       const petal = document.createElement('span');
       const fromLeft = i % 2 === 0;
-      petal.className = 'tet-petal ' + (sample() < .5 ? 'tet-petal-peach' : 'tet-petal-apricot');
-      petal.style.setProperty('--petal-left', (fromLeft ? 1 + 19 * sample() : 80 + 19 * sample()) + '%');
-      petal.style.setProperty('--petal-top', (3 + 68 * sample()) + '%');
-      petal.style.setProperty('--petal-x', (fromLeft ? 1 : -1) * (12 + 12 * sample()) + 'vw');
-      petal.style.setProperty('--petal-y', (14 + 14 * sample()) + 'vh');
-      petal.style.setProperty('--petal-size', ((compact ? 6 : 8) + 5 * sample()) + 'px');
+      petal.className = 'tet-petal ' + ((i+paletteOffset)%2===0 ? 'tet-petal-peach' : 'tet-petal-apricot');
+      petal.style.setProperty('--petal-left', (fromLeft ? 3 + 24 * sample() : 71 + 24 * sample()) + '%');
+      petal.style.setProperty('--petal-top', (-9 + 64 * sample()) + '%');
+      petal.style.setProperty('--petal-x', (fromLeft ? 1 : -1) * (27 + 22 * sample()) + 'vw');
+      petal.style.setProperty('--petal-y', (29 + 34 * sample()) + 'vh');
+      petal.style.setProperty('--petal-size', ((compact ? 10 : 13) + 8 * sample()) + 'px');
       petal.style.setProperty('--petal-spin', ((fromLeft ? 1 : -1) * (110 + 240 * sample())) + 'deg');
-      petal.style.setProperty('--petal-time', (1700 + 1000 * sample()) + 'ms');
-      petal.style.setProperty('--petal-delay', (Math.floor(230 * sample())) + 'ms');
+      petal.style.setProperty('--petal-time', (3500 + 1200 * sample()) + 'ms');
+      petal.style.setProperty('--petal-delay', (Math.floor(550 * sample())) + 'ms');
       layer.append(petal);
     }
     document.body.append(layer);
-    cleanup = setTimeout(clearPetals, 3000);
+    cleanup = setTimeout(clearPetals, 5400);
     schedule();
   }
   function schedule() {
@@ -52,7 +54,7 @@
       clearPetals();
       return;
     }
-    next = setTimeout(burst, shown ? 40000 + 30000 * sample() : 3500 + 2500 * sample());
+    next = setTimeout(burst, shown ? 18000 + 14000 * sample() : 950 + 850 * sample());
   }
   document.addEventListener('visibilitychange', schedule);
   reduced.addEventListener?.('change', schedule);

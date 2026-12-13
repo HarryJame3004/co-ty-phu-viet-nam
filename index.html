@@ -1426,16 +1426,41 @@ body[data-phase="starting_cash"] .center-turn-label{visibility:hidden}
 .board .tile[data-prestige] .price{background:#f8db83;color:#4c3417}
 .board .tile[data-prestige]::before{content:"";position:absolute;inset:0;z-index:1;border:1px solid #cb962c;pointer-events:none}
 
-/* A few Tết petals on the edges only; no layout, hit-test or dialog changes. */
-.tet-petals{position:fixed;inset:0;overflow:hidden;overflow:clip;pointer-events:none;z-index:3;contain:strict}
-.tet-petal{position:absolute;left:var(--petal-left);top:var(--petal-top);width:var(--petal-size);height:calc(var(--petal-size) * .7);border-radius:74% 35% 72% 28%;opacity:0;animation:tet-petal-drift var(--petal-time) var(--petal-delay) cubic-bezier(.25,.45,.56,1) both}
-.tet-petal-peach{background:linear-gradient(140deg,#fff0f3 5%,#f9adc2 52%,#db6b92)}
-.tet-petal-apricot{background:linear-gradient(140deg,#fff6d2 5%,#f9d866 52%,#e6a83a)}
+/* Tết artwork is visible before JS, and stays with reduced motion. */
+:root{
+  --tet-mai:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20134%20134%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22p%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%20gradientUnits=%22objectBoundingBox%22%3E%3Cstop%20stop-color=%22%23e7ae29%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23ffe06b%22/%3E%3C/linearGradient%3E%3Cg%20id=%22f%22%3E%3Cg%20fill=%22url%28%23p%29%22%20stroke=%22%23a76233%22%20stroke-width=%22.45%22%20stroke-opacity=%22.55%22%3E%3Cpath%20d=%22M0%203C-5-3-14-12-11-19C-8-27%208-27%2011-19C14-12%205-3%200%203Z%22%20transform=%22rotate%280%29%22/%3E%3Cpath%20d=%22M0%203C-5-3-14-12-11-19C-8-27%208-27%2011-19C14-12%205-3%200%203Z%22%20transform=%22rotate%2872%29%22/%3E%3Cpath%20d=%22M0%203C-5-3-14-12-11-19C-8-27%208-27%2011-19C14-12%205-3%200%203Z%22%20transform=%22rotate%28144%29%22/%3E%3Cpath%20d=%22M0%203C-5-3-14-12-11-19C-8-27%208-27%2011-19C14-12%205-3%200%203Z%22%20transform=%22rotate%28216%29%22/%3E%3Cpath%20d=%22M0%203C-5-3-14-12-11-19C-8-27%208-27%2011-19C14-12%205-3%200%203Z%22%20transform=%22rotate%28288%29%22/%3E%3C/g%3E%3Ccircle%20r=%224.5%22%20fill=%22%23a76233%22/%3E%3Cpath%20d=%22M0-5V-11M5-2%2010-4M4%204%207%208M-4%204-8%208M-5-2-10-4%22%20fill=%22none%22%20stroke=%22%23a76233%22%20stroke-width=%22.8%22/%3E%3Ccircle%20r=%222.4%22%20fill=%22%239f4f2c%22/%3E%3C/g%3E%3C/defs%3E%3Cpath%20d=%22M-5%20125Q36%20103%2053%2072T104%2036M31%20104Q52%20115%2095%20104M52%2075Q38%2056%2032%2014M76%2052Q84%2038%2079%2015%22%20stroke=%22%23855541%22%20stroke-width=%222.5%22%20stroke-linecap=%22round%22%20fill=%22none%22%20opacity=%22.67%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2834%2023%29%20scale%280.66%29%20rotate%28-18%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2853%2066%29%20scale%280.87%29%20rotate%2813%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2895%2041%29%20scale%280.98%29%20rotate%2826%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2884%20104%29%20scale%280.73%29%20rotate%28-10%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2824%2092%29%20scale%280.47%29%20rotate%2820%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2879%2017%29%20scale%280.55%29%20rotate%2812%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%28118%2074%29%20scale%280.29%29%20rotate%2814%29%22/%3E%3Ccircle%20cx=%22124%22%20cy=%2225%22%20r=%222%22%20fill=%22%23e7ae29%22/%3E%3Ccircle%20cx=%22109%22%20cy=%2225%22%20r=%221.3%22%20fill=%22%23e7ae29%22/%3E%3Ccircle%20cx=%22107%22%20cy=%2286%22%20r=%222.7%22%20fill=%22%23e7ae29%22/%3E%3Ccircle%20cx=%2274%22%20cy=%22128%22%20r=%222.2%22%20fill=%22%23e7ae29%22/%3E%3Ccircle%20cx=%2225%22%20cy=%2244%22%20r=%221%22%20fill=%22%23e7ae29%22/%3E%3Ccircle%20cx=%2215%22%20cy=%2248%22%20r=%222.5%22%20fill=%22%23e7ae29%22/%3E%3Ccircle%20cx=%2260%22%20cy=%2234%22%20r=%222.5%22%20fill=%22%23e7ae29%22/%3E%3C/svg%3E");
+  --tet-dao:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20134%20134%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22p%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%20gradientUnits=%22objectBoundingBox%22%3E%3Cstop%20stop-color=%22%23e57b96%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23fbb6c5%22/%3E%3C/linearGradient%3E%3Cg%20id=%22f%22%3E%3Cg%20fill=%22url%28%23p%29%22%20stroke=%22%23ab4366%22%20stroke-width=%22.45%22%20stroke-opacity=%22.55%22%3E%3Cpath%20d=%22M0%202C-7-5-13-12-10-18C-8-23-4-25%200-21C4-25%208-23%2010-18C13-12%207-5%200%202Z%22%20transform=%22rotate%280%29%22/%3E%3Cpath%20d=%22M0%202C-7-5-13-12-10-18C-8-23-4-25%200-21C4-25%208-23%2010-18C13-12%207-5%200%202Z%22%20transform=%22rotate%2872%29%22/%3E%3Cpath%20d=%22M0%202C-7-5-13-12-10-18C-8-23-4-25%200-21C4-25%208-23%2010-18C13-12%207-5%200%202Z%22%20transform=%22rotate%28144%29%22/%3E%3Cpath%20d=%22M0%202C-7-5-13-12-10-18C-8-23-4-25%200-21C4-25%208-23%2010-18C13-12%207-5%200%202Z%22%20transform=%22rotate%28216%29%22/%3E%3Cpath%20d=%22M0%202C-7-5-13-12-10-18C-8-23-4-25%200-21C4-25%208-23%2010-18C13-12%207-5%200%202Z%22%20transform=%22rotate%28288%29%22/%3E%3C/g%3E%3Ccircle%20r=%224.5%22%20fill=%22%23ab4366%22/%3E%3Cpath%20d=%22M0-5V-11M5-2%2010-4M4%204%207%208M-4%204-8%208M-5-2-10-4%22%20fill=%22none%22%20stroke=%22%23ab4366%22%20stroke-width=%22.8%22/%3E%3Ccircle%20r=%222.4%22%20fill=%22%23fbe4a7%22/%3E%3C/g%3E%3C/defs%3E%3Cpath%20d=%22M-5%20125Q36%20103%2053%2072T104%2036M31%20104Q52%20115%2095%20104M52%2075Q38%2056%2032%2014M76%2052Q84%2038%2079%2015%22%20stroke=%22%23855541%22%20stroke-width=%222.5%22%20stroke-linecap=%22round%22%20fill=%22none%22%20opacity=%22.67%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2834%2023%29%20scale%280.66%29%20rotate%28-18%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2853%2066%29%20scale%280.87%29%20rotate%2813%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2895%2041%29%20scale%280.98%29%20rotate%2826%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2884%20104%29%20scale%280.73%29%20rotate%28-10%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2824%2092%29%20scale%280.47%29%20rotate%2820%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%2879%2017%29%20scale%280.55%29%20rotate%2812%29%22/%3E%3Cuse%20href=%22%23f%22%20transform=%22translate%28118%2074%29%20scale%280.29%29%20rotate%2814%29%22/%3E%3Ccircle%20cx=%22124%22%20cy=%2225%22%20r=%222%22%20fill=%22%23e57b96%22/%3E%3Ccircle%20cx=%22109%22%20cy=%2225%22%20r=%221.3%22%20fill=%22%23e57b96%22/%3E%3Ccircle%20cx=%22107%22%20cy=%2286%22%20r=%222.7%22%20fill=%22%23e57b96%22/%3E%3Ccircle%20cx=%2274%22%20cy=%22128%22%20r=%222.2%22%20fill=%22%23e57b96%22/%3E%3Ccircle%20cx=%2225%22%20cy=%2244%22%20r=%221%22%20fill=%22%23e57b96%22/%3E%3Ccircle%20cx=%2215%22%20cy=%2248%22%20r=%222.5%22%20fill=%22%23e57b96%22/%3E%3Ccircle%20cx=%2260%22%20cy=%2234%22%20r=%222.5%22%20fill=%22%23e57b96%22/%3E%3C/svg%3E");
+}
+body{
+  background-image:var(--tet-mai),var(--tet-dao),var(--tet-dao),var(--tet-mai);
+  background-position:left 2vw top 8vh,right 2vw top 10vh,left 3vw bottom 1vh,right 3vw bottom 1vh;
+  background-size:clamp(114px,19vw,270px) auto,clamp(114px,19vw,270px) auto,clamp(90px,15vw,200px) auto,clamp(90px,15vw,200px) auto;
+  background-repeat:no-repeat;
+}
+.lobby-card .lobby-sub{
+  background-image:var(--tet-mai),var(--tet-dao);
+  background-position:left center,right center;
+  background-size:clamp(39px,15%,76px) auto;
+  background-repeat:no-repeat;
+  padding-inline:14%;
+  min-height:52px;
+  align-content:center;
+}
+.center::before{
+  content:"";position:absolute;inset:2.5% 1.5%;z-index:1;pointer-events:none;
+  background-image:var(--tet-mai),var(--tet-dao);
+  background-position:left center,right center;
+  background-repeat:no-repeat;background-size:min(23%,180px) auto;opacity:.74;
+}
+.tet-petals{position:fixed;inset:0;overflow:hidden;overflow:clip;pointer-events:none;z-index:5;contain:strict}
+.tet-petal{position:absolute;left:var(--petal-left);top:var(--petal-top);width:var(--petal-size);height:calc(var(--petal-size) * .77);border-radius:80% 37% 70% 38%;opacity:0;box-shadow:0 1px 2px #74412345;animation:tet-petal-drift var(--petal-time) var(--petal-delay) cubic-bezier(.25,.45,.56,1) both}
+.tet-petal-peach{background:linear-gradient(140deg,#ffe1e9 5%,#ef8eab 45%,#bd587b)}
+.tet-petal-apricot{background:linear-gradient(140deg,#fff0ad 5%,#f2cb46 49%,#c6821b)}
 @keyframes tet-petal-drift{
-  0%{opacity:0;transform:translate(0,0) rotate(-30deg) scale(.7)}
-  20%,65%{opacity:.65}
-  47%{transform:translate(calc(var(--petal-x) * .53),calc(var(--petal-y) * .37)) rotate(calc(var(--petal-spin) * .35)) scale(1)}
-  100%{opacity:0;transform:translate(var(--petal-x),var(--petal-y)) rotate(var(--petal-spin)) scale(.65)}
+  0%{opacity:0;transform:translate(0,0) rotate(-30deg) scale(.78)}
+  17%,72%{opacity:.87}
+  47%{transform:translate(calc(var(--petal-x) * .48),calc(var(--petal-y) * .32)) rotate(calc(var(--petal-spin) * .35)) scale(1)}
+  100%{opacity:0;transform:translate(var(--petal-x),var(--petal-y)) rotate(var(--petal-spin)) scale(.75)}
 }
 @media(prefers-reduced-motion:reduce){.tet-petals{display:none}.tet-petal{animation:none}}
 
@@ -5539,7 +5564,7 @@ $('#auctionOnBtn')?.addEventListener('click',()=>selectAuction(true));
 $('#auctionOffBtn')?.addEventListener('click',()=>selectAuction(false));
 
 $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
-  <p><b>Bàn cờ:</b> 63 Tỉnh Thành Việt Nam (${boardLen()} ô, 8 vùng miền). Ván mới: vốn 50–200 triệu; giá đất dựa theo khu vực và đã cân lại cho game.</p>
+  <p><b>Bàn cờ:</b> 63 Tỉnh Thành Việt Nam (${boardLen()} ô, 8 vùng miền). Ván mới: vốn 500 triệu–1 tỷ; giá đất dựa theo khu vực và đã cân lại cho game.</p>
   <p><b>Đấu giá:</b> Chủ phòng chọn bật/tắt lúc tạo phòng. Tắt thì từ chối mua là đất vẫn trống, không đấu giá.</p><p><b>Khu vực con:</b> Ván mới: mỗi tỉnh có 3 lô riêng, có thể mua lô trống và đề nghị đổi hoặc mua lại lô của người khác. Tiền thuê chỉ tính cho đúng lô đáp vào.</p>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Ván mới cần sở hữu đủ 3 lô trong cùng một tỉnh mới được xây. Có đúng 5 cấp từ Nhà cấp 1 đến Khách sạn. Ván cũ giữ luật màu vùng và thưởng +${formatMoney(150)} và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả ${formatMoney(50)}/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
@@ -7061,14 +7086,14 @@ document.addEventListener('keydown',e=>{
   if(luckyKeySequence==='lucky') {luckyKeySequence='';activateLucky('lucky');}
 });
 // Vòng quay vốn: chủ ván chọn người quay và chốt kết quả đúng một lần.
-const STARTING_CASH_VALUES=[50,75,100,125,150,175,200];
-const PRIOR_MARKET_CASH=Array.from({length:11},(_,i)=>500+i*50);
+const STARTING_CASH_VALUES=Array.from({length:11},(_,i)=>500+i*50);
+const PRIOR_LOW_CASH=[50,75,100,125,150,175,200];
 const LEGACY_STARTING_CASH=Array.from({length:11},(_,i)=>1000+i*100);
 function startingCashValues(state=game){
   const spin=state?.startingCash;
   if(!spin)return STARTING_CASH_VALUES;
-  if(spin.choices?.length===STARTING_CASH_VALUES.length&&STARTING_CASH_VALUES.every((v,i)=>spin.choices[i]===v))return STARTING_CASH_VALUES;
-  return usesMarketPrices(state)?PRIOR_MARKET_CASH:LEGACY_STARTING_CASH;
+  if(spin.choices?.length===PRIOR_LOW_CASH.length&&PRIOR_LOW_CASH.every((v,i)=>spin.choices[i]===v))return PRIOR_LOW_CASH;
+  return usesMarketPrices(state)?STARTING_CASH_VALUES:LEGACY_STARTING_CASH;
 }
 function startingCashGradient(values){
   const step=360/values.length;
@@ -7544,6 +7569,7 @@ render=function(){ _render(); scheduleBot(); };
   }
   let next, cleanup, layer;
   let shown = false;
+  let paletteOffset = 0;
   const canAnimate = () => !document.hidden && !reduced.matches;
   function clearPetals() {
     clearTimeout(cleanup);
@@ -7554,7 +7580,8 @@ render=function(){ _render(); scheduleBot(); };
     if (!canAnimate()) return;
     clearPetals();
     const compact = window.innerWidth < 600;
-    const count = shown ? (compact ? 4 : 6) : (compact ? 3 : 4);
+    const count = compact ? 6 : 9;
+    if(!shown)paletteOffset = sample()<.5 ? 0 : 1;
     shown = true;
     layer = document.createElement('div');
     layer.className = 'tet-petals';
@@ -7562,19 +7589,19 @@ render=function(){ _render(); scheduleBot(); };
     for (let i = 0; i < count; i++) {
       const petal = document.createElement('span');
       const fromLeft = i % 2 === 0;
-      petal.className = 'tet-petal ' + (sample() < .5 ? 'tet-petal-peach' : 'tet-petal-apricot');
-      petal.style.setProperty('--petal-left', (fromLeft ? 1 + 19 * sample() : 80 + 19 * sample()) + '%');
-      petal.style.setProperty('--petal-top', (3 + 68 * sample()) + '%');
-      petal.style.setProperty('--petal-x', (fromLeft ? 1 : -1) * (12 + 12 * sample()) + 'vw');
-      petal.style.setProperty('--petal-y', (14 + 14 * sample()) + 'vh');
-      petal.style.setProperty('--petal-size', ((compact ? 6 : 8) + 5 * sample()) + 'px');
+      petal.className = 'tet-petal ' + ((i+paletteOffset)%2===0 ? 'tet-petal-peach' : 'tet-petal-apricot');
+      petal.style.setProperty('--petal-left', (fromLeft ? 3 + 24 * sample() : 71 + 24 * sample()) + '%');
+      petal.style.setProperty('--petal-top', (-9 + 64 * sample()) + '%');
+      petal.style.setProperty('--petal-x', (fromLeft ? 1 : -1) * (27 + 22 * sample()) + 'vw');
+      petal.style.setProperty('--petal-y', (29 + 34 * sample()) + 'vh');
+      petal.style.setProperty('--petal-size', ((compact ? 10 : 13) + 8 * sample()) + 'px');
       petal.style.setProperty('--petal-spin', ((fromLeft ? 1 : -1) * (110 + 240 * sample())) + 'deg');
-      petal.style.setProperty('--petal-time', (1700 + 1000 * sample()) + 'ms');
-      petal.style.setProperty('--petal-delay', (Math.floor(230 * sample())) + 'ms');
+      petal.style.setProperty('--petal-time', (3500 + 1200 * sample()) + 'ms');
+      petal.style.setProperty('--petal-delay', (Math.floor(550 * sample())) + 'ms');
       layer.append(petal);
     }
     document.body.append(layer);
-    cleanup = setTimeout(clearPetals, 3000);
+    cleanup = setTimeout(clearPetals, 5400);
     schedule();
   }
   function schedule() {
@@ -7583,7 +7610,7 @@ render=function(){ _render(); scheduleBot(); };
       clearPetals();
       return;
     }
-    next = setTimeout(burst, shown ? 40000 + 30000 * sample() : 3500 + 2500 * sample());
+    next = setTimeout(burst, shown ? 18000 + 14000 * sample() : 950 + 850 * sample());
   }
   document.addEventListener('visibilitychange', schedule);
   reduced.addEventListener?.('change', schedule);

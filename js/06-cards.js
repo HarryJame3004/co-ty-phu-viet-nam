@@ -167,6 +167,8 @@ function pendingUI(){
   let q=game.pending;if(!q)return '';
   if(q.kind==='lottery')return renderLotteryShop(q);
   if(q.kind==='lixi')return renderLixi(q);
+  if(q.kind==='debt_sale')return renderDebtRescue(q);
+  if(q.kind==='debt_loan')return renderDebtLoan(q);
   if(['quiz','quiz_duel','speed_quiz','rps'].includes(q.kind))return minigamePendingUI(q);
   let board=activeBoard();
   let ownerIsMe=!online||game.players[q.player]?.id===myId;
@@ -215,6 +217,8 @@ function hostPending(q){
   if((online&&!isHost)||!game?.pending||!q)return;
   if(game.pending.kind==='lottery'){hostLotteryPending(q);return;}
   if(game.pending.kind==='lixi'){hostLixiPending(q);return;}
+  if(game.pending.kind==='debt_sale'){hostRescuePending(q);return;}
+  if(game.pending.kind==='debt_loan'){hostDebtLoanPending(q);return;}
   if(hostMinigamePending(q))return;
   let x=game.pending,idx=game.players.findIndex(p=>p.id===q.id),board=activeBoard(),data=q.data||{};
   if(idx<0||game.players[idx].out)return;
@@ -362,7 +366,7 @@ function checkWinner(){
 }
 
 function nextTurn(fromNet=false){
-  if(!game||!game.started||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
+  if(!game||!game.started||game.pending||game.phase==='defeat'||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
   if(game.winner!==null){rankGame();return}
   if(current())current().noBuyTurn=false;
   let total=game.players.length,tries=0;
@@ -379,6 +383,7 @@ function nextTurn(fromNet=false){
   }while(tries<total*4);
 
   game.round++;game.doubles=0;game.extraRoll=false;game.phase='roll';
+  collectDueLoans(game.turn);
   if(game.eventRounds){game.eventRounds--;if(!game.eventRounds)game.event=null}
   if(game.round>0&&game.round%8===0){
     let ev=['festival','storm','flood','traffic','tet'][Math.floor(Math.random()*5)];
@@ -422,7 +427,7 @@ function ownsSet(pi,color){
   return ids.every(i=>game.owners[i]===pi);
 }
 function build(i,fromNet=false){
-  if(!game||!game.started||game.auction?.kind==='debt')return;
+  if(!game||!game.started||game.pending||game.phase==='defeat'||game.auction?.kind==='debt')return;
   if(online&&!isHost){
     if(!activeHuman())return toast('Chưa đến lượt của bạn.');
     sendNet({type:'action',id:myId,action:'build',value:i});
@@ -431,6 +436,7 @@ function build(i,fromNet=false){
   if(online&&!fromNet&&!activeHuman())return toast('Chưa đến lượt của bạn.');
   let board=activeBoard(),p=current(),d=board[i];
   if(game.owners[i]!==game.turn)return toast('Bạn không sở hữu ô này.');
+  if(game.mortgaged[i])return toast('Chuộc lại đất trước khi xây thêm.');
   if(!ownsSet(game.turn,d[3]))return toast(getActiveMode()==='vn63'?'Cần sở hữu ít nhất 3 tỉnh cùng vùng để xây nhà.':'Cần sở hữu đủ bộ màu.');
   let baseCost=housePrice(d[3]);
   let usedDiscount=p.buildDiscount>0;
@@ -446,7 +452,7 @@ function build(i,fromNet=false){
   sfx('buy');render();persist();
 }
 function mortgage(i,fromNet=false){
-  if(!game||!game.started||game.auction?.kind==='debt')return;
+  if(!game||!game.started||game.pending||game.phase==='defeat'||game.auction?.kind==='debt')return;
   if(online&&!isHost){
     if(!activeHuman())return toast('Chưa đến lượt của bạn.');
     sendNet({type:'action',id:myId,action:'mortgage',value:i});
@@ -460,7 +466,6 @@ function mortgage(i,fromNet=false){
     if(p.cash<cost)return toast('Không đủ tiền chuộc.');
     p.cash-=cost;game.mortgaged[i]=false;log(`${p.name} chuộc ${board[i][0]} với ${formatMoney(cost)}.`);
   }else{
-    if(game.houses[i])return toast('Bán nhà trước khi thế chấp.');
     game.mortgaged[i]=true;p.cash+=Math.floor(landValue(i)/2);p.mortgages=(p.mortgages||0)+1;
     log(`${p.name} thế chấp ${board[i][0]}, nhận ${formatMoney(Math.floor(landValue(i)/2))}.`);
   }

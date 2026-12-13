@@ -1368,3 +1368,30 @@ body[data-phase="starting_cash"] .center-turn-label{visibility:hidden}
   .lixi-game{grid-template-columns:minmax(100px,32%) 1fr;align-items:center;text-align:left}
   .lixi-graphic{margin:9px auto 0;width:min(94%,138px)}
 }
+
+.rescue-pane p{margin:4px 0}
+.rescue-list{display:grid;gap:6px;margin:9px 0}
+.rescue-list>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;background:#fffdf6;border:1px solid #d2c6a5;border-radius:10px}
+.rescue-list>div small{display:block;color:#526659;margin-top:3px}
+.rescue-list button{padding:6px 8px;margin:0;font-size:13px}
+/* Giải cứu bằng khoản vay: đề nghị và đồng ý là hai lượt riêng, không trừ tiền trước. */
+.debt-loan-shop{display:grid;gap:7px;overflow-wrap:anywhere}
+.debt-loan-shop :is(p,dl){margin:0;font-size:13px;line-height:1.4}
+.debt-loan-shop label{font-size:13px;font-weight:750}
+.debt-loan-shop :is(label,small){color:#3d5b4c}
+.debt-loan-fields,.debt-loan-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.debt-loan-fields input,.debt-loan-shop select{width:100%;min-width:0;min-height:44px;padding:6px 8px;border:1px solid #b6b29c;border-radius:8px;font-size:16px}
+.debt-loan-buttons button{min-width:0;font-size:13px;padding:6px 5px;margin-bottom:0}
+.debt-loan-terms{display:grid;gap:6px;padding:8px;border:1px solid #b9c8b7;border-radius:9px;background:#edf4e9}
+.debt-loan-terms>div{display:grid;grid-template-columns:1fr 1.25fr;gap:6px}
+.debt-loan-terms dd{margin:0;text-align:right}
+.debt-loan-ledger{margin-top:9px;padding-top:7px;border-top:1px solid #c8c3ac;overflow-wrap:anywhere}
+.debt-loan-ledger h4{margin:0 0 5px;color:#184c43;font-size:13px}
+.debt-loan-ledger ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+.debt-loan-ledger :is(b,span){display:block;font-size:12px}
+.debt-loan-ledger span{color:#3d5b4c}
+
+/* Hai đô thị đắt nhất nằm đối xứng, viền vàng để nhận ra ngay. */
+.board .tile[data-prestige] .nm{background:#fff1c9;color:#563b19}
+.board .tile[data-prestige] .price{background:#f8db83;color:#4c3417}
+.board .tile[data-prestige]::before{content:"";position:absolute;inset:0;z-index:1;border:1px solid #cb962c;pointer-events:none}

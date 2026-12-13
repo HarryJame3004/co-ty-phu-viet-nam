@@ -296,7 +296,7 @@ function botNeedsAct(){
   let bi=botIdx(); if(bi<0||game.players[bi].out)return false;
   if(game.pending){
     let q=game.pending;
-    if(q.kind==='lixi')return false; // Vòng quay tự chạy bằng hẹn giờ của host.
+    if(['lixi','debt_sale','debt_loan'].includes(q.kind))return false; // Vòng quay tự chạy bằng hẹn giờ của host.
     if(q.kind==='speed_quiz') return !(q.locked||[]).includes(bi);
     if(q.kind==='rps'&&q.stage==='play') return (q.player===bi||q.target===bi)&&!(q.submitted||[]).includes(bi);
     return q.player===bi||q.target===bi;

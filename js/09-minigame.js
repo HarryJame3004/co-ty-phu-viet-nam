@@ -331,7 +331,7 @@ function hostMinigamePending(q){
 const CHALLENGE_TITLES={
   quiz:'🧠 Thử thách trí tuệ',quiz_duel:'⚔️ Thách đấu trí tuệ',speed_quiz:'🔔 Rung chuông vàng',
   rps:'✌️ Oẳn tù tì',abcd:'🔒 Swap ABCD',cash:'💱 Swap tiền',
-  land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất',lottery:'🎟️ Cửa hàng vé số',lixi:'🧧 Vòng quay Lì xì'
+  land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất',lottery:'🎟️ Cửa hàng vé số',lixi:'🧧 Vòng quay Lì xì',debt_sale:'🏠 Bán hoặc cầm cố',debt_loan:'🤝 Vay tiền cứu ván'
 };
 let challengeMarkup='',challengeStage='';
 $('#pendingBox').addEventListener('cancel',e=>e.preventDefault());
@@ -339,7 +339,7 @@ $('#pendingBox').addEventListener('cancel',e=>e.preventDefault());
 function renderPendingPopup(){
   const dialog=$('#pendingBox'), content=$('#challengeContent'), q=game?.pending;
   const notice=$('#toast');
-  const title=game?.started&&q&&(q.kind!=='lottery'||canUseLotteryPopup(q))&&CHALLENGE_TITLES[q.kind];
+  const title=game?.started&&q&&(q.kind!=='lottery'||canUseLotteryPopup(q))&&(q.kind!=='debt_loan'||canUseDebtLoanPopup(q))&&CHALLENGE_TITLES[q.kind];
   // Card reveal comes first, including on guests receiving state while it is still visible.
   const card=document.querySelector('.card-flip-modal');
   if(card&&q?.kind==='lixi'&&q.stage!=='waiting'&&card.dismissCard){card.dismissCard();return;}

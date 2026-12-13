@@ -112,9 +112,9 @@ function renderBoard(b,state=null){
     let turnKey=`${turnPlayer.id}:${ch.id}`;
     let changed=window.__centerTurnKey!==turnKey;
     window.__centerTurnKey=turnKey;
-    mascotEl=`<div class="center-turn${changed?' center-turn-pop':''}" data-turn-char="${esc(ch.id)}" data-turn-player="${esc(turnPlayer.name)}">
+    mascotEl=`<div class="center-turn${changed?' center-turn-pop':''}" data-turn-char="${esc(ch.id)}" data-turn-player="${esc(ch.name)}">
       <span class="center-turn-img" style="--char-col:${charColor(ch)}">${charMediaInner(ch)}</span>
-      <span class="center-turn-label">Lượt của ${esc(turnPlayer.name)}<small>${esc(ch.name)}</small></span>
+      <span class="center-turn-label">Lượt của ${esc(ch.name)}</span>
     </div>`;
   }else{
     window.__centerTurnKey='';

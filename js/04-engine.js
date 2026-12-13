@@ -29,7 +29,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     log:[],round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,diceSeq:0,
     auction:null,trade:null,event:null,eventRounds:0,deck:{chance:0,luck:0},winner:null,jackpot:0,seq:0,
     lastCard:null,cardSeq:0,confettiSeq:0,confettiKind:'fest',
-    started:!net,roomCode:net?room:''
+    started:!net,characterLobby:net,roomCode:net?room:''
   };
   $('#lobby').classList.add('hidden');
   $('#game').classList.remove('hidden');
@@ -66,6 +66,7 @@ function copyRoomCode(){
 
 function startOnlineGame(){
   if(!isHost||!game||game.started)return;
+  if(game.characterLobby&&!game.testMode&&!allCharactersReady())return toast('Mọi người cần xác nhận nhân vật trước khi bắt đầu.');
   if(game.players.length<1)return toast('Cần ít nhất 1 người chơi để bắt đầu.');
   game.started=true;
   game.phase='roll';
@@ -82,6 +83,8 @@ function startOnlineGame(){
   broadcastState();
 }
 
+function turnCharacterName(p){return p?.charId?getCharacter(p.charId).name:(p?.name||'Người chơi');}
+
 function playerTagsHtml(p){
   let tags=[];
   if(p.jail)tags.push(`<span class="status-pill">🔒 Tù ${p.jail} lượt</span>`);
@@ -96,6 +99,7 @@ function playerTagsHtml(p){
 
 function render(){
   if(!game)return;
+  if(renderCharacterRoom())return;
   maybeStartDebtAuction();
   document.body.dataset.phase=game.pending?'pending':game.phase;
   document.body.dataset.started=game.started?'1':'0';
@@ -144,22 +148,22 @@ function render(){
       :game.pending
         ?`🎯 Đang có thử thách`
         :game.phase==='card'
-          ?`${current().name} đang lật thẻ…`
+          ?`${turnCharacterName(current())} đang lật thẻ…`
         :game.phase==='buy'
           ?auctionOn()?`👉 Mua ${curTileName} hay đưa đấu giá?`:`👉 Mua ${curTileName} hay bỏ qua? (đấu giá tắt)`
           :game.phase==='auction'
-            ?`Đấu giá · lượt ${game.auction?.bidder>=0?game.players[game.auction.bidder].name:'kết thúc'}`
+            ?`Đấu giá · lượt ${game.auction?.bidder>=0?turnCharacterName(game.players[game.auction.bidder]):'kết thúc'}`
             :game.phase==='jail'
-              ?`${current().name} đang trong tù`
+              ?`${turnCharacterName(current())} đang trong tù`
               :game.phase==='travel'
-                ?`${current().name} chọn ô để du lịch tới`
+                ?`${turnCharacterName(current())} chọn ô để du lịch tới`
                 :game.phase==='done'&&game.extraRoll
-                  ?`${current().name} đổ đôi — được đổ tiếp`
+                  ?`${turnCharacterName(current())} đổ đôi — được đổ tiếp`
               :game.phase==='trade'
                 ?`${game.players[game.trade?.to]?.name||'Người chơi'} xem đề nghị trao đổi`
                 :game.phase==='done'
-                  ?activeHuman()?'✅ Xong lượt — bấm Kết thúc lượt':`✅ ${current().name} xong lượt`
-                  :activeHuman()?`👉 Lượt của bạn!`:`⏳ Lượt của ${current().name}…`;
+                  ?activeHuman()?'✅ Xong lượt — bấm Kết thúc lượt':`✅ ${turnCharacterName(current())} xong lượt`
+                   :`Lượt của ${turnCharacterName(current())}${activeHuman()&&current()?.id===myId?' (bạn)':''}`;
 
   let eb=$('#eventBanner');
   if(eb){
@@ -295,7 +299,7 @@ function actions(){
     return;
   }
   if(online&&!activeHuman()){
-    a.innerHTML=`<span class="small full">Đang chờ ${esc(current().name)} thao tác…</span>`;
+    a.innerHTML=`<span class="small full">Đang chờ ${esc(turnCharacterName(current()))} thao tác…</span>`;
     return;
   }
   if(game.phase==='roll'){

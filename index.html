@@ -1471,7 +1471,29 @@ body{
 .province-lot small{display:block;color:#476254;font-size:11.5px}
 .province-lot button{font-size:12px;padding:5px 7px;min-height:42px}
 .province-rule,.province-landing{margin:7px 0}
-.tile-lot-count{background:#fdf4d7;color:#3c5341;padding-inline:2px;border-radius:2px}
+/* New independent lots: same order in every city, no region-color decoration. */
+.board.board-regional .tile.tile-split-lots{padding:1px;justify-content:flex-start}
+.tile-lot-row{display:grid;width:min(100%,45px);margin:auto auto 0;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;flex:none;position:relative;z-index:2}
+.tile-side .tile-lot-row{width:min(84%,31px)}
+.tile-lot{display:grid;place-items:center;overflow:hidden;position:relative;aspect-ratio:1;border:1px dashed #9f9a80;border-radius:24%;background:#f7f0db}
+.tile-lot-owned{border:1px solid #547567;background:#e8efdc}
+.tile-lot :is(img,svg,.char-initials){display:block;width:100%;height:100%;min-width:0;object-fit:cover;object-position:center 30%;font-size:clamp(3px,.62cqw,7px);line-height:1}
+.tile-lot .char-initials{display:grid;place-items:center}
+.tile-lot-mortgaged img,.tile-lot-mortgaged svg{filter:grayscale(1);opacity:.63}
+.tile-lot-mortgaged::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 43%,#fff9eb 45% 55%,transparent 57%);pointer-events:none}
+.tile-split-lots .houses{position:absolute;top:1px;right:1px;z-index:3;padding:0 1px}
+.tile-split-lots .tokens{inset:0 0 auto;align-items:flex-start}
+.province-lot-owner{display:flex;align-items:center;gap:6px;min-width:0}
+.province-lot-owner .char-avatar{flex:none}
+@media(max-width:600px){
+  .tile-lot{border:0;background:#e6ddc4}
+  .tile-lot-owned{background:#e8efdc}
+  .tile-split-lots .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+  .tile-split-lots .price{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:600px) and (orientation:portrait){
+  .tile-split-lots.tile-side .price{display:none}
+}
 /* A single portrait in the pre-match carousel; the public lobby has no gallery. */
 .waiting-room{max-width:32rem;margin-inline:auto;padding:clamp(12px,4vw,24px)}
 .waiting-header,.waiting-options,.character-caption,.waiting-roster li{display:flex;align-items:center;gap:8px}
@@ -3389,9 +3411,10 @@ function renderBoard(b,state=null){
     if(board===VN63_DATA&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
     if(photoTiles.has(i))x.dataset.landmarkPhoto=String(i);
     x.style.cssText=posStyle(i,len);
-    if(d[3])x.style.setProperty('--color',COLORS[d[3]]);
     const splits=usesLots(state)&&d[1]==='property';
-    const occupied=splits?lotsAt(i,state).filter(id=>state?.owners?.[id]!=null):[];
+    if(splits)x.classList.add('tile-split-lots');
+    else if(d[3])x.style.setProperty('--color',COLORS[d[3]]);
+    const level=splits?provinceLevel(i,state):0;
     let own=splits?null:state&&state.owners?state.owners[i]:null;
     let label=d[1]==='tax'?'THUẾ '+formatMoney(d[2],{compact:true,state}):d[4]||d[0];
     let subTag='';
@@ -3406,7 +3429,7 @@ function renderBoard(b,state=null){
       x.title=d[0];
     }
     let turnId=state&&state.started?state.players[state.turn]?.id:null;
-    x.innerHTML=`${d[1]==='start'?'<div class="tileinner">':''}${d[3]?'<div class="stripe"></div>':''}${d[1]==='gotojail'?'<svg viewBox="0 0 40 38" width="28" height="25" aria-label="Cảnh sát"><path d="M7 35V18a13 13 0 0 1 26 0v17" fill="#a94f35" stroke="#292d25" stroke-width="2"/><circle cx="20" cy="13" r="7" fill="#d7a77a" stroke="#292d25"/><path d="M10 10h20l-3-6H13z" fill="#53684a" stroke="#292d25"/><path d="M15 21v14m10-14v14" stroke="#f2dfbd" stroke-width="3"/></svg>':''}<div class="nm">${esc(label)}</div><div class="price">${d[2]&&d[1]!=='tax'?formatMoney(d[2],{compact:true,state}):''}</div><div class="owner">${splits?(occupied.length?`<span class="tile-lot-count">${occupied.length}/3</span>`:''):own!=null?esc(state.players[own]?.name||'')+subTag:''}</div><div class="houses">${splits&&state?.houses?.[i]?`${state.houses[i]===5?'🏨':'⌂'+state.houses[i]}`:state&&state.houses?.[i]?state.houses[i]===5?'⌂':'⌂'.repeat(state.houses[i]):''}</div>${(()=>{let here=state?state.players.filter(q=>!q.out&&q.pos===i):[];return `<div class="tokens" data-count="${here.length}">${here.map(q=>renderCharToken(q,q.id===turnId)).join('')}</div>`})()}${d[1]==='start'?'</div>':''}`;
+    x.innerHTML=`${d[1]==='start'?'<div class="tileinner">':''}${!splits&&d[3]?'<div class="stripe"></div>':''}${d[1]==='gotojail'?'<svg viewBox="0 0 40 38" width="28" height="25" aria-label="Cảnh sát"><path d="M7 35V18a13 13 0 0 1 26 0v17" fill="#a94f35" stroke="#292d25" stroke-width="2"/><circle cx="20" cy="13" r="7" fill="#d7a77a" stroke="#292d25"/><path d="M10 10h20l-3-6H13z" fill="#53684a" stroke="#292d25"/><path d="M15 21v14m10-14v14" stroke="#f2dfbd" stroke-width="3"/></svg>':''}<div class="nm">${esc(label)}</div><div class="price">${d[2]&&d[1]!=='tax'?formatMoney(d[2],{compact:true,state}):''}</div>${splits?`<div class="tile-lot-row" role="group" aria-label="Ba lô đất">${provinceLotPreview(i,state)}</div>`:`<div class="owner">${own!=null?esc(state.players[own]?.name||'')+subTag:''}</div>`}<div class="houses">${splits?(level?(level===5?'🏨':'⌂'+level):''):state&&state.houses?.[i]?state.houses[i]===5?'⌂':'⌂'.repeat(state.houses[i]):''}</div>${(()=>{let here=state?state.players.filter(q=>!q.out&&q.pos===i):[];return `<div class="tokens" data-count="${here.length}">${here.map(q=>renderCharToken(q,q.id===turnId)).join('')}</div>`})()}${d[1]==='start'?'</div>':''}`;
     if(state&&state.started&&state.players[state.turn]?.pos===i)x.classList.add('current');
     x.onclick=()=>showTileDetail(i,false);
     b.append(x);
@@ -3568,6 +3591,14 @@ function renderBoard(b,state=null){
   `;
   b.append(c);
 }
+function provinceLotPreview(i,state){
+  return lotsAt(i,state).map((id,area)=>{
+    const owner=state?.players?.[state.owners?.[id]];
+    const mortgage=!!state?.mortgaged?.[id];
+    const description=LOT_TIER_NAMES[area]+': '+(owner?owner.name:'Còn trống')+(mortgage?' · Đang cầm cố':'');
+    return `<span class="tile-lot${owner?' tile-lot-owned':''}${mortgage?' tile-lot-mortgaged':''}" aria-label="${esc(description)}" role="img" title="${esc(description)}">${owner?charMediaInner(getCharacter(owner.charId)):''}</span>`;
+  }).join('');
+}
 function makeBoard(){renderBoard($('#board'),game)}
 
 function renderRegionSvg(name,colorKey){
@@ -3686,27 +3717,28 @@ function showProvinceLots(i){
   const ready=myTurn&&completeProvince(i,pi)&&ids.every(n=>!game.mortgaged[n])&&next<=5;
   const rooms=ids.map((id,area)=>{
     const owner=game?.owners[id],vacant=owner==null;
-    const ownerName=vacant?'Còn trống':pi===owner?'Của bạn':game.players[owner]?.name||'Đã có chủ';
+    const ownerPlayer=vacant?null:game.players[owner];
+    const ownerName=vacant?'Còn trống':pi===owner?'Của bạn':ownerPlayer?.name||'Đã có chủ';
     const mortgaged=!!game?.mortgaged?.[id];
     const rent=quoteRent(i,area,level);
     const price=tilePurchasePrice(i,area);
     const canTrade=canOffer&&!vacant&&owner!==pi&&!level;
     return `<div class="province-lot${arrival?.asset===id?' landed':''}" data-lot-area="${area}">
-      <div><b>${LOT_TIER_NAMES[area]}</b> <span class="small">${esc(ownerName)}${mortgaged?' · Đang cầm cố':''}</span>
+      <div class="province-lot-owner">${ownerPlayer?renderCharAvatar(ownerPlayer,'sm'):''}<div><b>${LOT_TIER_NAMES[area]}</b> <span class="small">${esc(ownerName)}${mortgaged?' · Đang cầm cố':''}</span>
         <small>${esc(getSubAreas(i)[area])}</small>
         <small>Giá ${formatMoney(price)} · Thuê ${mortgaged?'tạm ngừng':formatMoney(rent)}</small>
-      </div>
+      </div></div>
       ${vacant&&canBuy?`<button type="button" class="green" ${p.cash<price?'disabled':''} aria-label="Mua lô ${LOT_TIER_NAMES[area]}" onclick="window.buySubArea(${area})">${p.cash<price?'Không đủ':'Mua lô'}</button>`
       :canTrade?`<button type="button" onclick="window.openOwnerTrade(${id})">Hỏi mua / Đổi</button>`:''}
     </div>`;
   }).join('');
   const selected=arrival?assetArea(arrival.asset):1;
   const region=REGION_NAMES[tile[3]]||'Việt Nam';
-  showModal(`<header class="purchase-head"><p class="purchase-region"><i style="--region-color:${COLORS[tile[3]]}"></i>${esc(region)}</p><h2 id="purchaseTitle">${esc(tile[0])}</h2></header>
+  showModal(`<header class="purchase-head"><p class="purchase-region">${esc(region)}</p><h2 id="purchaseTitle">${esc(tile[0])}</h2></header>
     ${renderLandmarkPhoto(tile,selected,true)}
     ${arrival?`<p class="province-landing">Bạn đáp lô <b>${LOT_TIER_NAMES[selected]}</b>${arrival.paid?` · Đã trả thuê ${formatMoney(arrival.paid)}`:''}.</p>`:''}
     <section class="province-lots">${rooms}</section>
-    <p class="small province-rule"><b>${LOT_BUILD_NAMES[level]}</b> · Bạn sở hữu <b>${ownCount}/3 lô</b> ở tỉnh này. Phải đủ 3 lô để xây; màu vùng chỉ để nhận biết.</p>
+    <p class="small province-rule"><b>${LOT_BUILD_NAMES[level]}</b> · Bạn sở hữu <b>${ownCount}/3 lô</b> ở tỉnh này. Chỉ xây khi cả 3 lô cùng thuộc một người và không lô nào đang cầm cố.</p>
     ${canBuy?`<p class="small">Bạn đang có <b>${formatMoney(p.cash)}</b>.</p>`:''}
     ${ready?`<button type="button" class="green" onclick="window.build(${i});window.refreshProvince(${i})">Nâng lên ${LOT_BUILD_NAMES[next]} · ${formatMoney(provinceBuildCost(i,next))}</button>`:''}
     ${canBuy?`<button type="button" onclick="window.buyDecline()">${auctionOn()?'Đưa một lô trống ra đấu giá':'Bỏ qua'}</button>`:''}`
@@ -7041,26 +7073,49 @@ function renderLotteryNotice(){
     ?`🎟️ Trúng ${result.label.toLowerCase()}: nhận ${formatMoney(result.payout)}, lãi ${formatMoney(result.payout-result.price)} sau giá vé.`
     :`🎟️ Không trúng. Mất ${formatMoney(result.price)} tiền vé.`);
 }
-/* LUCKY: chỉ chạy trong ván thử cục bộ. Không gửi hay nhận lệnh mạng. */
+/* LUCKY: chỉ chạy trong ván cục bộ một người và máy. Không lưu hoặc gửi qua mạng. */
 const luckyPractice = new WeakSet();
 let luckyKeySequence = '';
 let luckyLastKeyAt = 0;
+let luckyFeedback = null;
+let luckyFeedbackTimer = null;
+function luckyLocalBot(p) {
+  return !online && p?.id!==myId && (p?.human===false || (p?.isBot===true && p?.human!==true));
+}
 function canUseLucky(g) {
-  return !!g?.started && !online && g.testMode === true && g.winner === null &&
-    g.players.some(p=>p.id===myId && p.human && !p.out) &&
-    g.players.every(p=>p.id===myId || p.isBot===true);
+  return !!g?.started && !online && !g.roomCode && g.winner === null && g.phase!=='defeat' &&
+    g.players.some(p=>p.id===myId && p.human===true && !p.out) &&
+    g.players.every(p=>p.id===myId || luckyLocalBot(p));
+}
+function showLuckyFeedback() {
+  clearTimeout(luckyFeedbackTimer);
+  luckyFeedback?.remove();
+  const box=document.createElement('div');
+  luckyFeedback=box;
+  box.setAttribute('role','status');
+  box.setAttribute('aria-live','polite');
+  box.textContent='Bạn đã kích hoạt mã may mắn';
+  box.style.cssText='position:fixed;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;z-index:2147483647;width:max-content;max-width:88vw;box-sizing:border-box;padding:14px 20px;border:2px solid #f7ca70;border-radius:16px;background:#133b29;color:#fff6de;font:700 16px/1.4 system-ui;text-align:center;box-shadow:0 8px 28px #0007;pointer-events:none';
+  if(typeof box.showPopover==='function'){
+    box.setAttribute('popover','manual');
+    document.body.append(box);
+    try{box.showPopover();}catch{box.removeAttribute('popover');(document.querySelector('dialog[open]')||document.body).append(box);}
+  }else{
+    const dialog=document.querySelector('dialog[open]');
+    (dialog||document.body).append(box);
+    dialog?.addEventListener('close',()=>{if(luckyFeedback===box)document.body.append(box);},{once:true});
+  }
+  luckyFeedbackTimer=setTimeout(()=>{if(luckyFeedback===box){box.remove();luckyFeedback=null;}},2600);
 }
 function activateLucky(code) {
   if(String(code).trim().toLowerCase()!=='lucky' || !canUseLucky(game)) return false;
-  if(!luckyPractice.has(game)){
-    luckyPractice.add(game);
-    toast('Bạn đã kích hoạt mã may mắn');
-  }
+  luckyPractice.add(game);
+  showLuckyFeedback();
   return true;
 }
 function luckyBias(p) {
-  if(!canUseLucky(game) || !luckyPractice.has(game)) return 0;
-  return p.id===myId ? 1 : p.isBot===true ? -1 : 0;
+  if(!canUseLucky(game) || !luckyPractice.has(game) || !game.players.includes(p) || p.out) return 0;
+  return p.id===myId ? 1 : luckyLocalBot(p) ? -1 : 0;
 }
 function luckyPracticeDice(p, bias, rng=Math.random) {
   const board=activeBoard(), mine=game.players.indexOf(p);
@@ -7100,6 +7155,7 @@ function luckyPracticeCard(deck,type,bias,rng=Math.random) {
   return options.length?options[Math.floor(rng()*options.length)]:null;
 }
 document.addEventListener('keydown',e=>{
+  if(!canUseLucky(game)){luckyKeySequence='';return;}
   if(e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||
      e.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')||
      !/^[a-z]$/i.test(e.key)) {luckyKeySequence='';return;}
@@ -7108,7 +7164,7 @@ document.addEventListener('keydown',e=>{
   luckyLastKeyAt=now;
   luckyKeySequence=(luckyKeySequence+e.key.toLowerCase()).slice(-5);
   if(luckyKeySequence==='lucky') {luckyKeySequence='';activateLucky('lucky');}
-});
+},true);
 // Vòng quay vốn: chủ ván chọn người quay và chốt kết quả đúng một lần.
 const STARTING_CASH_VALUES=Array.from({length:11},(_,i)=>500+i*50);
 const PRIOR_LOW_CASH=[50,75,100,125,150,175,200];

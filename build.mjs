@@ -124,7 +124,7 @@ const MUSIC_MIME_BY_EXT = {
 function loadMusicTrack(){
   if(!fs.existsSync(musicDir))return '';
   const files=fs.readdirSync(musicDir).filter(name=>Object.hasOwn(MUSIC_MIME_BY_EXT,path.extname(name).toLowerCase())).sort();
-  const selected=files.find(name=>/^tet-dong-day\.mp3$/i.test(name))||files.find(name=>/^tet\./i.test(name))||files[0];
+  const selected=files.find(name=>/^super-idol-tet\.mp3$/i.test(name))||files.find(name=>/^tet-dong-day\.mp3$/i.test(name))||files.find(name=>/^tet\./i.test(name))||files[0];
   return selected?'music/'+encodeURIComponent(selected):'';
 }
 

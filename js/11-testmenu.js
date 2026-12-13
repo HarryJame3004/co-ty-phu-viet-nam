@@ -131,6 +131,7 @@ const TEST_ITEMS=[
    ['Ô Du lịch (bay tự chọn)',async()=>{ if(!ensureTestGame())return; await teleportLand(boardSpecial('travel')); openTravelPicker(); }],
  ]],
  ['🃏 Thẻ Cơ hội / Khí vận',[
+   ['🧧 Vòng quay Lì xì',async()=>{ if(!ensureTestGame())return; await drawSpecific('chance',/Vòng quay Lì xì/); }],
    ['Rút Cơ hội ngẫu nhiên',async()=>{ if(!ensureTestGame())return; resetForTest(); await drawCard('chance',humanIdx()); render();persist(); }],
    ['Rút Khí vận ngẫu nhiên',async()=>{ if(!ensureTestGame())return; resetForTest(); await drawCard('luck',humanIdx()); render();persist(); }],
    ['🪷 Nhân phẩm (đổi đất)',async()=>{ if(!ensureTestGame())return; let hi=humanIdx(),bi=botIdx();
@@ -295,6 +296,7 @@ function botNeedsAct(){
   let bi=botIdx(); if(bi<0||game.players[bi].out)return false;
   if(game.pending){
     let q=game.pending;
+    if(q.kind==='lixi')return false; // Vòng quay tự chạy bằng hẹn giờ của host.
     if(q.kind==='speed_quiz') return !(q.locked||[]).includes(bi);
     if(q.kind==='rps'&&q.stage==='play') return (q.player===bi||q.target===bi)&&!(q.submitted||[]).includes(bi);
     return q.player===bi||q.target===bi;

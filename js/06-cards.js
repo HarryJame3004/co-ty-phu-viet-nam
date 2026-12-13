@@ -80,6 +80,7 @@ const decks={
   chance:[
     ['Sổ đỏ thần tốc: được giảm 50% tiền xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Cò đất: bán 1 đất chưa xây nhà cho ngân hàng giá 1.5×!',(p,pi)=>startBrokerSell(pi),'broker'],
+    ['Vòng quay Lì xì: cả bàn cùng xem. Bạn sẽ nhận lì xì từ mọi người, hoặc lì xì lại cho mọi người!',(p,pi)=>startLixi(pi),'gift'],
     ['Hàng xóm tốt bụng: nhận 1 khiên miễn tiền thuê 1 lần',p=>{p.rentShield=(p.rentShield||0)+1},'shield'],
     ['Đặc sản quê nhà: nhận 25₫ cho mỗi bất động sản đang giữ (tối thiểu 50₫)',p=>{let bonus=Math.max(50,p.properties.length*25);p.cash+=bonus;log(`🎁 ${p.name} nhận ${formatMoney(bonus)} tiền đặc sản quê nhà.`)},'specialty'],
     ['Gặp quý nhân: nhận thẻ thoát tù miễn phí + 100₫ lì xì!',p=>{p.jailCards++;p.cash+=100;if(p.jail){p.jail=0;log(`✨ ${p.name} được quý nhân giúp ra tù ngay!`)}},'noble'],
@@ -165,6 +166,7 @@ function startSwap(kind){
 function pendingUI(){
   let q=game.pending;if(!q)return '';
   if(q.kind==='lottery')return renderLotteryShop(q);
+  if(q.kind==='lixi')return renderLixi(q);
   if(['quiz','quiz_duel','speed_quiz','rps'].includes(q.kind))return minigamePendingUI(q);
   let board=activeBoard();
   let ownerIsMe=!online||game.players[q.player]?.id===myId;
@@ -212,6 +214,7 @@ window.skipLandSwap=()=>submitPending('swap_skip');
 function hostPending(q){
   if((online&&!isHost)||!game?.pending||!q)return;
   if(game.pending.kind==='lottery'){hostLotteryPending(q);return;}
+  if(game.pending.kind==='lixi'){hostLixiPending(q);return;}
   if(hostMinigamePending(q))return;
   let x=game.pending,idx=game.players.findIndex(p=>p.id===q.id),board=activeBoard(),data=q.data||{};
   if(idx<0||game.players[idx].out)return;

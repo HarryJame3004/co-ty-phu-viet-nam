@@ -28,7 +28,7 @@ function hostConfirmCharacter(id,charId){
     return;
   }
   if(p.charConfirmed&&p.charId===charId)return;
-  p.charId=charId;p.charConfirmed=true;
+  p.charId=ch.id;p.name=ch.name;p.charConfirmed=true;
   if(id===myId)selectedCharId=charId;
   broadcastState();render();
 }

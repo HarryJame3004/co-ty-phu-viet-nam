@@ -1,5 +1,6 @@
 // Vòng quay vốn: chủ ván chọn người quay và chốt kết quả đúng một lần.
-const STARTING_CASH_VALUES=Array.from({length:11},(_,i)=>1000+i*100);
+const STARTING_CASH_VALUES=Array.from({length:11},(_,i)=>500+i*50);
+const startingCashValues=()=>usesMarketPrices()?STARTING_CASH_VALUES:Array.from({length:11},(_,i)=>1000+i*100);
 const STARTING_CASH_WAIT_MS=20000;
 const STARTING_CASH_SPIN_MS=1650;
 let startingCashTimer=null,startingCashSeq=0,startingCashRequested=null,startingCashReceipt=null;
@@ -43,7 +44,8 @@ function settleStartingCashSpin(playerId,token,automatic=false){
   if(!automatic&&(setup.playerId!==playerId||!state.players.some(p=>p.id===playerId&&p.human&&!p.isBot&&!p.out)))return;
   clearTimeout(startingCashTimer);
   setup.status='spinning';
-  setup.amount=STARTING_CASH_VALUES[Math.floor(Math.random()*STARTING_CASH_VALUES.length)];
+  const values=startingCashValues();
+  setup.amount=values[Math.floor(Math.random()*values.length)];
   setup.automatic=automatic;
   startingCashTimer=setTimeout(()=>{
     if(game!==state||state.startingCash!==setup||!startingCashWaiting()||setup.status!=='spinning')return;
@@ -69,6 +71,7 @@ function renderStartingCash(){
   if(startingCashWaiting())status?.setAttribute('aria-live','polite');
   else status?.removeAttribute('aria-live');
   let box=$('#startingCashDialog');
+  const values=startingCashValues();
   if(!startingCashWaiting()||setup?.playerId!==myId){
     if(box)box.remove();
     if(setup?.status==='done'&&startingCashReceipt!==setup.token){
@@ -86,10 +89,10 @@ function renderStartingCash(){
     box.addEventListener('cancel',e=>e.preventDefault());
     box.innerHTML=`<span class="start-cash-kicker">KHỞI ĐẦU VÁN</span>
       <h2 id="startingCashTitle">Quay vốn đầu ván</h2>
-      <p id="startingCashHelp">Bạn được chọn quay. Số trúng là tiền vốn như nhau cho cả bàn, tính bằng tỷ đồng trong game.</p>
+      <p id="startingCashHelp">Bạn được chọn quay. Số trúng là tiền vốn như nhau cho cả bàn, tính bằng triệu đồng trong game.</p>
       <div class="start-cash-graphic" aria-hidden="true"><div class="start-cash-pointer"></div><div class="start-cash-wheel">
-        ${STARTING_CASH_VALUES.map((amount,i)=>`<span class="start-cash-segment" style="--slice:${(i*360/STARTING_CASH_VALUES.length).toFixed(4)}deg"><b>${moneyDigits.format(amount/1000)}</b></span>`).join('')}
-        </div><span class="start-cash-center">tỷ</span>
+        ${values.map((amount,i)=>`<span class="start-cash-segment" style="--slice:${(i*360/values.length).toFixed(4)}deg"><b>${moneyDigits.format(amount)}</b></span>`).join('')}
+        </div><span class="start-cash-center">tr</span>
       </div>
       <p class="start-cash-result" aria-live="polite">Nếu bạn bận, game tự quay sau 20 giây.</p>
       <button class="primary start-cash-spin" type="button">Quay vốn cho cả bàn</button>`;
@@ -104,8 +107,8 @@ function renderStartingCash(){
     result.textContent='Đang chọn mức vốn chung cho cả bàn…';
     const wheel=box.querySelector('.start-cash-wheel');
     if(!wheel.classList.contains('is-spinning')){
-      const slot=STARTING_CASH_VALUES.indexOf(setup.amount);
-      wheel.style.setProperty('--end-angle',`${1080-slot*360/STARTING_CASH_VALUES.length}deg`);
+      const slot=values.indexOf(setup.amount);
+      wheel.style.setProperty('--end-angle',`${1080-slot*360/values.length}deg`);
       requestAnimationFrame(()=>requestAnimationFrame(()=>wheel.classList.add('is-spinning')));
     }
   }else if(button.disabled){

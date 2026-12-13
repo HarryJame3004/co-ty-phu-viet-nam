@@ -1375,7 +1375,7 @@ body[data-phase="starting_cash"] .center-turn-label{visibility:hidden}
         <p class="lobby-slogan">“Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú”</p>
       </div>
     </div>
-    <p class="lobby-sub"><b>63 Tỉnh Thành · 80 ô</b><br>Chơi thử với Bot hoặc mời tối đa 8 người vào bàn</p>
+    <p class="lobby-sub"><b>63 Tỉnh Thành · 84 ô</b><br>Chơi thử với Bot hoặc mời tối đa 8 người vào bàn</p>
     <div id="inviteBanner" class="invite-banner hidden"></div>
 
     <label class="lobby-label" for="onlineName">Tên của bạn</label>
@@ -1406,7 +1406,7 @@ body[data-phase="starting_cash"] .center-turn-label{visibility:hidden}
     <div class="formrow" style="margin-top:10px">
       <button id="rulesBtn">📜 Luật chơi</button>
     </div>
-    <p class="small photo-notes"><a href="https://github.com/HarryJame3004/co-ty-phu-viet-nam/blob/main/LANDMARK-PHOTO-CREDITS.md" target="_blank" rel="noopener noreferrer">Nguồn ảnh địa danh</a> · <a href="https://github.com/HarryJame3004/co-ty-phu-viet-nam/blob/main/CHARACTER-PHOTO-CREDITS.md" target="_blank" rel="noopener noreferrer">Nguồn ảnh nhân vật</a></p>
+    <p class="small photo-notes"><a href="https://github.com/HarryJame3004/co-ty-phu-viet-nam/blob/main/LANDMARK-PHOTO-CREDITS.md" target="_blank" rel="noopener noreferrer">Nguồn ảnh địa danh</a> · <a href="https://github.com/HarryJame3004/co-ty-phu-viet-nam/blob/main/CHARACTER-PHOTO-CREDITS.md" target="_blank" rel="noopener noreferrer">Nguồn ảnh nhân vật</a> · <a href="https://github.com/HarryJame3004/co-ty-phu-viet-nam/blob/main/LAND-PRICE-NOTES.md" target="_blank" rel="noopener noreferrer">Nguồn tham chiếu giá đất</a></p>
     <p class="small lobby-note">Qua Trạm +200 triệu ₫ · người ít tiền nhất nhận thêm 100 triệu ₫. Chỉ là tiền trong game.</p>
   </section>
 </main>
@@ -2351,11 +2351,40 @@ const NEW_SPECIALS={
   lottery:['Cửa hàng vé số','lottery',0,null,'VÉ SỐ']
 };
 let propertyRank=0;
-const VN63_DATA=VN63_LEGACY.flatMap((tile,index)=>{
+const VN63_PROGRESSIVE=VN63_LEGACY.flatMap((tile,index)=>{
   const extra=EXTRA_TILES_BEFORE.get(index);
   const price=tile[1]==='property'?90+5*Math.round(52*(propertyRank++/62)**1.2):tile[2];
   const next=[tile[0],tile[1],price,tile[3],tile[4]];
   return extra?[NEW_SPECIALS[extra],next]:[next];
+});
+
+// Giá game (triệu đồng) theo vị trí trên bàn và sức hút địa phương.
+// Tham chiếu thị trường chỉ để đặt tương quan; xem LAND-PRICE-NOTES.md.
+const MARKET_CENTERS=[
+  490,440,425,380,600,490,540,525,505,540,490,665,630,660,950,
+  720,1400,840,755,1030,715,695,680,720,850,
+  740,760,670,760,725,910,
+  1160,960,740,920,840,1100,760,940,
+  770,805,860,810,1060,
+  890,900,1070,1110,1250,1550,
+  875,860,815,790,845,895,930,1080,1010,840,865,880,850
+];
+const MARKET_EXAMPLES={
+  'Hòa Bình':[310,490,690],'Lào Cai':[350,600,900],
+  'Hà Nội':[500,1400,2100],'Hải Phòng':[520,1030,1560],
+  'Đà Nẵng':[480,1160,1720],'TP. Hồ Chí Minh':[550,1550,2300],
+  'Cần Thơ':[490,1010,1490],'Cà Mau':[430,850,1160]
+};
+let marketRank=0;
+const MARKET_EXTRA_TILES=new Map([[13,'chance'],[30,'lottery'],[47,'luck'],[73,'lottery']]);
+const VN63_DATA=VN63_PROGRESSIVE.flatMap((tile,index)=>{
+  const kind=MARKET_EXTRA_TILES.get(index);
+  const before=kind?[NEW_SPECIALS[kind]]:[];
+  if(tile[1]!=='property')return [...before,tile];
+  const center=MARKET_CENTERS[marketRank++];
+  const round10=n=>Math.round(n/10)*10;
+  const quoted=MARKET_EXAMPLES[tile[0]]||[round10(center*(center>=900?.56:.62)),center,round10(center*(center>=900?1.48:1.39))];
+  return [...before,[tile[0],tile[1],quoted[1],tile[3],tile[4],quoted]];
 });
 
 // 3 sub-areas per property: [0.8x, 1.0x, 1.3x]
@@ -2482,12 +2511,15 @@ function matchPlaceImageKey(name){
   return null;
 }
 
-const BOARD_MODE='vn63-v2';
+const BOARD_MODE='vn63-v3';
+const PROGRESSIVE_BOARD_MODE='vn63-v2';
 const LEGACY_BOARD_MODE='vn63';
 function getActiveMode(){return 'vn63';} // Cùng luật sở hữu ba tỉnh, khác phiên bản bố cục.
-function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:VN63_DATA;}
+function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:VN63_DATA;}
+function usesMarketPrices(state=game){return !state||state.boardMode===BOARD_MODE;}
+const AREA_NAMES=['Vùng ven','Trung tâm','Điểm nhấn'];
 function compatibleBoardState(state){
-  return [BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&state.owners?.length===activeBoard(state).length;
+  return [BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&state.owners?.length===activeBoard(state).length;
 }
 function usesLegacyMoney(state=game){return state?.boardMode===LEGACY_BOARD_MODE;}
 function moneyNumber(amount,state=game){return Number(amount)*(usesLegacyMoney(state)?1:1_000_000);}
@@ -2529,8 +2561,27 @@ function tilePurchasePrice(i,subIdx=1,state=game){
   let d=activeBoard(state)[i];
   if(!d||!d[2])return 0;
   if(d[1]!=='property')return d[2];
+  if(usesMarketPrices(state)&&d[5])return d[5][subIdx]??d[5][1];
   let f=SUB_FACTORS[subIdx]??1.0;
   return Math.max(10,Math.round((d[2]*f)/5)*5);
+}
+
+// Giá đang sở hữu bám theo khu vực đã mua, không dùng nhầm giá Trung tâm.
+function landValue(i,state=game){
+  const d=activeBoard(state)[i];
+  return usesMarketPrices(state)&&d?.[1]==='property'?tilePurchasePrice(i,state?.subAreas?.[i]??1,state):d?.[2]||0;
+}
+function quoteRent(i,area=1,level=0,{set=false,full=false,state=game}={}){
+  const market=usesMarketPrices(state);
+  const base=market?Math.min(72,Math.max(9,Math.round(tilePurchasePrice(i,area,state)*0.035))):basePropertyRent(i,state);
+  const factor=market?1:(SUB_FACTORS[area]??1);
+  if(!level)return Math.round(base*factor*(full?2.5:set?2:1));
+  const levels=market?[0,3,5,7,10,14]:[0,5,10,15,20,30];
+  return Math.round(base*levels[level]*factor*(full?1.25:1));
+}
+function areaTag(i,state=game){
+  const area=state?.subAreas?.[i]??1;
+  return usesMarketPrices(state)?AREA_NAMES[area]:SUB_FACTORS[area]+'x';
 }
 
 const colors=['🚗','⛵','🏠','🪙','👒','🐉','🚲','🛶'];
@@ -3112,7 +3163,7 @@ function renderBoard(b,state=null){
     let label=d[1]==='tax'?'THUẾ '+formatMoney(d[2],{compact:true,state}):d[4]||d[0];
     let subTag='';
     if(own!=null&&d[1]==='property'&&state?.subAreas?.[i]!=null){
-      subTag=`<span class="sub-dot">${SUB_FACTORS[state.subAreas[i]]}x</span>`;
+      subTag=`<span class="sub-dot">${esc(areaTag(i,state))}</span>`;
     }
     if(state?.mortgaged?.[i])x.classList.add('mortgaged');
     if(d[1]==='property'||d[1]==='station'||d[1]==='company'){
@@ -3314,20 +3365,20 @@ function renderSubAreaChoices(i,selectedSub,canPick){
     let active=selectedSub===idx;
     let clickAttr=canPick?`onclick="window.pickSubArea(${i},${idx})"`:'';
     return `<button type="button" class="sub-card ${active?'active':''}" ${canPick?'':'disabled'} ${clickAttr}>
-      <div class="sub-factor">${SUB_FACTORS[idx]}x thuê</div>
+      <div class="sub-factor">Thuê ${formatMoney(quoteRent(i,idx))}</div>
       <div class="sub-name">${esc(label)}</div>
       <div class="sub-price">${formatMoney(price)}</div>
     </button>`;
   }).join('');
   return `<div class="minimap-box">
-    <div class="minimap-head"><b>Khu vực khi mua đất</b><span class="small">${canPick?'Chọn 1 khu vực trước khi mua':'Hệ số thuê & giá mua'}</span></div>
+    <div class="minimap-head"><b>Khu vực khi mua đất</b><span class="small">${canPick?'Chọn 1 khu vực trước khi mua':'Tiền thuê & giá mua'}</span></div>
     <div class="sub-cards">${cards}</div>
   </div>`;
 }
 
 function showPropertyPurchase(i,selected){
   const tile=activeBoard()[i],me=current(),names=getSubAreas(i);
-  const short=['Vùng ven','Trung tâm','Điểm nhấn'];
+  const short=AREA_NAMES;
   const region=REGION_NAMES[tile[3]]||'Đất trống';
   const ids=activeBoard().flatMap((d,n)=>d[1]==='property'&&d[3]===tile[3]?[n]:[]);
   const owned=ids.filter(n=>game.owners[n]===game.turn).length;
@@ -3341,7 +3392,7 @@ function showPropertyPurchase(i,selected){
     <section class="purchase-landmark"></section>
     <fieldset class="purchase-options">
       <legend>Chọn 1 khu vực</legend>
-      ${names.map((label,j)=>`<label class="purchase-option" title="${esc(label)}"><input type="radio" name="buy-area" value="${j}" ${j===selected?'checked':''}><span>${short[j]}</span><b>${formatMoney(tilePurchasePrice(i,j))}</b><small>Thuê ×${SUB_FACTORS[j].toFixed(1)}</small></label>`).join('')}
+      ${names.map((label,j)=>`<label class="purchase-option" title="${esc(label)}"><input type="radio" name="buy-area" value="${j}" ${j===selected?'checked':''}><span>${short[j]}</span><b>${formatMoney(tilePurchasePrice(i,j))}</b><small>Thuê ${formatMoney(quoteRent(i,j),{compact:true})}</small></label>`).join('')}
     </fieldset>
     <p class="purchase-balance" aria-live="polite"></p>
     <div class="purchase-actions">
@@ -3354,7 +3405,7 @@ function showPropertyPurchase(i,selected){
       <div><span>Giá gốc</span><b>${formatMoney(tile[2])}</b></div>
       <div><span>Thuê đất trống</span><b class="purchase-base-rent"></b></div>
       <div><span>Chi phí xây một nhà</span><b>${formatMoney(housePrice(tile[3]))}</b></div>
-      <p>${progress}. Ba khu vực trên chỉ là lựa chọn cho cùng một ô đất.</p>
+      <p>${progress}. Ba khu vực là ba lựa chọn cho cùng một ô đất. Giá tham khảo đã cân lại cho game.</p>
     </details>`, 'purchase-sheet');
   const sheet=$('#dialog');
   sheet.dataset.purchaseTile=String(i);
@@ -3370,7 +3421,7 @@ function showPropertyPurchase(i,selected){
     balance.textContent=canAfford?`Bạn có ${formatMoney(me.cash)} · Còn ${formatMoney(me.cash-price)} sau khi mua`:`Bạn có ${formatMoney(me.cash)} · Thiếu ${formatMoney(price-me.cash)}`;
     balance.classList.toggle('short',!canAfford);
     sheet.querySelector('.purchase-selected-label').textContent=names[choice];
-    sheet.querySelector('.purchase-base-rent').textContent=formatMoney(Math.round(basePropertyRent(i)*SUB_FACTORS[choice]));
+    sheet.querySelector('.purchase-base-rent').textContent=formatMoney(quoteRent(i,choice));
     if(choice!==lastPhotoChoice){
       const photo=sheet.querySelector('.purchase-landmark');
       const markup=renderLandmarkPhoto(tile,choice,true);
@@ -3410,7 +3461,6 @@ function showTileDetail(i,isBuyPrompt=false){
   if(isBuyPrompt&&canBuyHere&&selectedSubPick==null)selectedSubPick=1;
   if(canBuyHere&&d[1]==='property')return showPropertyPurchase(i,[0,1,2].includes(selectedSubPick)?selectedSubPick:1);
   let activeSub=own!=null?(game.subAreas?.[i]??1):(canBuyHere?selectedSubPick:1);
-  let factor=d[1]==='property'?SUB_FACTORS[activeSub]:1;
   let imgKey=matchPlaceImageKey(d[0]);
   let landmark=renderLandmarkPhoto(d,activeSub);
   let hero=landmark||((imgKey&&typeof PLACE_IMAGES!=='undefined'&&PLACE_IMAGES[imgKey])
@@ -3419,16 +3469,15 @@ function showTileDetail(i,isBuyPrompt=false){
 
   let rentTable='';
   if(d[1]==='property'){
-    let base=basePropertyRent(i);
-    let r=(mult)=>Math.round(base*mult*factor);
+    const r=(level,set=false)=>quoteRent(i,activeSub,level,{set});
     rentTable=`<div class="rent-grid">
-      <div><span>Đất trống</span><b>${formatMoney(r(1))}</b></div>
-      <div><span>Đủ bộ màu</span><b>${formatMoney(r(2))}</b></div>
-      <div><span>1 nhà</span><b>${formatMoney(r(5))}</b></div>
-      <div><span>2 nhà</span><b>${formatMoney(r(10))}</b></div>
-      <div><span>3 nhà</span><b>${formatMoney(r(15))}</b></div>
-      <div><span>4 nhà</span><b>${formatMoney(r(20))}</b></div>
-      <div><span>Khách sạn</span><b>${formatMoney(r(30))}</b></div>
+      <div><span>Đất trống</span><b>${formatMoney(r(0))}</b></div>
+      <div><span>Đủ bộ màu</span><b>${formatMoney(r(0,true))}</b></div>
+      <div><span>1 nhà</span><b>${formatMoney(r(1))}</b></div>
+      <div><span>2 nhà</span><b>${formatMoney(r(2))}</b></div>
+      <div><span>3 nhà</span><b>${formatMoney(r(3))}</b></div>
+      <div><span>4 nhà</span><b>${formatMoney(r(4))}</b></div>
+      <div><span>Khách sạn</span><b>${formatMoney(r(5))}</b></div>
       <div><span>Giá xây 1 nhà</span><b>${formatMoney(housePrice(d[3]))}</b></div>
     </div>`;
   }else if(d[1]==='station'){
@@ -3701,7 +3750,7 @@ function render(){
     ?me.properties.map(i=>{
       let d=board[i];
       if(!d)return '';
-      let subInfo=d[1]==='property'?` (${subAreaFactor(i)}x)`:'';
+      let subInfo=d[1]==='property'?` (${areaTag(i)})`:'';
       return `<div class="formrow" style="margin:4px 0"><span>${esc(d[0])}${subInfo}${game.mortgaged[i]?' · thế chấp':''}${game.houses[i]?` · ${game.houses[i]===5?'khách sạn':game.houses[i]+' nhà'}`:''}</span><button ${canManage?'':'disabled'} onclick="window.mortgage(${i})">${game.mortgaged[i]?'Chuộc':'Thế chấp'}</button>${d[1]==='property'?`<button ${canManage?'':'disabled'} onclick="window.build(${i})">Xây</button>`:''}</div>`;
     }).join('')
     :'<span class="small">Chưa có đất.</span>';
@@ -3826,7 +3875,7 @@ function actions(){
     let q=game.auction;
     if(q&&q.bidder===game.turn){
       actBtn(`Bỏ qua${q.bid?` · giá ${formatMoney(q.bid)}`:''}`,'auctionpass',null,()=>auctionPass());
-      actBtn(`Trả ${formatMoney(q.bid+10)}`,'bid',null,()=>auctionBid(),'green');
+      actBtn(`Trả ${formatMoney(nextAuctionBid(q))}`,'bid',null,()=>auctionBid(),'green');
     }else a.innerHTML='<span class="small full">Chờ đấu giá…</span>';
   }else if(game.phase==='jail'){
     actBtn(moneyText('Trả 50₫'),'payjail',null,()=>payJail());
@@ -3997,12 +4046,7 @@ function rentFor(i,rollv){
   let board=activeBoard(),d=board[i],owner=game.owners[i],level=game.houses[i];
   if(d[1]==='station'){let n=game.players[owner].properties.filter(j=>board[j]?.[1]==='station').length;return[0,25,50,100,200][n]||25}
   if(d[1]==='company'){let n=game.players[owner].properties.filter(j=>board[j]?.[1]==='company').length;return rollv*(n===2?10:4)}
-  let factor=subAreaFactor(i);
-  let setOk=ownsSet(owner,d[3]);
-  let fullReg=getActiveMode()==='vn63'&&ownsFullRegion(owner,d[3]);
-  let base=basePropertyRent(i);
-  if(level===0)return Math.round(base*(fullReg?2.5:setOk?2:1)*factor);
-  return Math.round(base*[0,5,10,15,20,30][level]*factor*(fullReg?1.25:1));
+  return quoteRent(i,game.subAreas?.[i]??1,level,{set:ownsSet(owner,d[3]),full:ownsFullRegion(owner,d[3])});
 }
 function pay(to,amount,msg){
   let p=current();
@@ -4017,10 +4061,10 @@ function resolveDebt(p){
 function resolveDebtWithoutAuction(p){
   if(!p||p.cash>=0||p.out)return;
   let board=activeBoard();
-  let val=p.properties.reduce((s,i)=>s+(game.mortgaged[i]?0:board[i][2]*.5),0);
+  let val=p.properties.reduce((s,i)=>s+(game.mortgaged[i]?0:Math.floor(landValue(i)/2)),0);
   if(p.cash+val>=0){
     for(let i of p.properties){
-      if(!game.mortgaged[i]){game.mortgaged[i]=true;p.cash+=Math.floor(board[i][2]/2);p.mortgages=(p.mortgages||0)+1;log(`${p.name} thế chấp ${board[i][0]}.`)}
+      if(!game.mortgaged[i]){game.mortgaged[i]=true;p.cash+=Math.floor(landValue(i)/2);p.mortgages=(p.mortgages||0)+1;log(`${p.name} thế chấp ${board[i][0]}.`)}
       if(p.cash>=0)break;
     }
   }
@@ -4059,7 +4103,7 @@ function buy(doBuy,fromNet=false,subIdx=1){
       game.subAreas=game.subAreas||{};
       game.subAreas[i]=sIdx;
       let subs=getSubAreas(i);
-      log(`${p.name} mua ${d[0]} — ${subs[sIdx]} (${SUB_FACTORS[sIdx]}x) với giá ${formatMoney(price)}.`);
+      log(`${p.name} mua ${d[0]} — ${subs[sIdx]} (${AREA_NAMES[sIdx]}) với giá ${formatMoney(price)}.`);
     }else{
       log(`${p.name} mua ${d[0]} với giá ${formatMoney(price)}.`);
     }
@@ -4086,7 +4130,8 @@ function enqueueDebt(player){
 function hasQueuedDebt(){
   return (game&&debtQueues.get(game)?.size>0)||game?.auction?.kind==='debt';
 }
-function mayBidInAuction(q,i,amount=q.bid+10){
+function nextAuctionBid(q){return q.leader===null?(q.opening??10):q.bid+10;}
+function mayBidInAuction(q,i,amount=nextAuctionBid(q)){
   const p=game.players[i];
   return !!p&&!p.out&&p.cash>=amount&&(q.kind!=='debt'||i!==q.seller);
 }
@@ -4094,7 +4139,7 @@ function debtProperty(seller){
   const board=activeBoard();
   return game.players[seller].properties.filter(i=>game.owners[i]===seller&&board[i]?.[1]==='property'&&game.houses[i]>0)
     .sort((a,b)=>(Number(!!game.mortgaged[a])-Number(!!game.mortgaged[b]))
-      || (board[b][2]+game.houses[b]*housePrice(board[b][3]))-(board[a][2]+game.houses[a]*housePrice(board[a][3]))
+      || (landValue(b)+game.houses[b]*housePrice(board[b][3]))-(landValue(a)+game.houses[a]*housePrice(board[a][3]))
       || a-b)[0];
 }
 function armDebtBidTimeout(q){
@@ -4157,11 +4202,12 @@ function finishDebtAuction(q,board){
 function startAuction(){
   let board=activeBoard();
   game.phase='auction';
-  const owner=game.turn;
-  const eligible=game.players.flatMap((p,i)=>!p.out&&p.cash>=10?[i]:[]);
+  const owner=game.turn,tile=current().pos,market=usesMarketPrices()&&board[tile][1]==='property';
+  const opening=market?Math.max(10,Math.ceil(tilePurchasePrice(tile,0)*.8/10)*10):10;
+  const eligible=game.players.flatMap((p,i)=>!p.out&&p.cash>=opening?[i]:[]);
   const bidder=eligible.includes(owner)?owner:(eligible.find(i=>i>owner)??eligible[0]??-1);
-  game.auction={tile:current().pos,bid:0,leader:null,bidder,turnOwner:owner,passes:0,eligible,remaining:eligible.length};
-  log(`Đấu giá ${board[current().pos][0]} bắt đầu từ ${formatMoney(0)} (giá gốc ${formatMoney(board[current().pos][2])}).`);
+  game.auction={tile,bid:0,leader:null,bidder,turnOwner:owner,passes:0,eligible,remaining:eligible.length,opening,area:market?0:1};
+  log(`Đấu giá ${board[tile][0]}${market?' · Vùng ven':''}, giá mở ${formatMoney(opening)}.`);
   auctionContinue();
 }
 function advanceBid(){
@@ -4176,7 +4222,7 @@ function auctionBid(fromNet=false){
   if(!game||game.phase!=='auction'||(online&&!fromNet&&!activeHuman()))return;
   let q=game.auction;
   if(!q||q.bidder!==game.turn||!q.eligible.includes(game.turn)||!mayBidInAuction(q,game.turn))return;
-  q.bid+=10;q.leader=game.turn;q.passes=0;advanceBid();auctionContinue();
+  q.bid=nextAuctionBid(q);q.leader=game.turn;q.passes=0;advanceBid();auctionContinue();
 }
 function auctionPass(fromNet=false){
   if(!game||game.phase!=='auction'||(online&&!fromNet&&!activeHuman()))return;
@@ -4191,8 +4237,8 @@ function auctionContinue(){
     if(q.leader!==null){
       let p=game.players[q.leader],d=board[q.tile];
       p.cash-=q.bid;p.properties.push(q.tile);game.owners[q.tile]=q.leader;
-      if(d[1]==='property'){game.subAreas=game.subAreas||{};game.subAreas[q.tile]=1}
-      log(`${p.name} thắng đấu giá ${d[0]} với ${formatMoney(q.bid)} (khu vực chuẩn 1.0x).`);sfx('buy');
+      if(d[1]==='property'){game.subAreas=game.subAreas||{};game.subAreas[q.tile]=q.area??1}
+      log(`${p.name} thắng đấu giá ${d[0]} với ${formatMoney(q.bid)} (${AREA_NAMES[q.area??1]}).`);sfx('buy');
       if(d[1]==='property')checkRegionComboBonus(q.leader,d[3]);
     }else log('Không ai mua đất trong phiên đấu giá.');
     if(q.turnOwner!=null)game.turn=q.turnOwner;
@@ -4399,7 +4445,7 @@ function pendingUI(){
   let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('')||'<option value="-1">Ngân hàng (solo)</option>';
   if(q.kind==='broker'){
     if(!ownerIsMe)return `<div class="minigame-box"><b>🤝 ${esc(game.players[q.player].name)} đang chọn đất bán cho Cò đất…</b></div>`;
-    let opts=game.players[q.player].properties.filter(i=>game.houses[i]===0).map(i=>`<option value="${i}">${esc(board[i][0])} (bán ${formatMoney(Math.round(board[i][2]*1.5))})</option>`).join('');
+    let opts=game.players[q.player].properties.filter(i=>game.houses[i]===0).map(i=>`<option value="${i}">${esc(board[i][0])} (bán ${formatMoney(Math.round(landValue(i)*1.5))})</option>`).join('');
     return `<div class="minigame-box"><b>🤝 Cò đất giá 1.5×</b><div class="small">${esc(q.publicRule)}</div><div class="formrow"><select id="brokerTile">${opts}</select></div><div class="formrow"><button type="button" class="primary" onclick="window.brokerSell(false)">Bán cho ngân hàng</button><button type="button" onclick="window.brokerSell(true)">Giữ lại</button></div></div>`;
   }
   if(q.kind==='abcd'&&q.stage==='challenge'){
@@ -4425,8 +4471,8 @@ function pendingUI(){
     let selected=Number($('#swapTo')?.value);
     let t=targets.includes(selected)?selected:targets[0];
     let targetOpts=targets.map(i=>`<option value="${i}"${i===t?' selected':''}>${esc(game.players[i].name)}</option>`).join('');
-    let mine=swappableLand(q.player).map(i=>`<option value="${i}">${esc(board[i][0])} (${formatMoney(board[i][2])})</option>`).join('');
-    let theirs=swappableLand(t).map(i=>`<option value="${i}">${esc(board[i][0])} (${formatMoney(board[i][2])})</option>`).join('');
+    let mine=swappableLand(q.player).map(i=>`<option value="${i}">${esc(board[i][0])} (${formatMoney(landValue(i))})</option>`).join('');
+    let theirs=swappableLand(t).map(i=>`<option value="${i}">${esc(board[i][0])} (${formatMoney(landValue(i))})</option>`).join('');
     let canSwap=mine&&theirs;
     return `<b>🪷 Nhân phẩm: ${esc(game.players[q.player].name)} chọn trao đổi</b><div class="small">${q.publicRule}</div><select id="swapTo" onchange="window.refreshPending()">${targetOpts}</select><select id="swapOwn">${mine}</select><select id="swapOther">${theirs}</select><button onclick="window.swapExecute()"${canSwap?'':' disabled'}>Đổi hai bất động sản</button><button onclick="window.skipLandSwap()">Bỏ qua đổi đất</button>`;
   }
@@ -4447,7 +4493,7 @@ function hostPending(q){
     if(q.action==='broker_sell'){
       let t=data.tile,p=game.players[idx];
       if(!Number.isInteger(t)||game.owners[t]!==idx||game.houses[t]!==0||!p.properties.includes(t))return;
-      let price=Math.round(board[t][2]*1.5);
+      let price=Math.round(landValue(t)*1.5);
       p.cash+=price;p.properties=p.properties.filter(v=>v!==t);
       game.owners[t]=null;game.mortgaged[t]=false;if(game.subAreas)delete game.subAreas[t];
       log(`🤝 ${p.name} bán ${board[t][0]} cho Cò đất được ${formatMoney(price)}!`);
@@ -4493,7 +4539,7 @@ function hostPending(q){
       let t=data.target,ia=data.own,ib=data.other;
       if(!validSwapTarget(t,idx)||!swappableLand(idx).includes(ia)||!swappableLand(t).includes(ib))return;
       let a=game.players[idx],b=game.players[t];
-      let diff=board[ia][2]-board[ib][2],comp=Math.max(0,Math.abs(diff)-150);
+      let diff=landValue(ia)-landValue(ib),comp=Math.max(0,Math.abs(diff)-150);
       let payer=diff>0?b:a,receiver=diff>0?a:b;
       if(payer.cash<comp){toast('Không đủ tiền bù chênh lệch.');return}
       payer.cash-=comp;receiver.cash+=comp;
@@ -4681,13 +4727,13 @@ function mortgage(i,fromNet=false){
   let board=activeBoard(),p=current();
   if(game.owners[i]!==game.turn)return toast('Bạn không sở hữu ô này.');
   if(game.mortgaged[i]){
-    let cost=Math.ceil(board[i][2]*.55);
+    let cost=Math.ceil(landValue(i)*.55);
     if(p.cash<cost)return toast('Không đủ tiền chuộc.');
     p.cash-=cost;game.mortgaged[i]=false;log(`${p.name} chuộc ${board[i][0]} với ${formatMoney(cost)}.`);
   }else{
     if(game.houses[i])return toast('Bán nhà trước khi thế chấp.');
-    game.mortgaged[i]=true;p.cash+=Math.floor(board[i][2]/2);p.mortgages=(p.mortgages||0)+1;
-    log(`${p.name} thế chấp ${board[i][0]}, nhận ${formatMoney(Math.floor(board[i][2]/2))}.`);
+    game.mortgaged[i]=true;p.cash+=Math.floor(landValue(i)/2);p.mortgages=(p.mortgages||0)+1;
+    log(`${p.name} thế chấp ${board[i][0]}, nhận ${formatMoney(Math.floor(landValue(i)/2))}.`);
   }
   render();persist();
 }
@@ -5156,12 +5202,12 @@ $('#auctionOnBtn')?.addEventListener('click',()=>selectAuction(true));
 $('#auctionOffBtn')?.addEventListener('click',()=>selectAuction(false));
 
 $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
-  <p><b>Bàn cờ:</b> 63 Tỉnh Thành Việt Nam (${boardLen()} ô, 8 vùng miền). Ván mới: giá đất tăng dần từ Trạm; tiền đều là tiền trong game.</p>
-  <p><b>Đấu giá:</b> Chủ phòng chọn bật/tắt lúc tạo phòng. Tắt thì từ chối mua là đất vẫn trống, không đấu giá.</p><p><b>Khu vực con:</b> Mỗi ô đất có 3 khu vực con (0.8× / 1.0× / 1.3×). Chọn khu vực trước khi bấm Mua; đấu giá giữ giá gốc (1.0×).</p>
+  <p><b>Bàn cờ:</b> 63 Tỉnh Thành Việt Nam (${boardLen()} ô, 8 vùng miền). Ván mới: vốn 500 triệu–1 tỷ; giá đất dựa theo khu vực và đã cân lại cho game.</p>
+  <p><b>Đấu giá:</b> Chủ phòng chọn bật/tắt lúc tạo phòng. Tắt thì từ chối mua là đất vẫn trống, không đấu giá.</p><p><b>Khu vực con:</b> Mỗi ô có giá riêng cho Vùng ven, Trung tâm và Điểm nhấn. Với ván mới, đấu giá đất trống bắt đầu ở 80% giá Vùng ven; thắng thì nhận Vùng ven.</p>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Cần từ 3 tỉnh cùng vùng để xây nhà, sở hữu trọn vùng nhận thêm thưởng +${formatMoney(150)} và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả ${formatMoney(50)}/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng cả phòng và nhiều thẻ Việt Nam vui nhộn.</p>
-  <p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ ${formatMoneyRange(15,60)}. Trộn lại khi hết bộ.</p>
+  <p><b>Cơ hội, Khí vận &amp; vé số:</b> Ở bàn 84 ô có 5 ô Cơ hội và 6 ô Khí vận; có cửa hàng vé số ở hai cạnh dọc và một ở cạnh trên.</p><p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ ${formatMoneyRange(15,60)}. Trộn lại khi hết bộ.</p>
   <p><b>Phòng trực tuyến (1–8 người, 1 người chơi solo test được):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
 $('#joinRoom').onclick=()=>{
@@ -6104,7 +6150,8 @@ document.addEventListener('keydown',e=>{
   if(luckyKeySequence==='lucky') {luckyKeySequence='';activateLucky('lucky');}
 });
 // Vòng quay vốn: chủ ván chọn người quay và chốt kết quả đúng một lần.
-const STARTING_CASH_VALUES=Array.from({length:11},(_,i)=>1000+i*100);
+const STARTING_CASH_VALUES=Array.from({length:11},(_,i)=>500+i*50);
+const startingCashValues=()=>usesMarketPrices()?STARTING_CASH_VALUES:Array.from({length:11},(_,i)=>1000+i*100);
 const STARTING_CASH_WAIT_MS=20000;
 const STARTING_CASH_SPIN_MS=1650;
 let startingCashTimer=null,startingCashSeq=0,startingCashRequested=null,startingCashReceipt=null;
@@ -6148,7 +6195,8 @@ function settleStartingCashSpin(playerId,token,automatic=false){
   if(!automatic&&(setup.playerId!==playerId||!state.players.some(p=>p.id===playerId&&p.human&&!p.isBot&&!p.out)))return;
   clearTimeout(startingCashTimer);
   setup.status='spinning';
-  setup.amount=STARTING_CASH_VALUES[Math.floor(Math.random()*STARTING_CASH_VALUES.length)];
+  const values=startingCashValues();
+  setup.amount=values[Math.floor(Math.random()*values.length)];
   setup.automatic=automatic;
   startingCashTimer=setTimeout(()=>{
     if(game!==state||state.startingCash!==setup||!startingCashWaiting()||setup.status!=='spinning')return;
@@ -6174,6 +6222,7 @@ function renderStartingCash(){
   if(startingCashWaiting())status?.setAttribute('aria-live','polite');
   else status?.removeAttribute('aria-live');
   let box=$('#startingCashDialog');
+  const values=startingCashValues();
   if(!startingCashWaiting()||setup?.playerId!==myId){
     if(box)box.remove();
     if(setup?.status==='done'&&startingCashReceipt!==setup.token){
@@ -6191,10 +6240,10 @@ function renderStartingCash(){
     box.addEventListener('cancel',e=>e.preventDefault());
     box.innerHTML=`<span class="start-cash-kicker">KHỞI ĐẦU VÁN</span>
       <h2 id="startingCashTitle">Quay vốn đầu ván</h2>
-      <p id="startingCashHelp">Bạn được chọn quay. Số trúng là tiền vốn như nhau cho cả bàn, tính bằng tỷ đồng trong game.</p>
+      <p id="startingCashHelp">Bạn được chọn quay. Số trúng là tiền vốn như nhau cho cả bàn, tính bằng triệu đồng trong game.</p>
       <div class="start-cash-graphic" aria-hidden="true"><div class="start-cash-pointer"></div><div class="start-cash-wheel">
-        ${STARTING_CASH_VALUES.map((amount,i)=>`<span class="start-cash-segment" style="--slice:${(i*360/STARTING_CASH_VALUES.length).toFixed(4)}deg"><b>${moneyDigits.format(amount/1000)}</b></span>`).join('')}
-        </div><span class="start-cash-center">tỷ</span>
+        ${values.map((amount,i)=>`<span class="start-cash-segment" style="--slice:${(i*360/values.length).toFixed(4)}deg"><b>${moneyDigits.format(amount)}</b></span>`).join('')}
+        </div><span class="start-cash-center">tr</span>
       </div>
       <p class="start-cash-result" aria-live="polite">Nếu bạn bận, game tự quay sau 20 giây.</p>
       <button class="primary start-cash-spin" type="button">Quay vốn cho cả bàn</button>`;
@@ -6209,8 +6258,8 @@ function renderStartingCash(){
     result.textContent='Đang chọn mức vốn chung cho cả bàn…';
     const wheel=box.querySelector('.start-cash-wheel');
     if(!wheel.classList.contains('is-spinning')){
-      const slot=STARTING_CASH_VALUES.indexOf(setup.amount);
-      wheel.style.setProperty('--end-angle',`${1080-slot*360/STARTING_CASH_VALUES.length}deg`);
+      const slot=values.indexOf(setup.amount);
+      wheel.style.setProperty('--end-angle',`${1080-slot*360/values.length}deg`);
       requestAnimationFrame(()=>requestAnimationFrame(()=>wheel.classList.add('is-spinning')));
     }
   }else if(button.disabled){
@@ -6490,14 +6539,15 @@ function botAct(){
     return roll(true);
   }
   if(game.phase==='buy'){
-    let d=board[bot.pos], price=d[1]==='property'?tilePurchasePrice(bot.pos,1):d[2];
+    let d=board[bot.pos], sub=usesMarketPrices()&&bot.cash<tilePurchasePrice(bot.pos,1)+150?0:1;
+    let price=d[1]==='property'?tilePurchasePrice(bot.pos,sub):d[2];
     closeModal();
-    return buy(bot.cash>price+150,true,1);
+    return buy(bot.cash>price+150,true,sub);
   }
   if(game.phase==='auction'){
     let q=game.auction; if(!q||q.bidder!==bi)return;
-    let price=board[q.tile][2]||100;
-    return (q.bid<price*0.7&&bot.cash>q.bid+60)?auctionBid(true):auctionPass(true);
+    let price=q.kind==='debt'?landValue(q.tile):(tilePurchasePrice(q.tile,q.area??1)||100);
+    return (nextAuctionBid(q)<=price*(usesMarketPrices()?0.9:0.7)&&bot.cash>=nextAuctionBid(q)+50)?auctionBid(true):auctionPass(true);
   }
   if(game.phase==='jail') return jailRoll(true);
   if(game.phase==='travel'){

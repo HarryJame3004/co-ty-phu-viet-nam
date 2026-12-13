@@ -171,7 +171,7 @@ function pendingUI(){
   let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('')||'<option value="-1">Ngân hàng (solo)</option>';
   if(q.kind==='broker'){
     if(!ownerIsMe)return `<div class="minigame-box"><b>🤝 ${esc(game.players[q.player].name)} đang chọn đất bán cho Cò đất…</b></div>`;
-    let opts=game.players[q.player].properties.filter(i=>game.houses[i]===0).map(i=>`<option value="${i}">${esc(board[i][0])} (bán ${formatMoney(Math.round(board[i][2]*1.5))})</option>`).join('');
+    let opts=game.players[q.player].properties.filter(i=>game.houses[i]===0).map(i=>`<option value="${i}">${esc(board[i][0])} (bán ${formatMoney(Math.round(landValue(i)*1.5))})</option>`).join('');
     return `<div class="minigame-box"><b>🤝 Cò đất giá 1.5×</b><div class="small">${esc(q.publicRule)}</div><div class="formrow"><select id="brokerTile">${opts}</select></div><div class="formrow"><button type="button" class="primary" onclick="window.brokerSell(false)">Bán cho ngân hàng</button><button type="button" onclick="window.brokerSell(true)">Giữ lại</button></div></div>`;
   }
   if(q.kind==='abcd'&&q.stage==='challenge'){
@@ -197,8 +197,8 @@ function pendingUI(){
     let selected=Number($('#swapTo')?.value);
     let t=targets.includes(selected)?selected:targets[0];
     let targetOpts=targets.map(i=>`<option value="${i}"${i===t?' selected':''}>${esc(game.players[i].name)}</option>`).join('');
-    let mine=swappableLand(q.player).map(i=>`<option value="${i}">${esc(board[i][0])} (${formatMoney(board[i][2])})</option>`).join('');
-    let theirs=swappableLand(t).map(i=>`<option value="${i}">${esc(board[i][0])} (${formatMoney(board[i][2])})</option>`).join('');
+    let mine=swappableLand(q.player).map(i=>`<option value="${i}">${esc(board[i][0])} (${formatMoney(landValue(i))})</option>`).join('');
+    let theirs=swappableLand(t).map(i=>`<option value="${i}">${esc(board[i][0])} (${formatMoney(landValue(i))})</option>`).join('');
     let canSwap=mine&&theirs;
     return `<b>🪷 Nhân phẩm: ${esc(game.players[q.player].name)} chọn trao đổi</b><div class="small">${q.publicRule}</div><select id="swapTo" onchange="window.refreshPending()">${targetOpts}</select><select id="swapOwn">${mine}</select><select id="swapOther">${theirs}</select><button onclick="window.swapExecute()"${canSwap?'':' disabled'}>Đổi hai bất động sản</button><button onclick="window.skipLandSwap()">Bỏ qua đổi đất</button>`;
   }
@@ -219,7 +219,7 @@ function hostPending(q){
     if(q.action==='broker_sell'){
       let t=data.tile,p=game.players[idx];
       if(!Number.isInteger(t)||game.owners[t]!==idx||game.houses[t]!==0||!p.properties.includes(t))return;
-      let price=Math.round(board[t][2]*1.5);
+      let price=Math.round(landValue(t)*1.5);
       p.cash+=price;p.properties=p.properties.filter(v=>v!==t);
       game.owners[t]=null;game.mortgaged[t]=false;if(game.subAreas)delete game.subAreas[t];
       log(`🤝 ${p.name} bán ${board[t][0]} cho Cò đất được ${formatMoney(price)}!`);
@@ -265,7 +265,7 @@ function hostPending(q){
       let t=data.target,ia=data.own,ib=data.other;
       if(!validSwapTarget(t,idx)||!swappableLand(idx).includes(ia)||!swappableLand(t).includes(ib))return;
       let a=game.players[idx],b=game.players[t];
-      let diff=board[ia][2]-board[ib][2],comp=Math.max(0,Math.abs(diff)-150);
+      let diff=landValue(ia)-landValue(ib),comp=Math.max(0,Math.abs(diff)-150);
       let payer=diff>0?b:a,receiver=diff>0?a:b;
       if(payer.cash<comp){toast('Không đủ tiền bù chênh lệch.');return}
       payer.cash-=comp;receiver.cash+=comp;
@@ -453,13 +453,13 @@ function mortgage(i,fromNet=false){
   let board=activeBoard(),p=current();
   if(game.owners[i]!==game.turn)return toast('Bạn không sở hữu ô này.');
   if(game.mortgaged[i]){
-    let cost=Math.ceil(board[i][2]*.55);
+    let cost=Math.ceil(landValue(i)*.55);
     if(p.cash<cost)return toast('Không đủ tiền chuộc.');
     p.cash-=cost;game.mortgaged[i]=false;log(`${p.name} chuộc ${board[i][0]} với ${formatMoney(cost)}.`);
   }else{
     if(game.houses[i])return toast('Bán nhà trước khi thế chấp.');
-    game.mortgaged[i]=true;p.cash+=Math.floor(board[i][2]/2);p.mortgages=(p.mortgages||0)+1;
-    log(`${p.name} thế chấp ${board[i][0]}, nhận ${formatMoney(Math.floor(board[i][2]/2))}.`);
+    game.mortgaged[i]=true;p.cash+=Math.floor(landValue(i)/2);p.mortgages=(p.mortgages||0)+1;
+    log(`${p.name} thế chấp ${board[i][0]}, nhận ${formatMoney(Math.floor(landValue(i)/2))}.`);
   }
   render();persist();
 }

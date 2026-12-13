@@ -107,11 +107,40 @@ const NEW_SPECIALS={
   lottery:['Cửa hàng vé số','lottery',0,null,'VÉ SỐ']
 };
 let propertyRank=0;
-const VN63_DATA=VN63_LEGACY.flatMap((tile,index)=>{
+const VN63_PROGRESSIVE=VN63_LEGACY.flatMap((tile,index)=>{
   const extra=EXTRA_TILES_BEFORE.get(index);
   const price=tile[1]==='property'?90+5*Math.round(52*(propertyRank++/62)**1.2):tile[2];
   const next=[tile[0],tile[1],price,tile[3],tile[4]];
   return extra?[NEW_SPECIALS[extra],next]:[next];
+});
+
+// Giá game (triệu đồng) theo vị trí trên bàn và sức hút địa phương.
+// Tham chiếu thị trường chỉ để đặt tương quan; xem LAND-PRICE-NOTES.md.
+const MARKET_CENTERS=[
+  490,440,425,380,600,490,540,525,505,540,490,665,630,660,950,
+  720,1400,840,755,1030,715,695,680,720,850,
+  740,760,670,760,725,910,
+  1160,960,740,920,840,1100,760,940,
+  770,805,860,810,1060,
+  890,900,1070,1110,1250,1550,
+  875,860,815,790,845,895,930,1080,1010,840,865,880,850
+];
+const MARKET_EXAMPLES={
+  'Hòa Bình':[310,490,690],'Lào Cai':[350,600,900],
+  'Hà Nội':[500,1400,2100],'Hải Phòng':[520,1030,1560],
+  'Đà Nẵng':[480,1160,1720],'TP. Hồ Chí Minh':[550,1550,2300],
+  'Cần Thơ':[490,1010,1490],'Cà Mau':[430,850,1160]
+};
+let marketRank=0;
+const MARKET_EXTRA_TILES=new Map([[13,'chance'],[30,'lottery'],[47,'luck'],[73,'lottery']]);
+const VN63_DATA=VN63_PROGRESSIVE.flatMap((tile,index)=>{
+  const kind=MARKET_EXTRA_TILES.get(index);
+  const before=kind?[NEW_SPECIALS[kind]]:[];
+  if(tile[1]!=='property')return [...before,tile];
+  const center=MARKET_CENTERS[marketRank++];
+  const round10=n=>Math.round(n/10)*10;
+  const quoted=MARKET_EXAMPLES[tile[0]]||[round10(center*(center>=900?.56:.62)),center,round10(center*(center>=900?1.48:1.39))];
+  return [...before,[tile[0],tile[1],quoted[1],tile[3],tile[4],quoted]];
 });
 
 // 3 sub-areas per property: [0.8x, 1.0x, 1.3x]
@@ -238,12 +267,15 @@ function matchPlaceImageKey(name){
   return null;
 }
 
-const BOARD_MODE='vn63-v2';
+const BOARD_MODE='vn63-v3';
+const PROGRESSIVE_BOARD_MODE='vn63-v2';
 const LEGACY_BOARD_MODE='vn63';
 function getActiveMode(){return 'vn63';} // Cùng luật sở hữu ba tỉnh, khác phiên bản bố cục.
-function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:VN63_DATA;}
+function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:VN63_DATA;}
+function usesMarketPrices(state=game){return !state||state.boardMode===BOARD_MODE;}
+const AREA_NAMES=['Vùng ven','Trung tâm','Điểm nhấn'];
 function compatibleBoardState(state){
-  return [BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&state.owners?.length===activeBoard(state).length;
+  return [BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&state.owners?.length===activeBoard(state).length;
 }
 function usesLegacyMoney(state=game){return state?.boardMode===LEGACY_BOARD_MODE;}
 function moneyNumber(amount,state=game){return Number(amount)*(usesLegacyMoney(state)?1:1_000_000);}
@@ -285,8 +317,27 @@ function tilePurchasePrice(i,subIdx=1,state=game){
   let d=activeBoard(state)[i];
   if(!d||!d[2])return 0;
   if(d[1]!=='property')return d[2];
+  if(usesMarketPrices(state)&&d[5])return d[5][subIdx]??d[5][1];
   let f=SUB_FACTORS[subIdx]??1.0;
   return Math.max(10,Math.round((d[2]*f)/5)*5);
+}
+
+// Giá đang sở hữu bám theo khu vực đã mua, không dùng nhầm giá Trung tâm.
+function landValue(i,state=game){
+  const d=activeBoard(state)[i];
+  return usesMarketPrices(state)&&d?.[1]==='property'?tilePurchasePrice(i,state?.subAreas?.[i]??1,state):d?.[2]||0;
+}
+function quoteRent(i,area=1,level=0,{set=false,full=false,state=game}={}){
+  const market=usesMarketPrices(state);
+  const base=market?Math.min(72,Math.max(9,Math.round(tilePurchasePrice(i,area,state)*0.035))):basePropertyRent(i,state);
+  const factor=market?1:(SUB_FACTORS[area]??1);
+  if(!level)return Math.round(base*factor*(full?2.5:set?2:1));
+  const levels=market?[0,3,5,7,10,14]:[0,5,10,15,20,30];
+  return Math.round(base*levels[level]*factor*(full?1.25:1));
+}
+function areaTag(i,state=game){
+  const area=state?.subAreas?.[i]??1;
+  return usesMarketPrices(state)?AREA_NAMES[area]:SUB_FACTORS[area]+'x';
 }
 
 const colors=['🚗','⛵','🏠','🪙','👒','🐉','🚲','🛶'];

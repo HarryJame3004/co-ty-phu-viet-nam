@@ -90,6 +90,7 @@ function playerTagsHtml(p){
   if(p.rentShield)tags.push(`<span class="status-pill">🛡️ Miễn thuê ×${p.rentShield}</span>`);
   if(p.buildDiscount)tags.push(`<span class="status-pill">📜 Sổ đỏ -50% ×${p.buildDiscount}</span>`);
   if(p.noBuyTurn)tags.push(`<span class="status-pill">👛 Quên ví</span>`);
+  const loanTag=debtLoanTag(p);if(loanTag)tags.push(loanTag);
   return tags.length?`<div class="status-tags">${tags.join('')}</div>`:'';
 }
 
@@ -133,8 +134,11 @@ function render(){
         ?`👉 Đã có ${game.players.length}/${MAX_PLAYERS} người — bấm Bắt đầu ván!`
         :`⏳ Đã vào phòng (${game.players.length}/${MAX_PLAYERS}) — chờ chủ phòng bắt đầu…`)
     :startingCashWaiting()?startingCashStatus()
+    :game.phase==='defeat'?`💸 Bạn đã phá sản`
     :game.winner!==null
       ?`${game.players[game.winner].name} thắng ván!`
+      :game.pending?.kind==='debt_loan'?debtLoanStatus(game.pending)
+      :game.pending?.kind==='debt_sale'?`🏠 ${game.players[game.pending.player].name} đang xoay tiền`
       :game.pending?.kind==='lottery'
         ?`🎟️ ${game.players[game.pending.player].name} đang ghé Cửa hàng vé số`
       :game.pending
@@ -175,7 +179,7 @@ function render(){
   $('#players').innerHTML=game.players.map((p,i)=>`<div class="player ${game.started&&!startingCashWaiting()&&i===game.turn?'active':''}" onclick="window.inspectPlayer(${i})">${renderCharAvatar(p,'md')}<div><b>${esc(p.name)}${online&&p.id===myId?' (bạn)':''}${p.out?' · phá sản':''}</b><small>${esc(getCharacter(p.charId).name)} · ${p.properties.length} tài sản · ô ${esc(board[p.pos]?.[4]||board[p.pos]?.[0]||'')}</small>${playerTagsHtml(p)}</div><span class="cash">${startingCashLabel(p)}</span></div>`).join('');
 
   let me=myPlayer();
-  let canManage=!!me&&game.started&&game.winner===null&&activeHuman()&&!['rolling','card','starting_cash'].includes(game.phase)&&game.auction?.kind!=='debt'&&me.id===current().id;
+  let canManage=!!me&&game.started&&game.winner===null&&activeHuman()&&!['rolling','card','starting_cash','pending','defeat'].includes(game.phase)&&game.auction?.kind!=='debt'&&me.id===current().id;
   $('#assets').innerHTML=me&&me.properties.length
     ?me.properties.map(i=>{
       let d=board[i];
@@ -184,13 +188,14 @@ function render(){
       return `<div class="formrow" style="margin:4px 0"><span>${esc(d[0])}${subInfo}${game.mortgaged[i]?' · thế chấp':''}${game.houses[i]?` · ${game.houses[i]===5?'khách sạn':game.houses[i]+' nhà'}`:''}</span><button ${canManage?'':'disabled'} onclick="window.mortgage(${i})">${game.mortgaged[i]?'Chuộc':'Thế chấp'}</button>${d[1]==='property'?`<button ${canManage?'':'disabled'} onclick="window.build(${i})">Xây</button>`:''}</div>`;
     }).join('')
     :'<span class="small">Chưa có đất.</span>';
+  renderLoanLedger();
 
   renderLog();
   renderTrade();
   actions();
   const auctionInfo=$('#auctionInfo'),sale=game.auction;
   if(auctionInfo)auctionInfo.innerHTML=sale?.kind==='debt'
-    ?`<div class="small"><b>Đấu giá trả nợ:</b> ${esc(board[sale.tile][0])} · ${game.houses[sale.tile]===5?'1 khách sạn':`${game.houses[sale.tile]} nhà`} · Người bán: ${esc(game.players[sale.seller].name)}<br>Giá hiện tại: ${formatMoney(sale.bid)}. Toàn bộ giá thắng chuyển cho người bán.</div>`
+    ?`<div class="small"><b>Đấu giá trả nợ:</b> ${esc(board[sale.tile][0])} · Đất trống · Người bán: ${esc(game.players[sale.seller].name)}<br>Giá hiện tại: ${formatMoney(sale.bid)}. Toàn bộ giá thắng chuyển cho người bán.</div>`
     :'';
   const purchaseTile=$('#dialog')?.dataset.purchaseTile;
   if(purchaseTile!=null&&!$('#modal').classList.contains('hidden')&&(
@@ -269,6 +274,7 @@ function actions(){
     return;
   }
   if(game.pending||startingCashWaiting())return;
+  if(game.phase==='defeat'){addLocal('Về sảnh',()=>location.reload(),'green');return;}
   if(game.winner!==null){
     addLocal('Xếp hạng',rankGame,'green');
     addLocal('Về sảnh',()=>location.reload());
@@ -485,29 +491,9 @@ function pay(to,amount,msg){
   log(msg);if(p.cash<0)resolveDebt(p);
 }
 function resolveDebt(p){
-  if(p.cash>=0||p.out)return;
+  if(p.cash>0||p.out)return;
   enqueueDebt(p);
 }
-function resolveDebtWithoutAuction(p){
-  if(!p||p.cash>=0||p.out)return;
-  let board=activeBoard();
-  let val=p.properties.reduce((s,i)=>s+(game.mortgaged[i]?0:Math.floor(landValue(i)/2)),0);
-  if(p.cash+val>=0){
-    for(let i of p.properties){
-      if(!game.mortgaged[i]){game.mortgaged[i]=true;p.cash+=Math.floor(landValue(i)/2);p.mortgages=(p.mortgages||0)+1;log(`${p.name} thế chấp ${board[i][0]}.`)}
-      if(p.cash>=0)break;
-    }
-  }
-  if(p.cash<0&&game.players.length===1){
-    p.cash=500;log(`🏦 Chơi solo test: ${p.name} hết tiền, ngân hàng cứu trợ ${formatMoney(500)} để test tiếp, không phá sản.`);
-  }
-  if(p.cash<0){
-    log(`${p.name} phá sản!`);p.out=true;
-    p.properties.forEach(i=>{game.owners[i]=null;game.houses[i]=0;game.mortgaged[i]=false;if(game.subAreas)delete game.subAreas[i]});
-    p.properties=[];
-  }
-}
-
 function checkRegionComboBonus(pi,color){
   if(getActiveMode()!=='vn63'||!color)return;
   game.regionBonusClaimed=game.regionBonusClaimed||{};

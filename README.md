@@ -38,7 +38,7 @@ game/
 1. **Một bàn cờ duy nhất**:
    - **63 Tỉnh Thành Việt Nam (84 ô, lưới 22×22)** chia theo 8 vùng miền (`Tây Bắc`, `Đông Bắc`, `Đồng bằng sông Hồng`, `Bắc Trung Bộ`, `Nam Trung Bộ`, `Tây Nguyên`, `Đông Nam Bộ`, `Tây Nam Bộ`).
    - Ván mới dùng 84 ô: 63 ô đất, 5 ô Cơ hội, 6 ô Khí vận và 3 cửa hàng vé số (trái, phải và cạnh trên). Khách vẫn vào được phòng 72 ô và 80 ô cũ mà không bị đổi giá.
-   - Vòng quay vốn 500–1.000 triệu ₫, theo nấc 50 triệu. Giá ba khu vực tham chiếu tương quan thị trường và đã cân lại theo [ghi chú giá](LAND-PRICE-NOTES.md). Đơn vị hiển thị ván mới là triệu/tỷ đồng trong game, không quy đổi ra tiền thật.
+   - Vòng quay vốn 500–1.000 triệu ₫, theo nấc 50 triệu. Hai ô đắt nhất là TP.HCM (sát Trạm khi về đích) và Hà Nội (đối xứng). Giá ba khu vực tham chiếu tương quan thị trường và đã cân lại theo [ghi chú giá](LAND-PRICE-NOTES.md). Đơn vị hiển thị ván mới là triệu/tỷ đồng trong game, không quy đổi ra tiền thật.
    - Vé số: 1/2/3 triệu ₫, tối đa một vé mỗi lần dừng, có thể bỏ qua. Giải đặc biệt 2 tỷ ₫ với xác suất 1 trên 1.000.000; hai giải nhỏ 2×/4× giá vé.
    - Trong bản 63 tỉnh: sở hữu **từ 3 tỉnh cùng vùng** được xây nhà; sở hữu **trọn vùng** nhận thưởng **Combo Đủ Vùng +150₫** và tăng tiền thuê vùng.
 2. **Panel chi tiết ô đất + thẻ khu vực con + ảnh địa danh**:
@@ -53,6 +53,7 @@ game/
    - Đủ các thẻ bắt buộc (`Sổ đỏ thần tốc`, `Cò đất 1.5×`, `Kẹt xe mất lượt`, `Mưa rào`, `Trúng vé số xóm`, `Hàng xóm tốt bụng`, `Bão lũ tốc mái`, `Đặc sản quê nhà`, `Lạc đường lùi 3 ô`, `Gặp quý nhân`) cùng loạt thẻ đời thường Việt Nam hài hước (`Hít bụi nhập viện`, `Ngộ độc trà sữa`, `Té xe`, `Mất điện thoại`, `Quên ví`, `Say nắng`, `Mưa ngập chết máy xe`, `Kẹt thang máy`, `Hết xăng`, `Bị chó rượt`, `Mẹ gửi đồ ăn`, `Lương về`, `Tiền điện`, `Đứt cáp Wi-Fi`, `Karaoke khuya`, `Trà đá vỉa hè`, `Shipper giao nhầm`, `Săn sale 0đ`...).
    - Quản lý trạng thái phụ `skipTurns`, `rentShield`, `buildDiscount`, `noBuyTurn` hiển thị thành huy hiệu trong panel người chơi.
    - Mỗi thẻ có minh họa vector SVG gốc riêng (`cardIllustrationSvg`) và modal lật thẻ lớn đồng bộ cho cả phòng.
+   - **Thiếu tiền:** Bán riêng đất chưa xây (đấu giá, nếu không có người mua thì ngân hàng mua lại); đất đã nâng vẫn cầm cố được nhưng không thu thuê tới khi chuộc. Có thể hỏi người chơi khác cho vay, người cho vay đặt lãi, người vay duyệt tổng phải trả.
 5. **Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi (cả 2 chế độ bàn)**:
    - **Nhà tù**: vào tù giam tối đa 3 lượt; đổ xúc xắc đôi ra ngay và đi tiếp số ô đó (không được đổ thêm), hết 3 lượt tự ra; trả 50₫/thẻ ra tù vẫn dùng được.
    - **Ô Kỳ nghỉ** (thay ô Công viên cũ): đáp vào mất 1 lượt đi, vẫn nhận Quỹ xóm nếu có.

@@ -133,7 +133,7 @@ const MARKET_EXAMPLES={
 };
 let marketRank=0;
 const MARKET_EXTRA_TILES=new Map([[13,'chance'],[30,'lottery'],[47,'luck'],[73,'lottery']]);
-const VN63_DATA=VN63_PROGRESSIVE.flatMap((tile,index)=>{
+const VN63_MARKET_V3=VN63_PROGRESSIVE.flatMap((tile,index)=>{
   const kind=MARKET_EXTRA_TILES.get(index);
   const before=kind?[NEW_SPECIALS[kind]]:[];
   if(tile[1]!=='property')return [...before,tile];
@@ -142,6 +142,21 @@ const VN63_DATA=VN63_PROGRESSIVE.flatMap((tile,index)=>{
   const quoted=MARKET_EXAMPLES[tile[0]]||[round10(center*(center>=900?.56:.62)),center,round10(center*(center>=900?1.48:1.39))];
   return [...before,[tile[0],tile[1],quoted[1],tile[3],tile[4],quoted]];
 });
+
+// Hai đô thị biểu tượng đối xứng qua tâm. Trạm là điểm xuất phát/về đích.
+const VN63_DATA=(()=>{
+  const board=VN63_MARKET_V3.slice();
+  for(const [name,dest,price] of [
+    ['Hà Nội',39,[1050,3200,5200]],
+    ['TP. Hồ Chí Minh',81,[1200,3500,5800]]
+  ]){
+    const from=board.findIndex(t=>t[0]===name);
+    const tile=board[from];
+    board[from]=board[dest];
+    board[dest]=[tile[0],tile[1],price[1],tile[3],tile[4],price];
+  }
+  return board;
+})();
 
 // 3 sub-areas per property: [0.8x, 1.0x, 1.3x]
 const SUB_AREAS={
@@ -267,15 +282,17 @@ function matchPlaceImageKey(name){
   return null;
 }
 
-const BOARD_MODE='vn63-v3';
+const BOARD_MODE='vn63-v4';
+const PREVIOUS_MARKET_BOARD_MODE='vn63-v3';
 const PROGRESSIVE_BOARD_MODE='vn63-v2';
 const LEGACY_BOARD_MODE='vn63';
 function getActiveMode(){return 'vn63';} // Cùng luật sở hữu ba tỉnh, khác phiên bản bố cục.
-function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:VN63_DATA;}
-function usesMarketPrices(state=game){return !state||state.boardMode===BOARD_MODE;}
+function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:state?.boardMode===PREVIOUS_MARKET_BOARD_MODE?VN63_MARKET_V3:VN63_DATA;}
+function usesMarketPrices(state=game){return !state||[BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
+function boardVersionKey(board){return board===VN63_LEGACY?LEGACY_BOARD_MODE:board===VN63_PROGRESSIVE?PROGRESSIVE_BOARD_MODE:board===VN63_MARKET_V3?PREVIOUS_MARKET_BOARD_MODE:BOARD_MODE;}
 const AREA_NAMES=['Vùng ven','Trung tâm','Điểm nhấn'];
 function compatibleBoardState(state){
-  return [BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&state.owners?.length===activeBoard(state).length;
+  return [BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&state.owners?.length===activeBoard(state).length;
 }
 function usesLegacyMoney(state=game){return state?.boardMode===LEGACY_BOARD_MODE;}
 function moneyNumber(amount,state=game){return Number(amount)*(usesLegacyMoney(state)?1:1_000_000);}

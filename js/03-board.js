@@ -48,7 +48,7 @@ function getLandmarkBoardStyles(board){
     if(!src)return;
     // JSON quoting keeps URLs with percent escapes safe in a CSS string.
     const position=sprite?`;--landmark-position:${(photo.spriteIndex%8)/7*100}% ${Math.floor(photo.spriteIndex/8)/7*100}%;--landmark-size:800% 800%`:'';
-    rules.push(`.board[data-board-length="${board.length}"] .tile[data-landmark-photo="${i}"]{--landmark-tile-image:url(${JSON.stringify(src)})${position}}`);
+    rules.push(`.board[data-board-version="${boardVersionKey(board)}"] .tile[data-landmark-photo="${i}"]{--landmark-tile-image:url(${JSON.stringify(src)})${position}}`);
     indexes.add(i);
   });
   if(rules.length){
@@ -68,11 +68,13 @@ function renderBoard(b,state=null){
   const photoTiles=getLandmarkBoardStyles(board);
   b.classList.add('board-regional');
   b.dataset.boardLength=String(len);
+  b.dataset.boardVersion=boardVersionKey(board);
   b.style.setProperty('--board-inner',side-1);
   b.style.setProperty('--board-side',side+1);
   board.forEach((d,i)=>{
     let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
+    if(board===VN63_DATA&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
     if(photoTiles.has(i))x.dataset.landmarkPhoto=String(i);
     x.style.cssText=posStyle(i,len);
     if(d[3])x.style.setProperty('--color',COLORS[d[3]]);

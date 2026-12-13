@@ -270,14 +270,15 @@ function botAct(){
     return roll(true);
   }
   if(game.phase==='buy'){
-    let d=board[bot.pos], price=d[1]==='property'?tilePurchasePrice(bot.pos,1):d[2];
+    let d=board[bot.pos], sub=usesMarketPrices()&&bot.cash<tilePurchasePrice(bot.pos,1)+150?0:1;
+    let price=d[1]==='property'?tilePurchasePrice(bot.pos,sub):d[2];
     closeModal();
-    return buy(bot.cash>price+150,true,1);
+    return buy(bot.cash>price+150,true,sub);
   }
   if(game.phase==='auction'){
     let q=game.auction; if(!q||q.bidder!==bi)return;
-    let price=board[q.tile][2]||100;
-    return (q.bid<price*0.7&&bot.cash>q.bid+60)?auctionBid(true):auctionPass(true);
+    let price=q.kind==='debt'?landValue(q.tile):(tilePurchasePrice(q.tile,q.area??1)||100);
+    return (nextAuctionBid(q)<=price*(usesMarketPrices()?0.9:0.7)&&bot.cash>=nextAuctionBid(q)+50)?auctionBid(true):auctionPass(true);
   }
   if(game.phase==='jail') return jailRoll(true);
   if(game.phase==='travel'){

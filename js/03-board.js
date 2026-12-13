@@ -80,7 +80,7 @@ function renderBoard(b,state=null){
     let label=d[1]==='tax'?'THUẾ '+formatMoney(d[2],{compact:true,state}):d[4]||d[0];
     let subTag='';
     if(own!=null&&d[1]==='property'&&state?.subAreas?.[i]!=null){
-      subTag=`<span class="sub-dot">${SUB_FACTORS[state.subAreas[i]]}x</span>`;
+      subTag=`<span class="sub-dot">${esc(areaTag(i,state))}</span>`;
     }
     if(state?.mortgaged?.[i])x.classList.add('mortgaged');
     if(d[1]==='property'||d[1]==='station'||d[1]==='company'){
@@ -282,20 +282,20 @@ function renderSubAreaChoices(i,selectedSub,canPick){
     let active=selectedSub===idx;
     let clickAttr=canPick?`onclick="window.pickSubArea(${i},${idx})"`:'';
     return `<button type="button" class="sub-card ${active?'active':''}" ${canPick?'':'disabled'} ${clickAttr}>
-      <div class="sub-factor">${SUB_FACTORS[idx]}x thuê</div>
+      <div class="sub-factor">Thuê ${formatMoney(quoteRent(i,idx))}</div>
       <div class="sub-name">${esc(label)}</div>
       <div class="sub-price">${formatMoney(price)}</div>
     </button>`;
   }).join('');
   return `<div class="minimap-box">
-    <div class="minimap-head"><b>Khu vực khi mua đất</b><span class="small">${canPick?'Chọn 1 khu vực trước khi mua':'Hệ số thuê & giá mua'}</span></div>
+    <div class="minimap-head"><b>Khu vực khi mua đất</b><span class="small">${canPick?'Chọn 1 khu vực trước khi mua':'Tiền thuê & giá mua'}</span></div>
     <div class="sub-cards">${cards}</div>
   </div>`;
 }
 
 function showPropertyPurchase(i,selected){
   const tile=activeBoard()[i],me=current(),names=getSubAreas(i);
-  const short=['Vùng ven','Trung tâm','Điểm nhấn'];
+  const short=AREA_NAMES;
   const region=REGION_NAMES[tile[3]]||'Đất trống';
   const ids=activeBoard().flatMap((d,n)=>d[1]==='property'&&d[3]===tile[3]?[n]:[]);
   const owned=ids.filter(n=>game.owners[n]===game.turn).length;
@@ -309,7 +309,7 @@ function showPropertyPurchase(i,selected){
     <section class="purchase-landmark"></section>
     <fieldset class="purchase-options">
       <legend>Chọn 1 khu vực</legend>
-      ${names.map((label,j)=>`<label class="purchase-option" title="${esc(label)}"><input type="radio" name="buy-area" value="${j}" ${j===selected?'checked':''}><span>${short[j]}</span><b>${formatMoney(tilePurchasePrice(i,j))}</b><small>Thuê ×${SUB_FACTORS[j].toFixed(1)}</small></label>`).join('')}
+      ${names.map((label,j)=>`<label class="purchase-option" title="${esc(label)}"><input type="radio" name="buy-area" value="${j}" ${j===selected?'checked':''}><span>${short[j]}</span><b>${formatMoney(tilePurchasePrice(i,j))}</b><small>Thuê ${formatMoney(quoteRent(i,j),{compact:true})}</small></label>`).join('')}
     </fieldset>
     <p class="purchase-balance" aria-live="polite"></p>
     <div class="purchase-actions">
@@ -322,7 +322,7 @@ function showPropertyPurchase(i,selected){
       <div><span>Giá gốc</span><b>${formatMoney(tile[2])}</b></div>
       <div><span>Thuê đất trống</span><b class="purchase-base-rent"></b></div>
       <div><span>Chi phí xây một nhà</span><b>${formatMoney(housePrice(tile[3]))}</b></div>
-      <p>${progress}. Ba khu vực trên chỉ là lựa chọn cho cùng một ô đất.</p>
+      <p>${progress}. Ba khu vực là ba lựa chọn cho cùng một ô đất. Giá tham khảo đã cân lại cho game.</p>
     </details>`, 'purchase-sheet');
   const sheet=$('#dialog');
   sheet.dataset.purchaseTile=String(i);
@@ -338,7 +338,7 @@ function showPropertyPurchase(i,selected){
     balance.textContent=canAfford?`Bạn có ${formatMoney(me.cash)} · Còn ${formatMoney(me.cash-price)} sau khi mua`:`Bạn có ${formatMoney(me.cash)} · Thiếu ${formatMoney(price-me.cash)}`;
     balance.classList.toggle('short',!canAfford);
     sheet.querySelector('.purchase-selected-label').textContent=names[choice];
-    sheet.querySelector('.purchase-base-rent').textContent=formatMoney(Math.round(basePropertyRent(i)*SUB_FACTORS[choice]));
+    sheet.querySelector('.purchase-base-rent').textContent=formatMoney(quoteRent(i,choice));
     if(choice!==lastPhotoChoice){
       const photo=sheet.querySelector('.purchase-landmark');
       const markup=renderLandmarkPhoto(tile,choice,true);
@@ -378,7 +378,6 @@ function showTileDetail(i,isBuyPrompt=false){
   if(isBuyPrompt&&canBuyHere&&selectedSubPick==null)selectedSubPick=1;
   if(canBuyHere&&d[1]==='property')return showPropertyPurchase(i,[0,1,2].includes(selectedSubPick)?selectedSubPick:1);
   let activeSub=own!=null?(game.subAreas?.[i]??1):(canBuyHere?selectedSubPick:1);
-  let factor=d[1]==='property'?SUB_FACTORS[activeSub]:1;
   let imgKey=matchPlaceImageKey(d[0]);
   let landmark=renderLandmarkPhoto(d,activeSub);
   let hero=landmark||((imgKey&&typeof PLACE_IMAGES!=='undefined'&&PLACE_IMAGES[imgKey])
@@ -387,16 +386,15 @@ function showTileDetail(i,isBuyPrompt=false){
 
   let rentTable='';
   if(d[1]==='property'){
-    let base=basePropertyRent(i);
-    let r=(mult)=>Math.round(base*mult*factor);
+    const r=(level,set=false)=>quoteRent(i,activeSub,level,{set});
     rentTable=`<div class="rent-grid">
-      <div><span>Đất trống</span><b>${formatMoney(r(1))}</b></div>
-      <div><span>Đủ bộ màu</span><b>${formatMoney(r(2))}</b></div>
-      <div><span>1 nhà</span><b>${formatMoney(r(5))}</b></div>
-      <div><span>2 nhà</span><b>${formatMoney(r(10))}</b></div>
-      <div><span>3 nhà</span><b>${formatMoney(r(15))}</b></div>
-      <div><span>4 nhà</span><b>${formatMoney(r(20))}</b></div>
-      <div><span>Khách sạn</span><b>${formatMoney(r(30))}</b></div>
+      <div><span>Đất trống</span><b>${formatMoney(r(0))}</b></div>
+      <div><span>Đủ bộ màu</span><b>${formatMoney(r(0,true))}</b></div>
+      <div><span>1 nhà</span><b>${formatMoney(r(1))}</b></div>
+      <div><span>2 nhà</span><b>${formatMoney(r(2))}</b></div>
+      <div><span>3 nhà</span><b>${formatMoney(r(3))}</b></div>
+      <div><span>4 nhà</span><b>${formatMoney(r(4))}</b></div>
+      <div><span>Khách sạn</span><b>${formatMoney(r(5))}</b></div>
       <div><span>Giá xây 1 nhà</span><b>${formatMoney(housePrice(d[3]))}</b></div>
     </div>`;
   }else if(d[1]==='station'){

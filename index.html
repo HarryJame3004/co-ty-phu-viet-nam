@@ -6973,10 +6973,13 @@ function syncLixiAnimation(q,content){
 }
 // Vé số chỉ dùng tiền trong ván. Người chủ phòng rút và xử lý một lần cho mỗi lần ghé.
 const LOTTERY_TICKETS=[
-  {price:1,name:'Vé Phổ thông'},
-  {price:2,name:'Vé Nâng cao'},
-  {price:3,name:'Vé Cao cấp'}
+  {price:1,name:'Vé rẻ'},
+  {price:2,name:'Vé vừa'},
+  {price:4,name:'Vé đắt'}
 ];
+const LEGACY_LOTTERY_TICKETS=LOTTERY_TICKETS.map((t,i)=>i===2?{...t,price:3}:t);
+const lotteryTickets=q=>q?.ticketSchedule===2?LOTTERY_TICKETS:LEGACY_LOTTERY_TICKETS;
+const LOTTERY_BUCKETS=1_000_000;
 const LOTTERY_PRIZES=[
   {buckets:1,fixed:2000,label:'Giải đặc biệt'},
   {buckets:70000,multiplier:4,label:'Giải nhì'},
@@ -6987,13 +6990,14 @@ const LOTTERY_WAIT_MS=20000;
 let visitLotterySeq=0,lastLotteryNotice=null;
 
 function lotteryResult(random=Math.random()){
-  let left=Math.floor(random*1_000_000);
+  let left=Math.floor(random*LOTTERY_BUCKETS);
   for(const prize of LOTTERY_PRIZES){
     if(left<prize.buckets)return prize;
     left-=prize.buckets;
   }
   return LOTTERY_PRIZES.at(-1);
 }
+function lotteryPayout(prize,ticket){return prize.fixed??ticket.price*prize.multiplier;}
 function startLotteryVisit(pi){
   if(!game?.started||(online&&!isHost)||!['rolling','done'].includes(game.phase)||game.pending
      ||game.turn!==pi||activeBoard()[game.players[pi]?.pos]?.[1]!=='lottery')return;
@@ -7003,7 +7007,7 @@ function startLotteryVisit(pi){
     log(`🎟️ ${player.name} ghé cửa hàng vé số và bỏ qua.`);
     return;
   }
-  const q={kind:'lottery',stage:'choose',player:pi,token:`${Date.now().toString(36)}-${++visitLotterySeq}`,
+  const q={kind:'lottery',stage:'choose',player:pi,ticketSchedule:2,token:`${Date.now().toString(36)}-${++visitLotterySeq}`,
     durationMs:LOTTERY_WAIT_MS,endsAt:Date.now()+LOTTERY_WAIT_MS};
   game.pending=q;
   game.phase='pending';
@@ -7016,7 +7020,7 @@ function hostLotteryPending(msg){
     ||player?.id!==msg?.id||q.token!==msg?.data?.token||!['lottery_buy','lottery_skip'].includes(msg.action))return;
   if(Date.now()>=q.endsAt){finishLotteryVisit(q,null,true);return}
   if(msg.action==='lottery_skip'){finishLotteryVisit(q,null,false);return}
-  const ticket=LOTTERY_TICKETS.find(t=>t.price===msg.data.price);
+  const ticket=lotteryTickets(q).find(t=>t.price===msg.data.price);
   if(!ticket||player.out||ticket.price>player.cash)return;
   finishLotteryVisit(q,ticket,false);
 }
@@ -7028,7 +7032,7 @@ function finishLotteryVisit(q,ticket,timedOut=false){
   clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
   if(ticket){
     const prize=lotteryResult();
-    const payout=prize.fixed??ticket.price*prize.multiplier;
+    const payout=lotteryPayout(prize,ticket);
     player.cash+=payout-ticket.price;
     const net=payout-ticket.price;
     game.lastLottery={token:q.token,playerId:player.id,price:ticket.price,payout,label:prize.label};
@@ -7052,12 +7056,14 @@ window.pickLotteryTicket=(price=null)=>{
 function renderLotteryShop(q){
   if(!canUseLotteryPopup(q))return '';
   const p=game.players[q.player];
+  const [jackpot,second,third,noPrize]=LOTTERY_PRIZES;
+  const percent=p=>moneyDigits.format(p.buckets/LOTTERY_BUCKETS*100)+'%';
   return `<div class="lottery-shop">
     <p class="lottery-intro">Mỗi lần ghé mua tối đa một vé. Chỉ dùng tiền trong game, không đổi ra tiền thật.</p>
-    <p class="lottery-odds">Đặc biệt ${formatMoney(2000)} <span>(1 / 1.000.000)</span><br>Nhì 7% · Ba 20% · Còn lại không trúng</p>
-    <div class="lottery-tickets">${LOTTERY_TICKETS.map(({price,name})=>`<section class="lottery-ticket" aria-label="${name}">
+    <p class="lottery-odds">Đặc biệt ${formatMoney(jackpot.fixed)} <span>(${jackpot.buckets} / ${moneyDigits.format(LOTTERY_BUCKETS)})</span><br>Nhì ${percent(second)} · Ba ${percent(third)} · Không trúng ≈ ${percent(noPrize)}</p>
+    <div class="lottery-tickets">${lotteryTickets(q).map(({price,name})=>`<section class="lottery-ticket" aria-label="${name}">
       <div><b>${name} <span>${formatMoney(price)}</span></b>
-      <small>Nhì ${formatMoney(price*4)} · Ba ${formatMoney(price*2)}</small></div>
+      <small>Nhì ${formatMoney(lotteryPayout(second,{price}))} · Ba ${formatMoney(lotteryPayout(third,{price}))}</small></div>
       <button class="primary" type="button" onclick="window.pickLotteryTicket(${price})" ${p.cash<price?'disabled':''} aria-label="Mua vé ${formatMoney(price)}">${p.cash<price?'Không đủ':'Mua vé'}</button>
     </section>`).join('')}</div>
     <p class="lottery-balance">Bạn có <b>${formatMoney(p.cash)}</b>. Tiền thưởng chưa trừ giá vé.</p>

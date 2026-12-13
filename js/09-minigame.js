@@ -331,7 +331,7 @@ function hostMinigamePending(q){
 const CHALLENGE_TITLES={
   quiz:'🧠 Thử thách trí tuệ',quiz_duel:'⚔️ Thách đấu trí tuệ',speed_quiz:'🔔 Rung chuông vàng',
   rps:'✌️ Oẳn tù tì',abcd:'🔒 Swap ABCD',cash:'💱 Swap tiền',
-  land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất',lottery:'🎟️ Cửa hàng vé số'
+  land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất',lottery:'🎟️ Cửa hàng vé số',lixi:'🧧 Vòng quay Lì xì'
 };
 let challengeMarkup='',challengeStage='';
 $('#pendingBox').addEventListener('cancel',e=>e.preventDefault());
@@ -341,7 +341,9 @@ function renderPendingPopup(){
   const notice=$('#toast');
   const title=game?.started&&q&&(q.kind!=='lottery'||canUseLotteryPopup(q))&&CHALLENGE_TITLES[q.kind];
   // Card reveal comes first, including on guests receiving state while it is still visible.
-  if(!title||document.querySelector('.card-flip-modal')){
+  const card=document.querySelector('.card-flip-modal');
+  if(card&&q?.kind==='lixi'&&q.stage!=='waiting'&&card.dismissCard){card.dismissCard();return;}
+  if(!title||card){
     if(dialog.open)dialog.close();
     if(notice.parentNode===dialog)document.body.append(notice);
     if(challengeMarkup){content.replaceChildren();challengeMarkup='';challengeStage='';syncMiniTimerBar()}
@@ -373,6 +375,7 @@ function renderPendingPopup(){
     document.getElementById(focusId)?.focus({preventScroll:true});
   }
   if(notice.parentNode!==dialog)dialog.append(notice);
+  if(q.kind==='lixi')syncLixiAnimation(q,content);
 }
 
 function renderTimerHtml(q){

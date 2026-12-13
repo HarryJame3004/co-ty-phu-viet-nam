@@ -49,6 +49,7 @@ game/
    - Kích hoạt qua thẻ hoặc 25% xác suất khi đáp ô Cơ hội / Khí vận, thẻ lật trước khi bắt đầu đồng hồ 12–15 giây; đáp án đúng chỉ host giữ (`hostQuizSecret`), không broadcast cho khách trước khi chấm.
    - **Thẻ Thách đấu chỉ định**: chọn 1 đối thủ giải đố 15 giây cược 100₫ hoặc mất lượt.
 4. **Thẻ Việt Nam mới & Minh họa SVG gốc từng thẻ**:
+   - **Vòng quay Lì xì** trong bộ Cơ hội: cả bàn thấy kết quả, người rút bấm quay hoặc máy quay sau 15 giây; nhận từ tất cả người còn chơi hoặc lì xì cho họ 5/10/15 triệu mỗi người. Không chuyển vượt số dư.
    - Đủ các thẻ bắt buộc (`Sổ đỏ thần tốc`, `Cò đất 1.5×`, `Kẹt xe mất lượt`, `Mưa rào`, `Trúng vé số xóm`, `Hàng xóm tốt bụng`, `Bão lũ tốc mái`, `Đặc sản quê nhà`, `Lạc đường lùi 3 ô`, `Gặp quý nhân`) cùng loạt thẻ đời thường Việt Nam hài hước (`Hít bụi nhập viện`, `Ngộ độc trà sữa`, `Té xe`, `Mất điện thoại`, `Quên ví`, `Say nắng`, `Mưa ngập chết máy xe`, `Kẹt thang máy`, `Hết xăng`, `Bị chó rượt`, `Mẹ gửi đồ ăn`, `Lương về`, `Tiền điện`, `Đứt cáp Wi-Fi`, `Karaoke khuya`, `Trà đá vỉa hè`, `Shipper giao nhầm`, `Săn sale 0đ`...).
    - Quản lý trạng thái phụ `skipTurns`, `rentShield`, `buildDiscount`, `noBuyTurn` hiển thị thành huy hiệu trong panel người chơi.
    - Mỗi thẻ có minh họa vector SVG gốc riêng (`cardIllustrationSvg`) và modal lật thẻ lớn đồng bộ cho cả phòng.

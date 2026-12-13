@@ -1355,6 +1355,27 @@ body[data-phase="starting_cash"] .center-turn-label{visibility:hidden}
 .lottery-ticket button{min-width:72px;padding:6px 8px;font-size:12px}
 .lottery-ticket button:disabled{opacity:.62}
 .lottery-skip{justify-self:start;padding:6px 13px}
+
+/* Vòng quay Lì xì được mở trong popup cả phòng. */
+.lixi-game{display:grid;gap:10px;justify-items:center;text-align:center}
+.lixi-content{width:100%;min-width:0}
+.lixi-content p{margin:4px 0}
+.lixi-status strong{font-size:19px;color:#184c43}
+.lixi-details{max-height:70px;overflow:auto;overflow-wrap:anywhere}
+.lixi-graphic{position:relative;width:min(215px,58vw,34dvh);aspect-ratio:1;margin-top:10px;border:4px solid #b69258;border-radius:50%;box-shadow:0 5px 12px #26362b35}
+.lixi-wheel{position:absolute;inset:0;border-radius:50%;overflow:hidden;
+  background:repeating-conic-gradient(from -30deg,#d4ecda 0deg 60deg,#f9e1b8 60deg 120deg)}
+.lixi-wheel>span{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:5%;transform:rotate(var(--lixi-slice))}
+.lixi-wheel>span>b{font-size:clamp(9px,3vw,13px);line-height:1.03;color:#24483d}
+.lixi-wheel>span:nth-child(even)>b{color:#774b23}
+.lixi-wheel small{display:block;font:inherit;font-weight:900;margin-top:1px}
+.lixi-center{position:absolute;inset:34%;display:grid;place-items:center;background:#a33d2c;border:2px solid #fdf0ca;border-radius:50%;font-size:clamp(14px,5vw,26px)}
+.lixi-pointer{position:absolute;z-index:1;left:50%;top:-11px;transform:translateX(-50%);width:21px;height:18px;background:#973826;clip-path:polygon(0 0,100% 0,50% 100%)}
+.challenge-popup .lixi-spin{margin-top:6px;min-width:153px}
+@media(max-height:465px) and (orientation:landscape){
+  .lixi-game{grid-template-columns:minmax(100px,32%) 1fr;align-items:center;text-align:left}
+  .lixi-graphic{margin:9px auto 0;width:min(94%,138px)}
+}
 </style>
 </head>
 <body>
@@ -4354,6 +4375,7 @@ const decks={
   chance:[
     ['Sổ đỏ thần tốc: được giảm 50% tiền xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Cò đất: bán 1 đất chưa xây nhà cho ngân hàng giá 1.5×!',(p,pi)=>startBrokerSell(pi),'broker'],
+    ['Vòng quay Lì xì: cả bàn cùng xem. Bạn sẽ nhận lì xì từ mọi người, hoặc lì xì lại cho mọi người!',(p,pi)=>startLixi(pi),'gift'],
     ['Hàng xóm tốt bụng: nhận 1 khiên miễn tiền thuê 1 lần',p=>{p.rentShield=(p.rentShield||0)+1},'shield'],
     ['Đặc sản quê nhà: nhận 25₫ cho mỗi bất động sản đang giữ (tối thiểu 50₫)',p=>{let bonus=Math.max(50,p.properties.length*25);p.cash+=bonus;log(`🎁 ${p.name} nhận ${formatMoney(bonus)} tiền đặc sản quê nhà.`)},'specialty'],
     ['Gặp quý nhân: nhận thẻ thoát tù miễn phí + 100₫ lì xì!',p=>{p.jailCards++;p.cash+=100;if(p.jail){p.jail=0;log(`✨ ${p.name} được quý nhân giúp ra tù ngay!`)}},'noble'],
@@ -4439,6 +4461,7 @@ function startSwap(kind){
 function pendingUI(){
   let q=game.pending;if(!q)return '';
   if(q.kind==='lottery')return renderLotteryShop(q);
+  if(q.kind==='lixi')return renderLixi(q);
   if(['quiz','quiz_duel','speed_quiz','rps'].includes(q.kind))return minigamePendingUI(q);
   let board=activeBoard();
   let ownerIsMe=!online||game.players[q.player]?.id===myId;
@@ -4486,6 +4509,7 @@ window.skipLandSwap=()=>submitPending('swap_skip');
 function hostPending(q){
   if((online&&!isHost)||!game?.pending||!q)return;
   if(game.pending.kind==='lottery'){hostLotteryPending(q);return;}
+  if(game.pending.kind==='lixi'){hostLixiPending(q);return;}
   if(hostMinigamePending(q))return;
   let x=game.pending,idx=game.players.findIndex(p=>p.id===q.id),board=activeBoard(),data=q.data||{};
   if(idx<0||game.players[idx].out)return;
@@ -5132,7 +5156,7 @@ function hostAction(q){
   }
   let idx=game.players.findIndex(p=>p.id===q.id);
   if(idx<0||idx!==game.turn)return;
-  if(game.pending?.kind==='lottery')return;
+  if(['lottery','lixi'].includes(game.pending?.kind))return;
   if(game.auction?.kind==='debt'&&q.action!=='bid'&&q.action!=='auctionpass')return;
   if(q.action==='roll')roll(true);
   else if(q.action==='buy'){
@@ -5207,7 +5231,7 @@ $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Cần từ 3 tỉnh cùng vùng để xây nhà, sở hữu trọn vùng nhận thêm thưởng +${formatMoney(150)} và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả ${formatMoney(50)}/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng cả phòng và nhiều thẻ Việt Nam vui nhộn.</p>
-  <p><b>Cơ hội, Khí vận &amp; vé số:</b> Ở bàn 84 ô có 5 ô Cơ hội và 6 ô Khí vận; có cửa hàng vé số ở hai cạnh dọc và một ở cạnh trên.</p><p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ ${formatMoneyRange(15,60)}. Trộn lại khi hết bộ.</p>
+  <p><b>Cơ hội, Khí vận &amp; vé số:</b> Ở bàn 84 ô có 5 ô Cơ hội và 6 ô Khí vận; có cửa hàng vé số ở hai cạnh dọc và một ở cạnh trên.</p><p><b>Vòng quay Lì xì:</b> Thẻ Cơ hội có thể mở vòng quay cho cả bàn. Bạn nhận hoặc gửi 5, 10 hay 15 triệu mỗi người, giới hạn theo số dư.</p><p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ ${formatMoneyRange(15,60)}. Trộn lại khi hết bộ.</p>
   <p><b>Phòng trực tuyến (1–8 người, 1 người chơi solo test được):</b> Host làm trọng tài; mỗi người chọn 1 nhân vật không trùng trong phòng (trùng thì host tự đổi nhân vật trống khi vào phòng); đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
 $('#joinRoom').onclick=()=>{
@@ -5577,7 +5601,7 @@ function hostMinigamePending(q){
 const CHALLENGE_TITLES={
   quiz:'🧠 Thử thách trí tuệ',quiz_duel:'⚔️ Thách đấu trí tuệ',speed_quiz:'🔔 Rung chuông vàng',
   rps:'✌️ Oẳn tù tì',abcd:'🔒 Swap ABCD',cash:'💱 Swap tiền',
-  land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất',lottery:'🎟️ Cửa hàng vé số'
+  land:'🪷 Đổi bất động sản',broker:'🤝 Cò đất',lottery:'🎟️ Cửa hàng vé số',lixi:'🧧 Vòng quay Lì xì'
 };
 let challengeMarkup='',challengeStage='';
 $('#pendingBox').addEventListener('cancel',e=>e.preventDefault());
@@ -5587,7 +5611,9 @@ function renderPendingPopup(){
   const notice=$('#toast');
   const title=game?.started&&q&&(q.kind!=='lottery'||canUseLotteryPopup(q))&&CHALLENGE_TITLES[q.kind];
   // Card reveal comes first, including on guests receiving state while it is still visible.
-  if(!title||document.querySelector('.card-flip-modal')){
+  const card=document.querySelector('.card-flip-modal');
+  if(card&&q?.kind==='lixi'&&q.stage!=='waiting'&&card.dismissCard){card.dismissCard();return;}
+  if(!title||card){
     if(dialog.open)dialog.close();
     if(notice.parentNode===dialog)document.body.append(notice);
     if(challengeMarkup){content.replaceChildren();challengeMarkup='';challengeStage='';syncMiniTimerBar()}
@@ -5619,6 +5645,7 @@ function renderPendingPopup(){
     document.getElementById(focusId)?.focus({preventScroll:true});
   }
   if(notice.parentNode!==dialog)dialog.append(notice);
+  if(q.kind==='lixi')syncLixiAnimation(q,content);
 }
 
 function renderTimerHtml(q){
@@ -5985,6 +6012,108 @@ const QUIZ_BANK=[
   tabs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.tab);});});
   show('players');
 })();
+// Thẻ Cơ hội: cả bàn xem cùng kết quả, chỉ chủ phòng chốt tiền một lần.
+const LIXI_AMOUNTS=[5,10,15];
+const LIXI_WAIT_MS=15000,LIXI_SPIN_MS=2600,LIXI_RESULT_MS=2800;
+let lixiSeq=0,lixiRequest='';
+function lixiFace(slot){
+  if(!Number.isInteger(slot)||slot<0||slot>=6)return null;
+  return {receive:slot%2===0,amount:LIXI_AMOUNTS[Math.floor(slot/2)]};
+}
+function startLixi(pi){
+  if((online&&!isHost)||!game?.started||game.winner!==null||game.pending||game.turn!==pi||game.players[pi]?.out)return;
+  const p=game.players[pi];
+  if(!p)return;
+  const durationMs=p.isBot||!p.human?900:LIXI_WAIT_MS;
+  const q={kind:'lixi',stage:'waiting',token:`${Date.now().toString(36)}-${++lixiSeq}`,player:pi,durationMs,endsAt:Date.now()+durationMs};
+  game.pending=q;game.phase='pending';
+  scheduleHostMiniTimeout(durationMs,()=>spinLixi(q));
+  render();persist();
+}
+function canSpinLixi(q){
+  return q?.stage==='waiting'&&game?.players[q.player]?.id===myId&&!game.players[q.player].out&&game.players[q.player].human&&!game.players[q.player].isBot;
+}
+window.requestLixiSpin=()=>{
+  const q=game?.pending;
+  if(q?.kind!=='lixi'||!canSpinLixi(q)||lixiRequest===q.token)return;
+  lixiRequest=q.token;
+  submitPending('lixi_spin',{token:q.token});
+  // Guest waits for the authoritative snapshot. Repeated taps must not send extra requests.
+  renderPendingPopup();
+};
+function hostLixiPending(msg){
+  const q=game?.pending,p=game?.players[q?.player];
+  if((online&&!isHost)||q?.kind!=='lixi'||q.stage!=='waiting'||p?.out||!p?.human||p.isBot||
+     msg?.action!=='lixi_spin'||msg.id!==p.id||msg.data?.token!==q.token)return;
+  spinLixi(q);
+}
+function spinLixi(q){
+  if((online&&!isHost)||game?.pending!==q||q.stage!=='waiting')return;
+  q.stage='spinning';
+  q.slot=Math.floor(Math.random()*6);
+  q.durationMs=LIXI_SPIN_MS;
+  q.endsAt=Date.now()+LIXI_SPIN_MS;
+  scheduleHostMiniTimeout(LIXI_SPIN_MS,()=>finishLixi(q));
+  render();persist();
+}
+function finishLixi(q){
+  if((online&&!isHost)||game?.pending!==q||q.stage!=='spinning')return;
+  const face=lixiFace(q.slot),drawer=game.players[q.player];
+  if(!face||!drawer)return;
+  const others=game.players.flatMap((p,i)=>i!==q.player&&!p.out?[{p,i}]:[]);
+  const available=p=>Math.max(0,Math.floor(p.cash));
+  const budget=others.length?Math.min(face.amount,Math.floor(available(drawer)/others.length)):0;
+  const transfers=others.map(({p,i})=>({i,amount:face.receive?Math.min(face.amount,available(p)):budget}));
+  const total=transfers.reduce((s,x)=>s+x.amount,0);
+  for(const {i,amount} of transfers)game.players[i].cash+=face.receive?-amount:amount;
+  drawer.cash+=face.receive?total:-total;
+  q.stage='result';q.total=total;q.transfers=transfers;
+  q.durationMs=LIXI_RESULT_MS;q.endsAt=Date.now()+LIXI_RESULT_MS;
+  log(`🧧 ${drawer.name} ${face.receive?'nhận':'gửi'} tổng ${formatMoney(total)} tiền lì xì (mức quay ${formatMoney(face.amount)}/người).`);
+  if(total>0)sfx('bonus');
+  scheduleHostMiniTimeout(LIXI_RESULT_MS,()=>{
+    if(game?.pending!==q||q.stage!=='result')return;
+    game.pending=null;game.phase='done';render();persist();
+  });
+  render();persist();
+}
+function renderLixi(q){
+  const p=game.players[q.player];
+  const face=lixiFace(q.slot);
+  const angle=face?1080-q.slot*60:0;
+  const settled=q.stage==='result'&&face;
+  const live=settled?face.receive?'Nhận lì xì':'Phải lì xì':q.stage==='spinning'?'Đang quay…':'Nhận hay lì xì?';
+  const people=settled?(q.transfers||[]).filter(x=>x.amount>0):[];
+  const cap=settled&&(q.transfers||[]).some(x=>x.amount<face.amount);
+  return `<div class="lixi-game">
+    <div class="lixi-graphic" aria-hidden="true"><div class="lixi-pointer"></div>
+      <div class="lixi-wheel" style="--lixi-angle:${angle}deg">
+      ${Array.from({length:6},(_,i)=>{const opt=lixiFace(i);return `<span style="--lixi-slice:${i*60}deg"><b>${opt.receive?'Nhận':'Gửi'}<small>${formatMoney(opt.amount,{compact:true})}</small></b></span>`;}).join('')}
+      </div><span class="lixi-center">🧧</span>
+    </div>
+    <div class="lixi-content"><p class="lixi-status" aria-live="polite"><strong>${live}</strong>${settled?` · ${formatMoney(face.amount)}/người`:''}</p>
+    ${settled
+      ?`<p><b>${esc(p?.name||'Người quay')}</b> ${face.receive?'đã nhận':'đã gửi'} tổng <b>${formatMoney(q.total)}</b>.</p>
+        ${people.length?`<p class="small lixi-details">${people.map(x=>`${esc(game.players[x.i]?.name||'Người chơi')}: ${formatMoney(x.amount)}`).join(' · ')}</p>`:''}
+        ${cap?'<p class="small">Lì xì giới hạn theo số dư, không ai bị âm tiền.</p>':!(q.transfers||[]).length?'<p class="small">Không có người chơi khác để lì xì.</p>':''}`
+      :q.stage==='spinning'?'<p>Cả bàn đang xem cùng một kết quả.</p>'
+      :`<p><b>${esc(p?.name||'Người chơi')}</b> quay. Mỗi người lì xì hoặc được lì xì 5, 10 hay 15 triệu tiền game.</p>${renderTimerHtml(q)}
+        ${canSpinLixi(q)?`<button type="button" class="green lixi-spin" ${lixiRequest===q.token?'disabled':''} onclick="window.requestLixiSpin()">Quay lì xì</button>`:'<p class="small">Đang chờ người rút thẻ quay.</p>'}`}
+    </div>
+  </div>`;
+}
+function syncLixiAnimation(q,content){
+  const wheel=content.querySelector('.lixi-wheel');
+  if(!wheel)return;
+  if(q.stage==='result'){wheel.style.transform='rotate(var(--lixi-angle))';return}
+  if(q.stage!=='spinning'||wheel.dataset.played)return;
+  wheel.dataset.played='1';
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!wheel.animate)return;
+  const animation=wheel.animate([{transform:'rotate(0deg)'},{transform:'rotate(var(--lixi-angle))'}],{
+    duration:LIXI_SPIN_MS,easing:'cubic-bezier(.13,.66,.18,1)',fill:'forwards'
+  });
+  animation.currentTime=Math.min(LIXI_SPIN_MS,Math.max(0,LIXI_SPIN_MS-(q.endsAt-Date.now())));
+}
 // Vé số chỉ dùng tiền trong ván. Người chủ phòng rút và xử lý một lần cho mỗi lần ghé.
 const LOTTERY_TICKETS=[
   {price:1,name:'Vé Phổ thông'},
@@ -6400,6 +6529,7 @@ const TEST_ITEMS=[
    ['Ô Du lịch (bay tự chọn)',async()=>{ if(!ensureTestGame())return; await teleportLand(boardSpecial('travel')); openTravelPicker(); }],
  ]],
  ['🃏 Thẻ Cơ hội / Khí vận',[
+   ['🧧 Vòng quay Lì xì',async()=>{ if(!ensureTestGame())return; await drawSpecific('chance',/Vòng quay Lì xì/); }],
    ['Rút Cơ hội ngẫu nhiên',async()=>{ if(!ensureTestGame())return; resetForTest(); await drawCard('chance',humanIdx()); render();persist(); }],
    ['Rút Khí vận ngẫu nhiên',async()=>{ if(!ensureTestGame())return; resetForTest(); await drawCard('luck',humanIdx()); render();persist(); }],
    ['🪷 Nhân phẩm (đổi đất)',async()=>{ if(!ensureTestGame())return; let hi=humanIdx(),bi=botIdx();
@@ -6564,6 +6694,7 @@ function botNeedsAct(){
   let bi=botIdx(); if(bi<0||game.players[bi].out)return false;
   if(game.pending){
     let q=game.pending;
+    if(q.kind==='lixi')return false; // Vòng quay tự chạy bằng hẹn giờ của host.
     if(q.kind==='speed_quiz') return !(q.locked||[]).includes(bi);
     if(q.kind==='rps'&&q.stage==='play') return (q.player===bi||q.target===bi)&&!(q.submitted||[]).includes(bi);
     return q.player===bi||q.target===bi;

@@ -1347,3 +1347,24 @@ body[data-phase="starting_cash"] .center-turn-label{visibility:hidden}
 .lottery-ticket button{min-width:72px;padding:6px 8px;font-size:12px}
 .lottery-ticket button:disabled{opacity:.62}
 .lottery-skip{justify-self:start;padding:6px 13px}
+
+/* Vòng quay Lì xì được mở trong popup cả phòng. */
+.lixi-game{display:grid;gap:10px;justify-items:center;text-align:center}
+.lixi-content{width:100%;min-width:0}
+.lixi-content p{margin:4px 0}
+.lixi-status strong{font-size:19px;color:#184c43}
+.lixi-details{max-height:70px;overflow:auto;overflow-wrap:anywhere}
+.lixi-graphic{position:relative;width:min(215px,58vw,34dvh);aspect-ratio:1;margin-top:10px;border:4px solid #b69258;border-radius:50%;box-shadow:0 5px 12px #26362b35}
+.lixi-wheel{position:absolute;inset:0;border-radius:50%;overflow:hidden;
+  background:repeating-conic-gradient(from -30deg,#d4ecda 0deg 60deg,#f9e1b8 60deg 120deg)}
+.lixi-wheel>span{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:5%;transform:rotate(var(--lixi-slice))}
+.lixi-wheel>span>b{font-size:clamp(9px,3vw,13px);line-height:1.03;color:#24483d}
+.lixi-wheel>span:nth-child(even)>b{color:#774b23}
+.lixi-wheel small{display:block;font:inherit;font-weight:900;margin-top:1px}
+.lixi-center{position:absolute;inset:34%;display:grid;place-items:center;background:#a33d2c;border:2px solid #fdf0ca;border-radius:50%;font-size:clamp(14px,5vw,26px)}
+.lixi-pointer{position:absolute;z-index:1;left:50%;top:-11px;transform:translateX(-50%);width:21px;height:18px;background:#973826;clip-path:polygon(0 0,100% 0,50% 100%)}
+.challenge-popup .lixi-spin{margin-top:6px;min-width:153px}
+@media(max-height:465px) and (orientation:landscape){
+  .lixi-game{grid-template-columns:minmax(100px,32%) 1fr;align-items:center;text-align:left}
+  .lixi-graphic{margin:9px auto 0;width:min(94%,138px)}
+}

@@ -5,7 +5,7 @@ const STARTING_CASH_SPIN_MS=1650;
 let startingCashTimer=null,startingCashSeq=0,startingCashRequested=null,startingCashReceipt=null;
 
 function startingCashWaiting(){return game?.phase==='starting_cash';}
-function startingCashLabel(p){return !game.started||startingCashWaiting()?'…':`${p.cash}₫`;}
+function startingCashLabel(p){return !game.started||startingCashWaiting()?'…':`${formatMoney(p.cash)}`;}
 function startingCashStatus(){
   const setup=game.startingCash;
   if(setup.status==='spinning')return '🎡 Đang quay vốn khởi đầu cho cả bàn…';
@@ -51,7 +51,7 @@ function settleStartingCashSpin(playerId,token,automatic=false){
     for(const p of state.players)p.cash=setup.amount;
     setup.status='done';
     state.phase='roll';
-    log(`🎡 ${automatic?'Vòng quay tự động':(state.players.find(p=>p.id===setup.playerId)?.name||'Vòng quay')} chốt vốn: mỗi người bắt đầu với ${setup.amount}₫.`);
+    log(`🎡 ${automatic?'Vòng quay tự động':(state.players.find(p=>p.id===setup.playerId)?.name||'Vòng quay')} chốt vốn: mỗi người bắt đầu với ${formatMoney(setup.amount)}.`);
     render();persist();
   },STARTING_CASH_SPIN_MS);
   render();persist();
@@ -73,7 +73,7 @@ function renderStartingCash(){
     if(box)box.remove();
     if(setup?.status==='done'&&startingCashReceipt!==setup.token){
       startingCashReceipt=setup.token;
-      toast(`Vốn đầu ván: ${setup.amount}₫ mỗi người.`);
+      toast(`Vốn đầu ván: ${formatMoney(setup.amount)} mỗi người.`);
     }
     return;
   }
@@ -86,10 +86,10 @@ function renderStartingCash(){
     box.addEventListener('cancel',e=>e.preventDefault());
     box.innerHTML=`<span class="start-cash-kicker">KHỞI ĐẦU VÁN</span>
       <h2 id="startingCashTitle">Quay vốn đầu ván</h2>
-      <p id="startingCashHelp">Bạn được chọn quay. Số trúng là vốn như nhau cho tất cả người chơi.</p>
+      <p id="startingCashHelp">Bạn được chọn quay. Số trúng là tiền vốn như nhau cho cả bàn, tính bằng tỷ đồng trong game.</p>
       <div class="start-cash-graphic" aria-hidden="true"><div class="start-cash-pointer"></div><div class="start-cash-wheel">
-        ${STARTING_CASH_VALUES.map((amount,i)=>`<span class="start-cash-segment" style="--slice:${(i*360/STARTING_CASH_VALUES.length).toFixed(4)}deg"><b>${amount}</b></span>`).join('')}
-        </div><span class="start-cash-center">₫</span>
+        ${STARTING_CASH_VALUES.map((amount,i)=>`<span class="start-cash-segment" style="--slice:${(i*360/STARTING_CASH_VALUES.length).toFixed(4)}deg"><b>${moneyDigits.format(amount/1000)}</b></span>`).join('')}
+        </div><span class="start-cash-center">tỷ</span>
       </div>
       <p class="start-cash-result" aria-live="polite">Nếu bạn bận, game tự quay sau 20 giây.</p>
       <button class="primary start-cash-spin" type="button">Quay vốn cho cả bàn</button>`;

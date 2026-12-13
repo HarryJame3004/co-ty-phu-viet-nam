@@ -70,29 +70,29 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
   grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);
   gap:2px;background:#18181b;border:2px solid #18181b;border-radius:10px;overflow:hidden;
 }
-.board.board-72{
-  grid-template-columns:repeat(19,1fr);grid-template-rows:repeat(19,1fr);
+.board.board-regional{
+  grid-template-columns:repeat(var(--board-side,21),1fr);grid-template-rows:repeat(var(--board-side,21),1fr);
   gap:1px;
 }
-.board.board-72 .center{
-  grid-column:2/19;grid-row:2/19;
+.board.board-regional .center{
+  grid-column:2/var(--board-side,21);grid-row:2/var(--board-side,21);
 }
-.board.board-72 .tile{
+.board.board-regional .tile{
   padding:1px;font-size:clamp(5px,.55vw,8.5px);line-height:1.03;
 }
-.board.board-72 .tile .stripe{
+.board.board-regional .tile .stripe{
   height:18%;min-height:3px;margin:-1px -1px 1px;border-bottom-width:1px;
 }
-.board.board-72 .tile .price{font-size:.82em;line-height:1}
-.board.board-72 .tile .owner{font-size:.76em;padding:0 2px}
-.board.board-72 .tile .tokens{font-size:clamp(8px,1vw,13px)}
-.board.board-72 .tile[data-kind="chance"] .nm::before{font-size:1.5em}
-.board.board-72 .tile[data-kind="luck"] .nm::before{width:1.6em;height:1.15em}
-.board.board-72 .tile[data-kind="start"] .nm::before{font-size:1.35em}
-.board.board-72 .tile[data-kind="jail"] .nm::before{width:1.6em;height:1.25em}
-.board.board-72 .tile[data-kind="vacation"] .nm::before{font-size:1.45em}
-.board.board-72 .tile[data-kind="tax"] .nm::before{font-size:1.15em}
-.board.board-72 .tile[data-kind="gotojail"] svg{width:52%;min-width:14px}
+.board.board-regional .tile .price{font-size:.82em;line-height:1}
+.board.board-regional .tile .owner{font-size:.76em;padding:0 2px}
+.board.board-regional .tile .tokens{font-size:clamp(8px,1vw,13px)}
+.board.board-regional .tile[data-kind="chance"] .nm::before{font-size:1.5em}
+.board.board-regional .tile[data-kind="luck"] .nm::before{width:1.6em;height:1.15em}
+.board.board-regional .tile[data-kind="start"] .nm::before{font-size:1.35em}
+.board.board-regional .tile[data-kind="jail"] .nm::before{width:1.6em;height:1.25em}
+.board.board-regional .tile[data-kind="vacation"] .nm::before{font-size:1.45em}
+.board.board-regional .tile[data-kind="tax"] .nm::before{font-size:1.15em}
+.board.board-regional .tile[data-kind="gotojail"] svg{width:52%;min-width:14px}
 .tile.clickable{cursor:pointer}
 .tile.clickable:hover{filter:brightness(.97);box-shadow:inset 0 0 0 2px #0284c7}
 .tile.mortgaged{opacity:.68;background-image:repeating-linear-gradient(45deg,transparent,transparent 4px,rgba(100,116,139,.15) 4px,rgba(100,116,139,.15) 8px)}
@@ -495,7 +495,7 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
   .tile{font-size:clamp(6px,1.65vw,10px);padding:1.5px}
   .tile .stripe{margin:-1.5px -1.5px 1px;min-height:4px}
   .tile .price{font-size:.82em}
-  .board.board-72 .tile{font-size:clamp(4.4px,1.15vw,7.5px);padding:.5px}
+  .board.board-regional .tile{font-size:clamp(4.4px,1.15vw,7.5px);padding:.5px}
   .center{padding:3%}
   .side{width:100%;display:grid;grid-template-columns:1fr 1fr;align-items:start}
   .card:first-child,.card.logcard{grid-column:1/-1}
@@ -511,9 +511,9 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
   .tile .stripe{margin:-1px -1px 1px;min-height:3px;border-bottom-width:1px}
   .tile .nm{font-size:1em}
   .tile .price{display:block;font-size:.82em;line-height:1}
-  .board.board-72 .tile{font-size:clamp(3.8px,1.02vw,6px);padding:.5px}
-  .board.board-72 .tile .price{display:none}
-  .board.board-72 .tile .stripe{min-height:2px}
+  .board.board-regional .tile{font-size:clamp(3.8px,1.02vw,6px);padding:.5px}
+  .board.board-regional .tile .price{display:none}
+  .board.board-regional .tile .stripe{min-height:2px}
   .sub-cards,.quiz-opts{grid-template-columns:1fr}
   .tokens{font-size:clamp(9px,2.5vw,12px)}
   .top button{padding:8px 10px;font-size:13px}
@@ -551,8 +551,8 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
 .char-token img,.char-token svg{width:100%;height:100%;object-fit:cover;display:block}
 .char-token .char-initials{font-size:clamp(6px,.85vw,9px)}
 .char-token.turn{outline:2px solid #ef4444;outline-offset:1px;transform:scale(1.18);z-index:3}
-.board.board-72 .char-token{width:clamp(10px,1.35vw,16px);height:clamp(10px,1.35vw,16px);border-width:1.5px}
-.board.board-72 .char-token .char-initials{font-size:clamp(5px,.7vw,7.5px)}
+.board.board-regional .char-token{width:clamp(10px,1.35vw,16px);height:clamp(10px,1.35vw,16px);border-width:1.5px}
+.board.board-regional .char-token .char-initials{font-size:clamp(5px,.7vw,7.5px)}
 .player{grid-template-columns:42px 1fr auto}
 .char-modal-current{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .char-cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
@@ -649,10 +649,10 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 }
 /* Chữ ô co theo kích thước bàn thật (cqw), không theo chiều ngang cửa sổ */
 .tile{font-size:clamp(5.5px,1.5cqw,11px)}
-.board.board-72 .tile{font-size:clamp(4.2px,.92cqw,8.5px)}
+.board.board-regional .tile{font-size:clamp(4.2px,.92cqw,8.5px)}
 .tokens{font-size:clamp(10px,2.3cqw,17px)}
 .char-token{width:clamp(13px,3cqw,22px);height:clamp(13px,3cqw,22px)}
-.board.board-72 .char-token{width:clamp(9px,2cqw,16px);height:clamp(9px,2cqw,16px)}
+.board.board-regional .char-token{width:clamp(9px,2cqw,16px);height:clamp(9px,2cqw,16px)}
 .center h1{font-size:clamp(18px,7.2cqw,52px)}
 .center .subtitle{font-size:clamp(7px,1.7cqw,12px)}
 .center .law{font-size:clamp(7.5px,1.7cqw,12px)}
@@ -717,8 +717,8 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
   .board{gap:1.5px;border-width:1.5px}
   .tile{padding:1px;line-height:1.04}
   .tile .stripe{margin:-1px -1px 1px;min-height:3px;border-bottom-width:1px}
-  .board.board-72 .tile .price{display:none}
-  .board.board-72 .tile .stripe{min-height:2px}
+  .board.board-regional .tile .price{display:none}
+  .board.board-regional .tile .stripe{min-height:2px}
   .center-content{padding:1% 0 5%}
   .center-art{gap:4%}
 }
@@ -735,7 +735,7 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 }
 .board-wrap{min-height:0;overflow:hidden}
 .board{grid-template-columns:repeat(11,minmax(0,1fr));grid-template-rows:repeat(11,minmax(0,1fr))}
-.board.board-72{grid-template-columns:repeat(19,minmax(0,1fr));grid-template-rows:repeat(19,minmax(0,1fr))}
+.board.board-regional{grid-template-columns:repeat(var(--board-side,21),minmax(0,1fr));grid-template-rows:repeat(var(--board-side,21),minmax(0,1fr))}
 .tile{min-height:0}
 @media(max-width:850px){
   .board-wrap{width:min(100%,calc(100dvh - 414px))}
@@ -782,8 +782,8 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 .tokens[data-count="7"] .char-token,.tokens[data-count="8"] .char-token{
   width:clamp(11px,2.8cqw,26px);height:clamp(11px,2.8cqw,26px);border-width:2px;
 }
-.board.board-72 .char-token{width:clamp(13px,3.4cqw,30px);height:clamp(13px,3.4cqw,30px);border-width:2px}
-.board.board-72 .tile.corner .char-token{width:clamp(16px,4.4cqw,40px);height:clamp(16px,4.4cqw,40px)}
+.board.board-regional .char-token{width:clamp(13px,3.4cqw,30px);height:clamp(13px,3.4cqw,30px);border-width:2px}
+.board.board-regional .tile.corner .char-token{width:clamp(16px,4.4cqw,40px);height:clamp(16px,4.4cqw,40px)}
 .char-token .char-initials{font-size:clamp(8px,1.8cqw,16px)}
 .char-token.turn{
   outline:3px solid #ef4444;outline-offset:1px;z-index:5;
@@ -967,15 +967,15 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 /* ===== Bàn cờ to hơn 12/12: vòng ô ngoài sâu/to, giữa bàn gọn lại =====
    Lưới không còn 11 cột đều: cột/hàng ngoài 1.65fr, 9 cột giữa 1fr.
    Ô góc +44% mỗi chiều, ô cạnh sâu +44% (diện tích +30%),
-   giữa bàn từ 82% xuống 73% chiều ngang bàn. Bàn 72 ô: ngoài 2.1fr. */
+   giữa bàn từ 82% xuống 73% chiều ngang bàn. Bàn tỉnh thành: ngoài 2.1fr. */
 .board{
   grid-template-columns:1.65fr repeat(9,minmax(0,1fr)) 1.65fr;
   grid-template-rows:1.65fr repeat(9,minmax(0,1fr)) 1.65fr;
   gap:1.5px;
 }
-.board.board-72{
-  grid-template-columns:2.1fr repeat(17,minmax(0,1fr)) 2.1fr;
-  grid-template-rows:2.1fr repeat(17,minmax(0,1fr)) 2.1fr;
+.board.board-regional{
+  grid-template-columns:2.1fr repeat(var(--board-inner,19),minmax(0,1fr)) 2.1fr;
+  grid-template-rows:2.1fr repeat(var(--board-inner,19),minmax(0,1fr)) 2.1fr;
   gap:1px;
 }
 /* Bàn chiếm màn hình hơn: panel phải hẹp lại, bớt đệm quanh */
@@ -988,13 +988,13 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 .tile .price{font-size:.98em;font-weight:900;color:#b91c1c}
 .tile .stripe{height:13%;min-height:5px;margin:-2px -2px 2px}
 .tile.corner{font-size:clamp(6.5px,1.95cqw,13px)}
-.board.board-72 .tile{font-size:clamp(4.6px,1.12cqw,9.5px);line-height:1.04;padding:1px}
-.board.board-72 .tile .price{font-size:.95em}
-.board.board-72 .tile.corner{font-size:clamp(5.5px,1.4cqw,11px)}
+.board.board-regional .tile{font-size:clamp(4.6px,1.12cqw,9.5px);line-height:1.04;padding:1px}
+.board.board-regional .tile .price{font-size:.95em}
+.board.board-regional .tile.corner{font-size:clamp(5.5px,1.4cqw,11px)}
 /* Quân cờ rõ hơn trên ô sâu */
 .char-token{width:clamp(20px,5.4cqw,48px);height:clamp(20px,5.4cqw,48px)}
 .tile.corner .char-token{width:clamp(24px,6.8cqw,60px);height:clamp(24px,6.8cqw,60px)}
-.board.board-72 .char-token{width:clamp(14px,3.8cqw,32px);height:clamp(14px,3.8cqw,32px)}
+.board.board-regional .char-token{width:clamp(14px,3.8cqw,32px);height:clamp(14px,3.8cqw,32px)}
 /* Giữa bàn gọn: tiêu đề/thẻ/hình lượt nhỏ lại, không lấn vòng ô */
 .center{padding:2.5% 3%}
 .center-content{padding:0 0 3%;justify-content:center;gap:1%}
@@ -1017,8 +1017,8 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
   .wrap{padding:4px;gap:5px}
   .board-wrap{width:min(100%,calc(100dvh - 348px));padding:2px;border-width:2px;border-radius:10px}
   .tile{font-size:clamp(6.2px,1.8cqw,11px)}
-  .board.board-72 .tile{font-size:clamp(4.8px,1.18cqw,8px)}
-  .board.board-72 .tile .price{display:block;font-size:.92em}
+  .board.board-regional .tile{font-size:clamp(4.8px,1.18cqw,8px)}
+  .board.board-regional .tile .price{display:block;font-size:.92em}
   .center-art{height:46%}
 }
 @media(max-height:540px) and (min-width:560px){
@@ -1035,9 +1035,9 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 .tile-right{padding-right:16%}
 .tile-side .nm::before{display:none!important}
 .tile-side .nm{font-size:.96em}
-.board.board-72 .tile-side .stripe{width:16%}
-.board.board-72 .tile-left{padding-left:19%}
-.board.board-72 .tile-right{padding-right:19%}
+.board.board-regional .tile-side .stripe{width:16%}
+.board.board-regional .tile-left{padding-left:19%}
+.board.board-regional .tile-right{padding-right:19%}
 
 /* Board-first play layout: preserve the original art and palette.
    The game panel scrolls independently; a long turn must not resize the board. */
@@ -1075,14 +1075,14 @@ body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
   .side{overscroll-behavior-y:contain}
 }
 
-/* Bàn 72 ô: nền giấy nhẹ, trọng tâm nhân vật và đúng một nút cho mỗi lượt. */
+/* Bàn tỉnh thành: nền giấy nhẹ, trọng tâm nhân vật và đúng một nút cho mỗi lượt. */
 :root{--felt:#184c43;--felt-dark:#103a32;--paper:#fffaf0;--ink:#24372d;--rim:#bfad86}
 body{background:#e9e5d9;color:var(--ink)}
 .top{background:var(--felt-dark);color:#fff8ed;border:0;box-shadow:0 1px 0 #113e33}
 .top .brand,.top .brand small{color:inherit;text-shadow:none}
 .top button{color:#fff8ed;background:#ffffff10;border:1px solid #ffffff40;box-shadow:none;border-radius:9px}
 .board-wrap{background:#e9dcbf;border-color:var(--rim);border-radius:15px;box-shadow:0 8px 20px #382f231f}
-.board.board-72 .center{background:#f4ecda}
+.board.board-regional .center{background:#f4ecda}
 .center-scene{opacity:.27}
 .center-content{
   display:grid;grid-template-rows:minmax(0,.75fr) minmax(0,1.8fr) minmax(0,1fr);
@@ -1327,3 +1327,23 @@ body[data-phase="starting_cash"] .center-turn-label{visibility:hidden}
   #startingCashDialog > :not(.start-cash-graphic){grid-column:2}
   #startingCashDialog .start-cash-spin{justify-self:center}
 }
+
+.tile[data-kind="lottery"]{background:linear-gradient(150deg,#fff1cc,#efe1a6);border-color:#ae8642}
+.tile[data-kind="lottery"] .nm{color:#573719;font-weight:900}
+.tile[data-kind="lottery"] .nm::before{content:"🎟";display:block;font-size:1.48em;line-height:1}
+.purchase-option b{font-size:clamp(11.5px,3.4vw,15px);white-space:nowrap}
+/* Cửa hàng vé số: ba mức mua ngay bằng tiền trong game. */
+.lottery-shop{display:grid;gap:7px}
+.lottery-shop p{margin:0;font-size:13px;line-height:1.35}
+.lottery-odds{color:#315849;font-weight:750}
+.lottery-tickets{display:grid;gap:6px}
+.lottery-ticket{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;padding:6px 7px;
+  background:#fffdf6;border:1px solid #d6c7a5;border-radius:10px}
+.lottery-ticket b,.lottery-ticket small{display:block}
+.lottery-ticket b{font-size:14px;color:#184c43}
+.lottery-ticket b span{color:#805231;margin-left:.22em;white-space:nowrap}
+.lottery-ticket small{font-size:11.5px;margin-top:2px;color:#465750}
+.lottery-ticket button,.lottery-skip{min-height:44px}
+.lottery-ticket button{min-width:72px;padding:6px 8px;font-size:12px}
+.lottery-ticket button:disabled{opacity:.62}
+.lottery-skip{justify-self:start;padding:6px 13px}

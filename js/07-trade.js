@@ -6,7 +6,7 @@ function renderTrade(){
   if(game.trade){
     let targetId=game.players[game.trade.to]?.id;
     let canAns=!online||targetId===myId;
-    x.innerHTML=`<div>${esc(game.players[game.trade.from].name)} đề nghị ${game.trade.cash}₫ + ${game.trade.give.map(i=>esc(board[i]?.[0]||'')).join(', ')||'0 đất'} lấy ${game.trade.want.map(i=>esc(board[i]?.[0]||'')).join(', ')||'0 đất'} ${canAns?'<button onclick="window.answerTrade(true)">Chấp nhận</button> <button onclick="window.answerTrade(false)">Từ chối</button>':'<span class="small">(đang chờ trả lời)</span>'}</div>`;
+    x.innerHTML=`<div>${esc(game.players[game.trade.from].name)} đề nghị ${formatMoney(game.trade.cash)} + ${game.trade.give.map(i=>esc(board[i]?.[0]||'')).join(', ')||'0 đất'} lấy ${game.trade.want.map(i=>esc(board[i]?.[0]||'')).join(', ')||'0 đất'} ${canAns?'<button onclick="window.answerTrade(true)">Chấp nhận</button> <button onclick="window.answerTrade(false)">Từ chối</button>':'<span class="small">(đang chờ trả lời)</span>'}</div>`;
     return;
   }
   if(!tradeTurnOpen()){x.innerHTML='<span class="small">Xử lý bước hiện tại trước khi trao đổi.</span>';return}
@@ -14,7 +14,7 @@ function renderTrade(){
   let others=game.players.map((p,i)=>i!==game.turn&&!p.out?`<option value="${i}">${esc(p.name)}</option>`:'').join('');
   if(!others){x.innerHTML='<span class="small">🧪 Chơi solo: chưa có người thứ hai để trao đổi đất. Mời bạn vào phòng là đổi được.</span>';return}
   let opts=game.players[game.turn].properties.map(i=>`<option value="${i}">${esc(board[i]?.[0]||'')}</option>`).join('');
-  x.innerHTML=`<select id="tradeTo">${others}</select><div class="formrow"><select id="tradeGive"><option value="-1">Không đưa đất</option>${opts}</select><select id="tradeWant"><option value="-1">Không nhận đất</option>${game.players.filter((p,i)=>i!==game.turn&&!p.out).flatMap(p=>p.properties).map(i=>`<option value="${i}">${esc(board[i]?.[0]||'')}</option>`).join('')}</select></div><input id="tradeCash" type="number" min="0" value="0" style="width:100%"><button onclick="window.offerTrade()">Đề nghị</button>`;
+  x.innerHTML=`<select id="tradeTo">${others}</select><div class="formrow"><select id="tradeGive"><option value="-1">Không đưa đất</option>${opts}</select><select id="tradeWant"><option value="-1">Không nhận đất</option>${game.players.filter((p,i)=>i!==game.turn&&!p.out).flatMap(p=>p.properties).map(i=>`<option value="${i}">${esc(board[i]?.[0]||'')}</option>`).join('')}</select></div><label for="tradeCash">Tiền bù (${usesLegacyMoney()?'₫':'triệu ₫'})</label><input id="tradeCash" type="number" inputmode="numeric" min="0" step="1" value="0" style="width:100%"><button onclick="window.offerTrade()">Đề nghị</button>`;
 }
 function offerTrade(){
   if(!tradeTurnOpen())return;
@@ -57,7 +57,7 @@ function rankGame(){
   let debtor=game.players.slice().sort((a,b)=>(b.mortgages||0)-(a.mortgages||0))[0]?.name;
   let scholar=game.players.slice().sort((a,b)=>(b.quizWins||0)-(a.quizWins||0))[0];
   let duelist=game.players.slice().sort((a,b)=>(b.duelWins||0)-(a.duelWins||0))[0];
-  showModal(`<h2>🏆 Xếp hạng ván đấu</h2>${score.map((p,i)=>`<div class="rank">${i+1}. ${esc(p.name)} — ${p.out?'Phá sản':p.cash+'₫ · '+p.assets+' tài sản'}</div>`).join('')}<p>🎖 <b>Danh hiệu ván đấu:</b><br>👑 Đại gia: ${esc(rich||'—')} · 🏘️ Trùm địa ốc: ${esc(most||'—')} · 🏦 Chúa tể thế chấp: ${esc(debtor||'—')}${scholar?.quizWins?`<br>🧠 Học bá: ${esc(scholar.name)} (${scholar.quizWins} câu đúng)`:''}${duelist?.duelWins?` · ⚔️ Vua thách đấu: ${esc(duelist.name)} (${duelist.duelWins} thắng)`:''}</p><p class="small">Ván dài ${game.round} lượt.</p><button class="primary" onclick="window.toLobby()">Về sảnh</button>`);
+  showModal(`<h2>🏆 Xếp hạng ván đấu</h2>${score.map((p,i)=>`<div class="rank">${i+1}. ${esc(p.name)} — ${p.out?'Phá sản':formatMoney(p.cash)+' · '+p.assets+' tài sản'}</div>`).join('')}<p>🎖 <b>Danh hiệu ván đấu:</b><br>👑 Đại gia: ${esc(rich||'—')} · 🏘️ Trùm địa ốc: ${esc(most||'—')} · 🏦 Chúa tể thế chấp: ${esc(debtor||'—')}${scholar?.quizWins?`<br>🧠 Học bá: ${esc(scholar.name)} (${scholar.quizWins} câu đúng)`:''}${duelist?.duelWins?` · ⚔️ Vua thách đấu: ${esc(duelist.name)} (${duelist.duelWins} thắng)`:''}</p><p class="small">Ván dài ${game.round} lượt.</p><button class="primary" onclick="window.toLobby()">Về sảnh</button>`);
 }
 
 function showModal(html,variant=''){
@@ -104,4 +104,4 @@ window.mortgage=mortgage;
 window.build=build;
 window.offerTrade=offerTrade;
 window.answerTrade=answerTrade;
-window.inspectPlayer=i=>{let p=game.players[i],b=activeBoard();toast(`${p.name} (${getCharacter(p.charId).name}): ${p.cash}₫ · ${p.properties.map(x=>b[x]?.[0]).filter(Boolean).join(', ')||'chưa có đất'}`)};
+window.inspectPlayer=i=>{let p=game.players[i],b=activeBoard();toast(`${p.name} (${getCharacter(p.charId).name}): ${formatMoney(p.cash)} · ${p.properties.map(x=>b[x]?.[0]).filter(Boolean).join(', ')||'chưa có đất'}`)};

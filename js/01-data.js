@@ -282,17 +282,18 @@ function matchPlaceImageKey(name){
   return null;
 }
 
-const BOARD_MODE='vn63-v4';
+const BOARD_MODE='vn63-v5';
+const PRESTIGE_BOARD_MODE='vn63-v4';
 const PREVIOUS_MARKET_BOARD_MODE='vn63-v3';
 const PROGRESSIVE_BOARD_MODE='vn63-v2';
 const LEGACY_BOARD_MODE='vn63';
 function getActiveMode(){return 'vn63';} // Cùng luật sở hữu ba tỉnh, khác phiên bản bố cục.
 function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:state?.boardMode===PREVIOUS_MARKET_BOARD_MODE?VN63_MARKET_V3:VN63_DATA;}
-function usesMarketPrices(state=game){return !state||[BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
+function usesMarketPrices(state=game){return !state||[BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
 function boardVersionKey(board){return board===VN63_LEGACY?LEGACY_BOARD_MODE:board===VN63_PROGRESSIVE?PROGRESSIVE_BOARD_MODE:board===VN63_MARKET_V3?PREVIOUS_MARKET_BOARD_MODE:BOARD_MODE;}
 const AREA_NAMES=['Vùng ven','Trung tâm','Điểm nhấn'];
 function compatibleBoardState(state){
-  return [BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&state.owners?.length===activeBoard(state).length;
+  return [BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&['owners','houses','mortgaged'].every(k=>state[k]?.length===assetSlots(state));
 }
 function usesLegacyMoney(state=game){return state?.boardMode===LEGACY_BOARD_MODE;}
 function moneyNumber(amount,state=game){return Number(amount)*(usesLegacyMoney(state)?1:1_000_000);}
@@ -341,10 +342,11 @@ function tilePurchasePrice(i,subIdx=1,state=game){
 
 // Giá đang sở hữu bám theo khu vực đã mua, không dùng nhầm giá Trung tâm.
 function landValue(i,state=game){
-  const d=activeBoard(state)[i];
-  return usesMarketPrices(state)&&d?.[1]==='property'?tilePurchasePrice(i,state?.subAreas?.[i]??1,state):d?.[2]||0;
+  const d=assetEntry(i,state);
+  return usesMarketPrices(state)&&d?.[1]==='property'?tilePurchasePrice(lotProvince(i,state),assetArea(i,state),state):d?.[2]||0;
 }
 function quoteRent(i,area=1,level=0,{set=false,full=false,state=game}={}){
+  if(usesLots(state))return Math.round(tilePurchasePrice(i,area,state)*[.035,.065,.095,.13,.17,.23][level]);
   const market=usesMarketPrices(state);
   const base=market?Math.min(72,Math.max(9,Math.round(tilePurchasePrice(i,area,state)*0.035))):basePropertyRent(i,state);
   const factor=market?1:(SUB_FACTORS[area]??1);
@@ -353,8 +355,50 @@ function quoteRent(i,area=1,level=0,{set=false,full=false,state=game}={}){
   return Math.round(base*levels[level]*factor*(full?1.25:1));
 }
 function areaTag(i,state=game){
-  const area=state?.subAreas?.[i]??1;
-  return usesMarketPrices(state)?AREA_NAMES[area]:SUB_FACTORS[area]+'x';
+  const area=assetArea(i,state);
+  return usesLots(state)?LOT_TIER_NAMES[area]:usesMarketPrices(state)?AREA_NAMES[area]:SUB_FACTORS[area]+'x';
+}
+
+const LOT_TIER_NAMES=['Bình thường','Trung bình','Cao cấp'];
+const LOT_BUILD_NAMES=['Đất trống','Nhà cấp 1','Nhà cấp 2','Nhà cấp 3','Nhà cấp 4','Khách sạn'];
+function usesLots(state=game){return !state||state.boardMode===BOARD_MODE;}
+function assetSlots(state=game){return boardLen(state)*(usesLots(state)?3:1);}
+function lotProvince(id,state=game){
+  const len=boardLen(state);
+  if(!Number.isInteger(id)||id<0||id>=assetSlots(state))return -1;
+  const tile=id%len;
+  return id>=len&&activeBoard(state)[tile]?.[1]!=='property'?-1:tile;
+}
+function assetEntry(id,state=game){return activeBoard(state)[lotProvince(id,state)];}
+function assetArea(id,state=game){
+  if(!usesLots(state))return state?.subAreas?.[id]??1;
+  return [1,0,2][Math.floor(id/boardLen(state))]??1;
+}
+function lotsAt(i,state=game){
+  if(activeBoard(state)[i]?.[1]!=='property')return [];
+  const len=boardLen(state);
+  return usesLots(state)?[i+len,i,i+2*len]:[i];
+}
+function assetName(id,state=game){
+  const d=assetEntry(id,state);
+  return !d?'':d[0]+(usesLots(state)&&d[1]==='property'?' · '+LOT_TIER_NAMES[assetArea(id,state)]:'');
+}
+function provinceLevel(i,state=game){
+  return Math.max(0,...lotsAt(i,state).map(n=>state?.houses?.[n]||0));
+}
+function completeProvince(i,pi,state=game){
+  const ids=lotsAt(i,state);
+  return usesLots(state)&&ids.length===3&&ids.every(id=>state.owners[id]===pi);
+}
+function provinceBuildCost(i,level,state=game){
+  const ratio=[0,.18,.22,.27,.33,.45][level];
+  return ratio?Math.max(5,Math.round(tilePurchasePrice(i,1,state)*ratio/5)*5):0;
+}
+function openLotsOn(i,state=game){return lotsAt(i,state).filter(id=>state?.owners?.[id]===null);}
+function propertyArrival(pi){
+  const i=game.players[pi].pos;
+  const ids=lotsAt(i);
+  return ids[Math.floor(Math.random()*ids.length)];
 }
 
 const colors=['🚗','⛵','🏠','🪙','👒','🐉','🚲','🛶'];

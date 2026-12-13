@@ -23,20 +23,20 @@ function startDebtLotAuction(pi,tile,resume){
   const q={kind:'debt',tile,bid:0,opening,leader:null,bidder,turnOwner:resume.turnOwner,resumePhase:resume.resumePhase,seller:pi,passes:0,eligible};
   game.auction=q;game.phase='auction';game.turn=bidder;
   closeModal();
-  log(`🔨 ${game.players[pi].name} đưa đất trống ${activeBoard()[tile][0]} ra đấu giá từ ${formatMoney(opening)}.`);
+  log(`🔨 ${game.players[pi].name} đưa đất trống ${assetName(tile)} ra đấu giá từ ${formatMoney(opening)}.`);
   armDebtBidTimeout(q);
   render();persist();
   return true;
 }
-function finishDebtAuction(q,board){
+function finishDebtAuction(q){
   clearTimeout(debtBidTimer);debtBidTimer=null;
-  const debtor=game.players[q.seller],buyer=game.players[q.leader],tile=q.tile,d=board[tile];
-  if(saleOptions(q.seller).includes(tile)){
+  const debtor=game.players[q.seller],buyer=game.players[q.leader],tile=q.tile,d=assetEntry(tile);
+  if(d&&saleOptions(q.seller).includes(tile)){
     if(q.leader!==null&&mayBidInAuction(q,q.leader,q.bid)){
       buyer.cash-=q.bid;debtor.cash+=q.bid;
       debtor.properties=debtor.properties.filter(i=>i!==tile);
       buyer.properties.push(tile);game.owners[tile]=q.leader;
-      log(`${buyer.name} thắng ${d[0]} và trả ${formatMoney(q.bid)} cho ${debtor.name}.`);sfx('buy');
+      log(`${buyer.name} thắng ${assetName(tile)} và trả ${formatMoney(q.bid)} cho ${debtor.name}.`);sfx('buy');
       checkRegionComboBonus(q.leader,d[3]);
       repayLoanFromCash(q.seller);
     }else bankBuyDebtLot(q.seller,tile);
@@ -46,15 +46,19 @@ function finishDebtAuction(q,board){
   render();persist();
 }
 
-function startAuction(){
-  let board=activeBoard();
+function startAuction(explicitAsset=null){
+  const owner=game.turn,pos=current().pos;
+  const tile=usesLots()?(explicitAsset??game.landedAsset):pos,d=assetEntry(tile);
+  if(!d||!['property','station','company'].includes(d[1])||lotProvince(tile)!==pos||game.owners[tile]!==null){
+    game.phase='done';checkWinner();render();persist();return false;
+  }
   game.phase='auction';
-  const owner=game.turn,tile=current().pos,market=usesMarketPrices()&&board[tile][1]==='property';
-  const opening=market?Math.max(10,Math.ceil(tilePurchasePrice(tile,0)*.8/10)*10):10;
+  const market=usesMarketPrices()&&d[1]==='property',area=usesLots()?assetArea(tile):market?0:1;
+  const opening=market?Math.max(10,Math.ceil((usesLots()?landValue(tile):tilePurchasePrice(tile,0))*.8/10)*10):10;
   const eligible=game.players.flatMap((p,i)=>!p.out&&p.cash>=opening?[i]:[]);
   const bidder=eligible.includes(owner)?owner:(eligible.find(i=>i>owner)??eligible[0]??-1);
-  game.auction={tile,bid:0,leader:null,bidder,turnOwner:owner,passes:0,eligible,remaining:eligible.length,opening,area:market?0:1};
-  log(`Đấu giá ${board[tile][0]}${market?' · Vùng ven':''}, giá mở ${formatMoney(opening)}.`);
+  game.auction={tile,bid:0,leader:null,bidder,turnOwner:owner,passes:0,eligible,remaining:eligible.length,opening,area};
+  log(`Đấu giá ${assetName(tile)}${market&&!usesLots()?' · Vùng ven':''}, giá mở ${formatMoney(opening)}.`);
   auctionContinue();
 }
 function advanceBid(){
@@ -78,14 +82,15 @@ function auctionPass(fromNet=false){
   q.eligible[q.eligible.indexOf(game.turn)]=-1;q.passes++;advanceBid();auctionContinue();
 }
 function auctionContinue(){
-  let q=game.auction,board=activeBoard();
+  let q=game.auction;
   if(q.bidder<0||q.eligible.filter(i=>i>=0&&i!==q.leader).length===0){
-    if(q.kind==='debt')return finishDebtAuction(q,board);
-    if(q.leader!==null){
-      let p=game.players[q.leader],d=board[q.tile];
+    if(q.kind==='debt')return finishDebtAuction(q);
+    const d=assetEntry(q.tile);
+    if(q.leader!==null&&d&&game.owners[q.tile]===null&&mayBidInAuction(q,q.leader,q.bid)){
+      let p=game.players[q.leader];
       p.cash-=q.bid;p.properties.push(q.tile);game.owners[q.tile]=q.leader;
-      if(d[1]==='property'){game.subAreas=game.subAreas||{};game.subAreas[q.tile]=q.area??1}
-      log(`${p.name} thắng đấu giá ${d[0]} với ${formatMoney(q.bid)} (${AREA_NAMES[q.area??1]}).`);sfx('buy');
+      if(d[1]==='property'&&!usesLots()){game.subAreas=game.subAreas||{};game.subAreas[q.tile]=q.area??1}
+      log(`${p.name} thắng đấu giá ${assetName(q.tile)} với ${formatMoney(q.bid)}${!usesLots()?` (${AREA_NAMES[q.area??1]})`:''}.`);sfx('buy');
       if(d[1]==='property')checkRegionComboBonus(q.leader,d[3]);
     }else log('Không ai mua đất trong phiên đấu giá.');
     if(q.turnOwner!=null)game.turn=q.turnOwner;

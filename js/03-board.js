@@ -78,13 +78,15 @@ function renderBoard(b,state=null){
     if(photoTiles.has(i))x.dataset.landmarkPhoto=String(i);
     x.style.cssText=posStyle(i,len);
     if(d[3])x.style.setProperty('--color',COLORS[d[3]]);
-    let own=state&&state.owners?state.owners[i]:null;
+    const splits=usesLots(state)&&d[1]==='property';
+    const occupied=splits?lotsAt(i,state).filter(id=>state?.owners?.[id]!=null):[];
+    let own=splits?null:state&&state.owners?state.owners[i]:null;
     let label=d[1]==='tax'?'THUẾ '+formatMoney(d[2],{compact:true,state}):d[4]||d[0];
     let subTag='';
     if(own!=null&&d[1]==='property'&&state?.subAreas?.[i]!=null){
       subTag=`<span class="sub-dot">${esc(areaTag(i,state))}</span>`;
     }
-    if(state?.mortgaged?.[i])x.classList.add('mortgaged');
+    if(!splits&&state?.mortgaged?.[i])x.classList.add('mortgaged');
     if(d[1]==='property'||d[1]==='station'||d[1]==='company'){
       x.classList.add('clickable');
       x.title=`${d[0]} (${formatMoney(d[2],{full:true,state})}) — Bấm xem chi tiết`;
@@ -92,7 +94,7 @@ function renderBoard(b,state=null){
       x.title=d[0];
     }
     let turnId=state&&state.started?state.players[state.turn]?.id:null;
-    x.innerHTML=`${d[1]==='start'?'<div class="tileinner">':''}${d[3]?'<div class="stripe"></div>':''}${d[1]==='gotojail'?'<svg viewBox="0 0 40 38" width="28" height="25" aria-label="Cảnh sát"><path d="M7 35V18a13 13 0 0 1 26 0v17" fill="#a94f35" stroke="#292d25" stroke-width="2"/><circle cx="20" cy="13" r="7" fill="#d7a77a" stroke="#292d25"/><path d="M10 10h20l-3-6H13z" fill="#53684a" stroke="#292d25"/><path d="M15 21v14m10-14v14" stroke="#f2dfbd" stroke-width="3"/></svg>':''}<div class="nm">${esc(label)}</div><div class="price">${d[2]&&d[1]!=='tax'?formatMoney(d[2],{compact:true,state}):''}</div><div class="owner">${own!=null?esc(state.players[own]?.name||'')+subTag:''}</div><div class="houses">${state&&state.houses?.[i]?state.houses[i]===5?'⌂':'⌂'.repeat(state.houses[i]):''}</div>${(()=>{let here=state?state.players.filter(q=>!q.out&&q.pos===i):[];return `<div class="tokens" data-count="${here.length}">${here.map(q=>renderCharToken(q,q.id===turnId)).join('')}</div>`})()}${d[1]==='start'?'</div>':''}`;
+    x.innerHTML=`${d[1]==='start'?'<div class="tileinner">':''}${d[3]?'<div class="stripe"></div>':''}${d[1]==='gotojail'?'<svg viewBox="0 0 40 38" width="28" height="25" aria-label="Cảnh sát"><path d="M7 35V18a13 13 0 0 1 26 0v17" fill="#a94f35" stroke="#292d25" stroke-width="2"/><circle cx="20" cy="13" r="7" fill="#d7a77a" stroke="#292d25"/><path d="M10 10h20l-3-6H13z" fill="#53684a" stroke="#292d25"/><path d="M15 21v14m10-14v14" stroke="#f2dfbd" stroke-width="3"/></svg>':''}<div class="nm">${esc(label)}</div><div class="price">${d[2]&&d[1]!=='tax'?formatMoney(d[2],{compact:true,state}):''}</div><div class="owner">${splits?(occupied.length?`<span class="tile-lot-count">${occupied.length}/3</span>`:''):own!=null?esc(state.players[own]?.name||'')+subTag:''}</div><div class="houses">${splits&&state?.houses?.[i]?`${state.houses[i]===5?'🏨':'⌂'+state.houses[i]}`:state&&state.houses?.[i]?state.houses[i]===5?'⌂':'⌂'.repeat(state.houses[i]):''}</div>${(()=>{let here=state?state.players.filter(q=>!q.out&&q.pos===i):[];return `<div class="tokens" data-count="${here.length}">${here.map(q=>renderCharToken(q,q.id===turnId)).join('')}</div>`})()}${d[1]==='start'?'</div>':''}`;
     if(state&&state.started&&state.players[state.turn]?.pos===i)x.classList.add('current');
     x.onclick=()=>showTileDetail(i,false);
     b.append(x);
@@ -359,9 +361,52 @@ function showPropertyPurchase(i,selected){
   draw();
 }
 
+function showProvinceLots(i){
+  const tile=activeBoard()[i],ids=lotsAt(i);
+  const p=game?.players.find(p=>p.id===myId);
+  const pi=game?.players.indexOf(p)??-1;
+  const myTurn=!!p&&!p.out&&game.started&&game.turn===pi&&!game.pending&&!game.trade;
+  const canBuy=myTurn&&p.pos===i&&game.phase==='buy';
+  const canOffer=myTurn&&['roll','buy','done'].includes(game.phase)&&!game.auction;
+  const arrival=myTurn&&p.pos===i&&game.arrival?.player===pi&&game.arrival?.tile===i?game.arrival:null;
+  const ownCount=ids.filter(n=>pi>=0&&game?.owners[n]===pi).length;
+  const level=provinceLevel(i), next=level+1;
+  const ready=myTurn&&completeProvince(i,pi)&&ids.every(n=>!game.mortgaged[n])&&next<=5;
+  const rooms=ids.map((id,area)=>{
+    const owner=game?.owners[id],vacant=owner==null;
+    const ownerName=vacant?'Còn trống':pi===owner?'Của bạn':game.players[owner]?.name||'Đã có chủ';
+    const mortgaged=!!game?.mortgaged?.[id];
+    const rent=quoteRent(i,area,level);
+    const price=tilePurchasePrice(i,area);
+    const canTrade=canOffer&&!vacant&&owner!==pi&&!level;
+    return `<div class="province-lot${arrival?.asset===id?' landed':''}" data-lot-area="${area}">
+      <div><b>${LOT_TIER_NAMES[area]}</b> <span class="small">${esc(ownerName)}${mortgaged?' · Đang cầm cố':''}</span>
+        <small>${esc(getSubAreas(i)[area])}</small>
+        <small>Giá ${formatMoney(price)} · Thuê ${mortgaged?'tạm ngừng':formatMoney(rent)}</small>
+      </div>
+      ${vacant&&canBuy?`<button type="button" class="green" ${p.cash<price?'disabled':''} aria-label="Mua lô ${LOT_TIER_NAMES[area]}" onclick="window.buySubArea(${area})">${p.cash<price?'Không đủ':'Mua lô'}</button>`
+      :canTrade?`<button type="button" onclick="window.openOwnerTrade(${id})">Hỏi mua / Đổi</button>`:''}
+    </div>`;
+  }).join('');
+  const selected=arrival?assetArea(arrival.asset):1;
+  const region=REGION_NAMES[tile[3]]||'Việt Nam';
+  showModal(`<header class="purchase-head"><p class="purchase-region"><i style="--region-color:${COLORS[tile[3]]}"></i>${esc(region)}</p><h2 id="purchaseTitle">${esc(tile[0])}</h2></header>
+    ${renderLandmarkPhoto(tile,selected,true)}
+    ${arrival?`<p class="province-landing">Bạn đáp lô <b>${LOT_TIER_NAMES[selected]}</b>${arrival.paid?` · Đã trả thuê ${formatMoney(arrival.paid)}`:''}.</p>`:''}
+    <section class="province-lots">${rooms}</section>
+    <p class="small province-rule"><b>${LOT_BUILD_NAMES[level]}</b> · Bạn sở hữu <b>${ownCount}/3 lô</b> ở tỉnh này. Phải đủ 3 lô để xây; màu vùng chỉ để nhận biết.</p>
+    ${canBuy?`<p class="small">Bạn đang có <b>${formatMoney(p.cash)}</b>.</p>`:''}
+    ${ready?`<button type="button" class="green" onclick="window.build(${i});window.refreshProvince(${i})">Nâng lên ${LOT_BUILD_NAMES[next]} · ${formatMoney(provinceBuildCost(i,next))}</button>`:''}
+    ${canBuy?`<button type="button" onclick="window.buyDecline()">${auctionOn()?'Đưa một lô trống ra đấu giá':'Bỏ qua'}</button>`:''}`
+  ,'purchase-sheet');
+  if(canBuy)$('#dialog').dataset.purchaseTile=String(i);
+  else delete $('#dialog').dataset.purchaseTile;
+}
+window.refreshProvince=i=>{if(!online||isHost){if(!game.pending)showProvinceLots(i);}};
 function showTileDetail(i,isBuyPrompt=false){
   let b=activeBoard(),d=b[i];
   if(!d)return;
+  if(d[1]==='property'&&usesLots())return showProvinceLots(i);
   if(d[1]!=='property'&&d[1]!=='station'&&d[1]!=='company'){
     let desc=d[1]==='start'?`Qua hoặc dừng tại đây nhận ${formatMoney(game?.pass||200)}.`
       :d[1]==='jail'?moneyText('Khách ghé thăm bình yên; người bị bắt giam tối đa 3 lượt, đổ đôi ra ngay, hết 3 lượt tự ra (hoặc trả 50₫/dùng thẻ).')

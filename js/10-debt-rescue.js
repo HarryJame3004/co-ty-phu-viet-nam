@@ -24,12 +24,10 @@ function hasQueuedDebt(){
   return !!game&&(rescueQueues.get(game)?.size>0||game.auction?.kind==='debt'||['debt_sale','debt_loan'].includes(game.pending?.kind));
 }
 function saleOptions(pi){
-  const board=activeBoard();
-  return game.players[pi].properties.filter(i=>game.owners[i]===pi&&board[i]?.[1]==='property'&&game.houses[i]===0);
+  return (game.players[pi]?.properties||[]).filter(i=>game.owners[i]===pi&&assetEntry(i)?.[1]==='property'&&game.houses[i]===0);
 }
 function mortgageOptions(pi){
-  const board=activeBoard();
-  return game.players[pi].properties.filter(i=>game.owners[i]===pi&&board[i]?.[1]==='property'&&!game.mortgaged[i]);
+  return (game.players[pi]?.properties||[]).filter(i=>game.owners[i]===pi&&assetEntry(i)?.[1]==='property'&&!game.mortgaged[i]);
 }
 function bankSaleValue(i){return game.mortgaged[i]?0:Math.floor(landValue(i)/2);}
 function removeBankLot(pi,i){
@@ -40,10 +38,10 @@ function removeBankLot(pi,i){
 }
 function bankBuyDebtLot(pi,i){
   if(!saleOptions(pi).includes(i))return false;
-  const d=activeBoard()[i],p=game.players[pi],amount=bankSaleValue(i);
+  const p=game.players[pi],amount=bankSaleValue(i);
   removeBankLot(pi,i);p.cash+=amount;
   repayLoanFromCash(pi);
-  log(`🏦 Ngân hàng mua lại đất trống ${d[0]} của ${p.name} với giá ${formatMoney(amount)}.`);
+  log(`🏦 Ngân hàng mua lại đất trống ${assetName(i)} của ${p.name} với giá ${formatMoney(amount)}.`);
   return true;
 }
 function pledgeForDebt(pi,i){
@@ -51,7 +49,7 @@ function pledgeForDebt(pi,i){
   const p=game.players[pi],amount=Math.floor(landValue(i)/2);
   game.mortgaged[i]=true;p.cash+=amount;p.mortgages=(p.mortgages||0)+1;
   repayLoanFromCash(pi);
-  log(`🏦 ${p.name} cầm cố ${activeBoard()[i][0]}, nhận ${formatMoney(amount)}. Nhà và khách sạn vẫn giữ nguyên.`);
+  log(`🏦 ${p.name} cầm cố ${assetName(i)}, nhận ${formatMoney(amount)}. Nhà và khách sạn vẫn giữ nguyên.`);
   return true;
 }
 function mayContinueWithZero(pi){
@@ -159,11 +157,11 @@ window.chooseDebtRescue=(choice,tile=null)=>{
   submitPending('debt_choice',{token:q.token,choice,tile});
 };
 function renderDebtRescue(q){
-  const p=game.players[q.player],board=activeBoard(),mine=p.id===myId;
+  const p=game.players[q.player],mine=p.id===myId;
   if(!mine)return `<p>${esc(p.name)} đang chọn bán đất trống hoặc cầm cố để trả nợ.</p>${renderTimerHtml(q)}`;
   const sales=saleOptions(q.player),mortgages=mortgageOptions(q.player);
   const row=(title,assets,type,price)=>assets.length?`<section class="rescue-list"><b>${title}</b>
-    ${assets.map(i=>`<div><span>${esc(board[i][0])} ${game.houses[i]?'· '+(game.houses[i]===5?'Khách sạn':game.houses[i]+' nhà'):''}<small>${type==='sell'?'Ngân hàng mua nếu không ai đấu giá: ':'Nhận: '}${formatMoney(price(i))}</small></span>
+    ${assets.map(i=>`<div><span>${esc(assetName(i))} ${game.houses[i]?'· '+(game.houses[i]===5?'Khách sạn':game.houses[i]+' nhà'):''}<small>${type==='sell'?'Ngân hàng mua nếu không ai đấu giá: ':'Nhận: '}${formatMoney(price(i))}</small></span>
     <button type="button" onclick="window.chooseDebtRescue('${type}',${i})">${type==='sell'?'Đấu giá':'Cầm cố'}</button></div>`).join('')}</section>`:'';
   return `<div class="rescue-pane"><p>Số dư: <b>${formatMoney(p.cash)}</b> · Cần thêm <b>${formatMoney(minimumDebtRescue(q.player))}</b> để tiếp tục.</p>
     <p class="small">Chỉ bán đất chưa xây. Đất đã xây vẫn cầm cố được, giữ nguyên nhà nhưng tạm ngừng thu thuê.</p>

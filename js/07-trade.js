@@ -1,46 +1,121 @@
-function tradeTurnOpen(){return !!game?.started && !game.trade && ['roll','buy','done'].includes(game.phase);}
+function tradeTurnOpen(){return !!game?.started&&!game.trade&&!game.pending&&!game.auction&&['roll','buy','done'].includes(game.phase);}
+function tradableAssets(pi){
+  return (game.players[pi]?.properties||[]).filter(id=>assetEntry(id)&&game.owners[id]===pi&&(!usesLots()||game.houses[id]===0));
+}
+function validateTradeOffer(from,to,give,want,cash){
+  if(!Number.isInteger(from)||!Number.isInteger(to)||from===to)return false;
+  const a=game.players[from],b=game.players[to];
+  if(!a||!b||a.out||b.out||from!==game.turn||!Number.isSafeInteger(cash)||cash<0||a.cash<cash)return false;
+  if(!Array.isArray(give)||!Array.isArray(want)||(!give.length&&!cash)||!want.length)return false;
+  const valid=(ids,pi)=>{
+    if(ids.length>game.players[pi].properties.length||new Set(ids).size!==ids.length)return false;
+    const owned=new Set(tradableAssets(pi));
+    return ids.every(id=>Number.isInteger(id)&&owned.has(id));
+  };
+  return valid(give,from)&&valid(want,to);
+}
+function tradeItemList(ids){
+  return ids.length?ids.map(id=>esc(assetName(id))+(game.mortgaged[id]?' (đang cầm cố)':'')).join(', '):'Không có đất';
+}
+let shownTradeOffer=null,tradeDecisionTimer=null,tradeSeq=0;
 function renderTrade(){
-  let x=$('#tradeArea');if(!x)return;
-  if(!game.started){x.innerHTML='<span class="small">Trao đổi mở sau khi ván bắt đầu.</span>';return}
-  let board=activeBoard();
+  const x=$('#tradeArea');if(!x)return;
+  if(!game.started){x.textContent='Trao đổi mở sau khi ván bắt đầu.';return}
   if(game.trade){
-    let targetId=game.players[game.trade.to]?.id;
-    let canAns=!online||targetId===myId;
-    x.innerHTML=`<div>${esc(game.players[game.trade.from].name)} đề nghị ${formatMoney(game.trade.cash)} + ${game.trade.give.map(i=>esc(board[i]?.[0]||'')).join(', ')||'0 đất'} lấy ${game.trade.want.map(i=>esc(board[i]?.[0]||'')).join(', ')||'0 đất'} ${canAns?'<button onclick="window.answerTrade(true)">Chấp nhận</button> <button onclick="window.answerTrade(false)">Từ chối</button>':'<span class="small">(đang chờ trả lời)</span>'}</div>`;
+    const {from,to,give,want,cash}=game.trade,a=game.players[from],b=game.players[to];
+    const canAns=online?b?.id===myId:!b?.isBot;
+    const offerKey=game.trade.id||JSON.stringify([game.roomCode,game.round,from,to,give,want,cash]);
+    if(canAns&&shownTradeOffer!==offerKey)document.querySelector('.side-tabs button[data-tab="trade"]')?.click();
+    shownTradeOffer=offerKey;
+    x.innerHTML=`<div><b>${esc(a.name)} → ${esc(b.name)}</b><br>
+      <b>${esc(a.name)} đưa:</b> ${tradeItemList(give)}${cash?' + '+formatMoney(cash):''}<br>
+      <b>${esc(b.name)} đưa:</b> ${tradeItemList(want)}<br>
+      ${canAns?'<button type="button" onclick="window.answerTrade(true)">Chấp nhận</button> <button type="button" onclick="window.answerTrade(false)">Từ chối</button>':'<span class="small">Đang chờ người nhận đồng ý</span>'}</div>`;
     return;
   }
-  if(!tradeTurnOpen()){x.innerHTML='<span class="small">Xử lý bước hiện tại trước khi trao đổi.</span>';return}
-  if(online&&!activeHuman()){x.innerHTML='<span class="small">Trao đổi khả dụng khi đến lượt bạn.</span>';return}
-  let others=game.players.map((p,i)=>i!==game.turn&&!p.out?`<option value="${i}">${esc(p.name)}</option>`:'').join('');
-  if(!others){x.innerHTML='<span class="small">🧪 Chơi solo: chưa có người thứ hai để trao đổi đất. Mời bạn vào phòng là đổi được.</span>';return}
-  let opts=game.players[game.turn].properties.map(i=>`<option value="${i}">${esc(board[i]?.[0]||'')}</option>`).join('');
-  x.innerHTML=`<select id="tradeTo">${others}</select><div class="formrow"><select id="tradeGive"><option value="-1">Không đưa đất</option>${opts}</select><select id="tradeWant"><option value="-1">Không nhận đất</option>${game.players.filter((p,i)=>i!==game.turn&&!p.out).flatMap(p=>p.properties).map(i=>`<option value="${i}">${esc(board[i]?.[0]||'')}</option>`).join('')}</select></div><label for="tradeCash">Tiền bù (${usesLegacyMoney()?'₫':'triệu ₫'})</label><input id="tradeCash" type="number" inputmode="numeric" min="0" step="1" value="0" style="width:100%"><button onclick="window.offerTrade()">Đề nghị</button>`;
+  shownTradeOffer=null;
+  if(!tradeTurnOpen()){x.textContent='Xử lý bước hiện tại trước khi trao đổi.';return}
+  if(online&&!activeHuman()){x.textContent='Trao đổi khả dụng khi đến lượt bạn.';return}
+  if(!game.players.some((p,i)=>i!==game.turn&&!p.out)){x.textContent='Cần thêm người chơi để trao đổi đất.';return}
+  x.innerHTML='<button type="button" onclick="window.openTradeForm()">🤝 Đề nghị trao đổi / mua đất</button>';
+}
+function tradeChoices(pi,field,chosen){
+  const ids=tradableAssets(pi);
+  if(!ids.length)return '<p class="small">Không có đất có thể trao đổi.</p>';
+  return ids.map(id=>`<label style="display:flex;align-items:center;gap:8px;padding:4px"><input type="checkbox" style="width:auto" name="${field}" value="${id}"${id===chosen?' checked':''}> <span>${tradeItemList([id])}</span></label>`).join('');
+}
+function openTradeForm(target=null,wanted=null){
+  if(!tradeTurnOpen()||(online&&!activeHuman()))return toast('Chỉ gửi đề nghị khi đến lượt bạn.');
+  const others=game.players.flatMap((p,i)=>i!==game.turn&&!p.out?[i]:[]);
+  if(!others.length)return toast('Chưa có người khác để trao đổi.');
+  if(target!==null&&!others.includes(target))return toast('Người nhận không còn trong ván.');
+  const to=target??others.find(i=>tradableAssets(i).length)??others[0];
+  const opts=others.map(i=>`<option value="${i}"${i===to?' selected':''}>${esc(game.players[i].name)}</option>`).join('');
+  showModal(`<h2>🤝 Đề nghị trao đổi</h2>
+    <p class="small">Chọn nhiều thửa ở mỗi bên, hoặc chỉ nhập tiền để mua. Chỉ chuyển đất và tiền nếu người nhận đồng ý.</p>
+    <label for="tradeTo">Gửi cho</label><select id="tradeTo">${opts}</select>
+    <fieldset><legend>Đất bạn đưa</legend><div style="max-height:140px;overflow:auto">${tradeChoices(game.turn,'tradeGive')}</div></fieldset>
+    <fieldset><legend>Đất bạn muốn nhận</legend><div id="tradeWantList" style="max-height:140px;overflow:auto">${tradeChoices(to,'tradeWant',wanted)}</div></fieldset>
+    <label for="tradeCash">Tiền bạn trả thêm (${usesLegacyMoney()?'₫':'triệu ₫'})</label>
+    <input id="tradeCash" type="number" inputmode="numeric" min="0" step="1" value="0">
+    <button type="button" class="primary" onclick="window.offerTrade()">Gửi đề nghị</button>`);
+  $('#tradeTo').onchange=()=>{ $('#tradeWantList').innerHTML=tradeChoices(Number($('#tradeTo').value),'tradeWant'); };
+}
+function openOwnerTrade(id){
+  const to=game?.owners[id];
+  if(!Number.isInteger(to)||to===game.turn||!tradableAssets(to).includes(id))return toast('Thửa đất này không thể thương lượng.');
+  return openTradeForm(to,id);
+}
+function startTradeOffer(from,to,give,want,cash){
+  if(!tradeTurnOpen()||!validateTradeOffer(from,to,give,want,cash))return false;
+  const state=game,t={id:`${Date.now().toString(36)}-${++tradeSeq}`,from,to,give:[...give],want:[...want],cash,resumePhase:game.phase};
+  game.trade=t;game.phase='trade';
+  log(`${game.players[from].name} gửi đề nghị trao đổi cho ${game.players[to].name}.`);
+  render();persist();
+  clearTimeout(tradeDecisionTimer);
+  tradeDecisionTimer=setTimeout(()=>{
+    if(game!==state||game.trade!==t)return;
+    game.trade=null;game.phase=t.resumePhase;
+    log('Hết thời gian trả lời. Không chuyển đất hay tiền.');
+    render();persist();
+  },30000);
+  if(!online&&game.players[to].isBot)setTimeout(()=>{
+    if(game===state&&state.trade===t)answerTrade(Math.random()<.35);
+  },900);
+  return true;
 }
 function offerTrade(){
-  if(!tradeTurnOpen())return;
-  if(online&&!activeHuman())return toast('Chỉ gửi đề nghị khi đến lượt bạn.');
-  let to=+$('#tradeTo').value,g=+$('#tradeGive').value,w=+$('#tradeWant').value,c=+$('#tradeCash').value;
+  if(!tradeTurnOpen()||(online&&!activeHuman()))return toast('Chỉ gửi đề nghị khi đến lượt bạn.');
+  const from=game.turn,to=Number($('#tradeTo')?.value),cash=Number($('#tradeCash')?.value);
+  const checked=field=>Array.from(document.querySelectorAll(`#dialog input[name="${field}"]:checked`),node=>Number(node.value));
+  const give=checked('tradeGive'),want=checked('tradeWant');
+  if(!validateTradeOffer(from,to,give,want,cash))return toast('Chọn đất muốn nhận và ít nhất một thửa đất hoặc số tiền hợp lệ để trả.');
+  closeModal();
   if(online&&!isHost){
-    sendNet({type:'trade_offer',id:myId,to,give:g<0?[]:[g],want:w<0?[]:[w],cash:Math.max(0,c)});
-    toast('Đã gửi đề nghị trao đổi tới host.');return;
+    sendNet({type:'trade_offer',id:myId,to,give,want,cash});
+    toast('Đã gửi đề nghị tới chủ phòng.');return;
   }
-  game.trade={from:game.turn,resumePhase:game.phase,to,give:g<0?[]:[g],want:w<0?[]:[w],cash:Math.max(0,c)};
-  game.phase='trade';log(`${current().name} gửi đề nghị trao đổi.`);
-  render();persist();
-  if(!online&&to!==0)setTimeout(()=>answerTrade(Math.random()<.35),900);
+  startTradeOffer(from,to,give,want,cash);
 }
 function answerTrade(ok,fromNetId=null){
   if(!game?.trade)return;
-  if(online&&!isHost){sendNet({type:'trade_answer',id:myId,accept:ok});return}
-  let t=game.trade;
-  if(online&&fromNetId!==null&&game.players[t.to]?.id!==fromNetId)return;
-  let a=game.players[t.from],b=game.players[t.to];
-  if(ok&&a.cash>=t.cash&&t.give.every(i=>game.owners[i]===t.from)&&t.want.every(i=>game.owners[i]===t.to||b.properties.includes(i))){
+  const t=game.trade;
+  if(online&&!isHost){
+    if(game.players[t.to]?.id===myId)sendNet({type:'trade_answer',id:myId,accept:ok,tradeId:t.id});
+    return;
+  }
+  if(online&&game.players[t.to]?.id!==(fromNetId??myId))return;
+  if(ok===true&&validateTradeOffer(t.from,t.to,t.give,t.want,t.cash)){
+    const a=game.players[t.from],b=game.players[t.to];
     a.cash-=t.cash;b.cash+=t.cash;
-    for(let i of t.give){a.properties=a.properties.filter(x=>x!==i);b.properties.push(i);game.owners[i]=t.to}
-    for(let i of t.want){b.properties=b.properties.filter(x=>x!==i);a.properties.push(i);game.owners[i]=t.from}
-    log('Trao đổi được chấp nhận.');
-  }else log(ok?'Đề nghị không hợp lệ.':'Đề nghị trao đổi bị từ chối.');
+    const give=new Set(t.give),want=new Set(t.want);
+    a.properties=[...a.properties.filter(id=>!give.has(id)),...want];
+    b.properties=[...b.properties.filter(id=>!want.has(id)),...give];
+    for(const id of give)game.owners[id]=t.to;
+    for(const id of want)game.owners[id]=t.from;
+    log('Trao đổi được chấp nhận. Đất và tiền đã chuyển.');
+  }else log(ok?'Đề nghị không còn hợp lệ.':'Đề nghị trao đổi bị từ chối.');
+  clearTimeout(tradeDecisionTimer);tradeDecisionTimer=null;
   game.trade=null;game.phase=['roll','buy','done'].includes(t.resumePhase)?t.resumePhase:'done';render();persist();
 }
 
@@ -77,12 +152,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classL
 
 window.pickSubArea=(i,idx)=>{selectedSubPick=idx;showTileDetail(i,true)};
 window.buySubArea=subIdx=>{
-  if(online&&!isHost)sendNet({type:'action',id:myId,action:'buy',value:{doBuy:true,sub:subIdx}});
+  if(online&&!isHost)sendNet({type:'action',id:myId,action:'buy',value:{doBuy:true,sub:subIdx,arrival:game.arrival?.seq}});
   else buy(true,false,subIdx);
 };
 window.buyDecline=()=>{
   closeModal();
-  if(online&&!isHost)sendNet({type:'action',id:myId,action:'buy',value:{doBuy:false}});
+  if(online&&!isHost)sendNet({type:'action',id:myId,action:'buy',value:{doBuy:false,arrival:game.arrival?.seq}});
   else buy(false);
 };
 window.brokerSell=(skip=false)=>submitPending(skip?'broker_skip':'broker_sell',{tile:+($('#brokerTile')?.value??-1)});
@@ -103,5 +178,7 @@ window.toLobby=()=>location.reload();
 window.mortgage=mortgage;
 window.build=build;
 window.offerTrade=offerTrade;
+window.openTradeForm=openTradeForm;
+window.openOwnerTrade=openOwnerTrade;
 window.answerTrade=answerTrade;
-window.inspectPlayer=i=>{let p=game.players[i],b=activeBoard();toast(`${p.name} (${getCharacter(p.charId).name}): ${formatMoney(p.cash)} · ${p.properties.map(x=>b[x]?.[0]).filter(Boolean).join(', ')||'chưa có đất'}`)};
+window.inspectPlayer=i=>{let p=game.players[i];toast(`${p.name} (${getCharacter(p.charId).name}): ${formatMoney(p.cash)} · ${p.properties.map(x=>assetName(x)).filter(Boolean).join(', ')||'chưa có đất'}`)};

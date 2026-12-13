@@ -73,7 +73,7 @@ function giveTile(pi,idx,houses=0){
   if(game.subAreas) game.subAreas[idx]=1;
 }
 function findTiles(kind){ let b=activeBoard(); return b.map((d,i)=>d[1]===kind?i:-1).filter(i=>i>=0); }
-function firstUnownedProperty(){ let b=activeBoard(); return b.findIndex((d,i)=>d[1]==='property'&&game.owners[i]===null); }
+function firstUnownedProperty(){ let b=activeBoard(); return b.findIndex((d,i)=>d[1]==='property'&&openLotsOn(i).length); }
 async function teleportLand(idx){
   resetForTest(); let hi=humanIdx();
   game.players[hi].pos=idx; game.phase='rolling'; render(); persist();
@@ -110,14 +110,15 @@ const TEST_ITEMS=[
    ['Đấu giá với bot',async()=>{ if(!ensureTestGame())return; let i=firstUnownedProperty(); if(i<0)return toast('Hết đất trống.'); resetForTest(); game.settings=game.settings||{}; game.settings.auction=true; game.players[humanIdx()].pos=i; game.phase='buy'; render(); buy(false,true); }],
    ['Xây nhà / khách sạn',()=>{ if(!ensureTestGame())return; resetForTest(); let b=activeBoard(),hi=humanIdx();
       let groups={}; b.forEach((d,i)=>{ if(d[1]==='property'){(groups[d[3]]=groups[d[3]]||[]).push(i);} });
-      let g=Object.values(groups).find(v=>v.length>=2)||Object.values(groups)[0];
+      let group=Object.values(groups).find(v=>v.length>=2)||Object.values(groups)[0];
+      let g=usesLots()?lotsAt(group[0]):group;
       g.forEach(i=>giveTile(hi,i,0)); game.players[hi].cash=Math.max(game.players[hi].cash,2000);
-      game.players[hi].pos=g[0]; log('🧪 Đã cấp đủ bộ đất — bấm Xây trong tab Đất.'); render();persist(); build(g[0],true); }],
+      game.players[hi].pos=lotProvince(g[0]); log('🧪 Đã cấp đủ bộ đất — bấm Xây trong tab Đất.'); render();persist(); build(g[0],true); }],
    ['Thế chấp / chuộc đất',()=>{ if(!ensureTestGame())return; resetForTest(); let hi=humanIdx(),i=firstUnownedProperty();
       if(i<0)i=game.players[hi].properties[0]; if(i==null)return toast('Chưa có đất.');
       giveTile(hi,i,0); render();persist(); mortgage(i,true); toast('Đã thế chấp — bấm Chuộc trong tab Đất để test chuộc.'); }],
    ['Trả tiền thuê cho bot',async()=>{ if(!ensureTestGame())return; let i=firstUnownedProperty(); if(i<0)return toast('Hết đất trống.');
-      giveTile(botIdx(),i,2); game.lastRoll=7; await teleportLand(i); }],
+      lotsAt(i).forEach(id=>giveTile(botIdx(),id,2)); game.lastRoll=7; await teleportLand(i); }],
    ['Thuế → Quỹ xóm',async()=>{ if(!ensureTestGame())return; let i=findTiles('tax')[0]; await teleportLand(i); }],
    ['Cò đất bán 1.5×',async()=>{ if(!ensureTestGame())return; let hi=humanIdx(),i=firstUnownedProperty(); if(i>=0)giveTile(hi,i,0);
       await drawSpecific('chance',/Cò đất/); }],
@@ -135,7 +136,7 @@ const TEST_ITEMS=[
    ['Rút Cơ hội ngẫu nhiên',async()=>{ if(!ensureTestGame())return; resetForTest(); await drawCard('chance',humanIdx()); render();persist(); }],
    ['Rút Khí vận ngẫu nhiên',async()=>{ if(!ensureTestGame())return; resetForTest(); await drawCard('luck',humanIdx()); render();persist(); }],
    ['🪷 Nhân phẩm (đổi đất)',async()=>{ if(!ensureTestGame())return; let hi=humanIdx(),bi=botIdx();
-      let free=activeBoard().map((d,i)=>d[1]==='property'&&game.owners[i]===null?i:-1).filter(i=>i>=0);
+      let free=activeBoard().map((d,i)=>d[1]==='property'&&openLotsOn(i).length?i:-1).filter(i=>i>=0);
       if(free[0]!=null)giveTile(hi,free[0],0); if(free[1]!=null)giveTile(bi,free[1],0);
       await drawSpecific('chance',/Nhân phẩm/); }],
    ['🔒 Swap ABCD',async()=>{ if(!ensureTestGame())return; await drawSpecific('chance',/Swap ABCD/); }],
@@ -152,7 +153,7 @@ const TEST_ITEMS=[
    ['✌️ Oẳn tù tì với bot',()=>{ if(!ensureTestGame())return; resetForTest(); startRps(humanIdx()); }],
    ['🔔 Rung chuông vàng',()=>{ if(!ensureTestGame())return; resetForTest(); game.phase='roll'; startSpeedQuiz(); }],
    ['🤝 Trao đổi đất với bot',()=>{ if(!ensureTestGame())return; resetForTest(); let hi=humanIdx(),bi=botIdx();
-      let free=activeBoard().map((d,i)=>d[1]==='property'&&game.owners[i]===null?i:-1).filter(i=>i>=0);
+      let free=activeBoard().map((d,i)=>d[1]==='property'&&openLotsOn(i).length?i:-1).filter(i=>i>=0);
       if(free[0]!=null)giveTile(hi,free[0],0); if(free[1]!=null)giveTile(bi,free[1],0);
       render();persist(); toast('Mở tab Đổi để đề nghị trao đổi với Bot Test.'); }],
  ]],
@@ -266,11 +267,19 @@ function botAct(){
       return roll(true);
     }
     /* xây nhà nếu đủ bộ và dư tiền */
-    let buildable=bot.properties.find(i=>board[i][1]==='property'&&game.houses[i]<5&&ownsSet(bi,board[i][3])&&bot.cash>housePrice(board[i][3])+300);
+    let buildable=bot.properties.find(i=>{const d=assetEntry(i),at=lotProvince(i),level=game.houses[i];
+      if(d?.[1]!=='property'||level>=5||game.mortgaged[i])return false;
+      return usesLots()?completeProvince(at,bi)&&lotsAt(at).every(n=>!game.mortgaged[n])&&bot.cash>provinceBuildCost(at,level+1)+160:ownsSet(bi,d[3])&&bot.cash>housePrice(d[3])+300;
+    });
     if(buildable!=null && Math.random()<.8){ build(buildable,true); }
     return roll(true);
   }
   if(game.phase==='buy'){
+    if(usesLots()&&board[bot.pos]?.[1]==='property'){
+      const available=openLotsOn(bot.pos).sort((a,b)=>landValue(a)-landValue(b));
+      const target=available.find(n=>bot.cash>=landValue(n)+100);
+      closeModal();return buy(target!==undefined,true,assetArea(target??available[0]??bot.pos));
+    }
     let d=board[bot.pos], sub=usesMarketPrices()&&bot.cash<tilePurchasePrice(bot.pos,1)+150?0:1;
     let price=d[1]==='property'?tilePurchasePrice(bot.pos,sub):d[2];
     closeModal();
@@ -278,12 +287,12 @@ function botAct(){
   }
   if(game.phase==='auction'){
     let q=game.auction; if(!q||q.bidder!==bi)return;
-    let price=q.kind==='debt'?landValue(q.tile):(tilePurchasePrice(q.tile,q.area??1)||100);
+    let price=usesLots()||q.kind==='debt'?landValue(q.tile):(tilePurchasePrice(q.tile,q.area??1)||100);
     return (nextAuctionBid(q)<=price*(usesMarketPrices()?0.9:0.7)&&bot.cash>=nextAuctionBid(q)+50)?auctionBid(true):auctionPass(true);
   }
   if(game.phase==='jail') return jailRoll(true);
   if(game.phase==='travel'){
-    let opts=board.map((d,i)=>i!==bot.pos&&d[1]==='property'&&game.owners[i]===null?i:-1).filter(i=>i>=0);
+    let opts=board.map((d,i)=>i!==bot.pos&&d[1]==='property'&&openLotsOn(i).length?i:-1).filter(i=>i>=0);
     return travelTo(opts.length?opts[Math.floor(Math.random()*opts.length)]:0,true);
   }
   if(game.phase==='done'){

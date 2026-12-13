@@ -69,7 +69,7 @@ function leaveCharacterRoom(msg='',notify=true){
   $('#characterRoom').classList.add('hidden');
   $('#game').classList.add('hidden');
   $('#lobby').classList.remove('hidden');
-  $('#onlineName').focus();
+  $('#createRoom').focus();
 }
 function characterRoomList(){
   const category=$('#characterCategory').value;
@@ -120,7 +120,7 @@ function renderCharacterRoom(){
   set('characterConfirm',ch&&pick===ch.id?'✓ Đã xác nhận':picked?'Đổi sang nhân vật này':'Xác nhận nhân vật');
   const blocker=practice?(picked?'':'Xác nhận nhân vật để bắt đầu.'):roomStartBlock();
   const roster=$('#characterRoster');
-  const rosterHtml=people.map(p=>`<li><b>${esc(p.name)}${p.id===myId?' (bạn)':''}</b><span>${p.charConfirmed?'✓ '+esc(getCharacter(p.charId).name):'Đang chọn…'}</span></li>`).join('');
+  const rosterHtml=people.map(p=>`<li><b>${esc(p.name)}${p.id===myId?' (bạn)':''}</b><span>${p.charConfirmed?'✓ Đã xác nhận':'Đang chọn…'}</span></li>`).join('');
   if(roster.innerHTML!==rosterHtml)roster.innerHTML=rosterHtml;
   const start=$('#characterStart');
   start.classList.toggle('hidden',!practice&&!isHost);

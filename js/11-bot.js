@@ -116,10 +116,9 @@ function scheduleBot(){
 }
 
 $('#practiceBot').onclick=()=>openPracticeCharacterRoom(()=>{
-  const name=($('#onlineName').value||'').trim()||'Người chơi';
   cleanupNet(true);
   online=false;isHost=false;room='';
-  newGame(1,'normal',name,colors[0]);
+  newGame(1,'normal',getCharacter(selectedCharId).name,colors[0]);
 });
 const renderGame=render;
 render=function(){renderGame();scheduleBot();};

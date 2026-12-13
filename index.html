@@ -1558,9 +1558,6 @@ body{
     <p class="lobby-sub"><b>63 Tỉnh Thành · 84 ô</b><br>Chơi thử với Bot hoặc mời tối đa 8 người vào bàn</p>
     <div id="inviteBanner" class="invite-banner hidden"></div>
 
-    <label class="lobby-label" for="onlineName">Tên của bạn</label>
-    <input id="onlineName" class="lobby-input" maxlength="18" placeholder="Ví dụ: Khôi" autocomplete="nickname">
-
     <div class="lobby-room-actions">
       <button id="createRoom" type="button" class="primary lobby-big">Tạo phòng chơi với người khác</button>
       <button id="practiceBot" type="button" class="lobby-big">Tạo phòng chơi với bot</button>
@@ -3909,7 +3906,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     for(let i=0;i<n;i++){
       let pc=colors.find(x=>!taken.has(x));taken.add(pc);
       let botChar=pickAvailableChar(takenChars);takenChars.add(botChar.id);
-      ps.push(makeP('bot-'+i,n===1?'Bot':['Bảy','Mận','Tư'][i]||'Bot',pc,false,botChar.id));
+      ps.push(makeP('bot-'+i,botChar.name,pc,false,botChar.id));
     }
   }
   game={
@@ -5372,7 +5369,7 @@ function connect(code,host){
     joined=true;
     setRoomInUrl(room);
     clearTimeout(joinFallbackTimer);joinFallbackTimer=null;
-    let myName=($('#onlineName').value||'').trim()||(isHost?'Chủ phòng':'Khách');
+    const myName=isHost?'Chủ phòng':'Khách';
     if(isHost){
       isConnecting=false;
       clearTimeout(connectTimer);connectTimer=null;
@@ -5474,14 +5471,14 @@ function handleNet(q){
       if(game.players.length>=MAX_PLAYERS){sendNet({type:'join_rejected',to:q.id,reason:`Phòng đã đủ ${MAX_PLAYERS}/${MAX_PLAYERS} người chơi.`});return}
       let startCash=0;
       let pc=colors.find(c=>!game.players.some(p=>p.piece===c))||colors[game.players.length%colors.length];
-      let gname=String(q.name||'Khách').trim().slice(0,18)||'Khách';
+      const guestLabel='Khách';
       const takenChars=new Set(game.players.map(p=>p.charId).filter(Boolean));
       const assigned=game.characterLobby?null:assignCharId(q.charId,takenChars);
       game.players.push({
-        id:q.id,name:gname,piece:pc,charId:assigned?.char.id||'',charConfirmed:false,cash:startCash,pos:0,out:false,jail:0,jailCards:0,properties:[],human:true,
+        id:q.id,name:guestLabel,piece:pc,charId:assigned?.char.id||'',charConfirmed:false,cash:startCash,pos:0,out:false,jail:0,jailCards:0,properties:[],human:true,
         skipTurns:0,rentShield:0,buildDiscount:0,noBuyTurn:false,quizWins:0,duelWins:0,mortgages:0
       });
-      log(`${gname} đã vào phòng (${game.players.length}/${MAX_PLAYERS}).`);
+      log(`${guestLabel} đã vào phòng (${game.players.length}/${MAX_PLAYERS}).`);
     }
     let joinedPlayer=game.players.find(p=>p.id===q.id);
     sendNet({type:'hello_ack',to:q.id,host:myId,charId:joinedPlayer?.charId||''});
@@ -5510,6 +5507,7 @@ function handleNet(q){
     }
     if(player.charId!==wanted.id){
       player.charId=wanted.id;
+      player.name=wanted.name;
       log(`${player.name} đổi nhân vật sang ${wanted.name}.`);
     }
     broadcastState();render();
@@ -5563,7 +5561,7 @@ function appendChat(name,text){
 function sendChat(text){
   text=text.trim();if(!text)return;
   let me=myPlayer();
-  let name=me?.name||($('#onlineName').value||'').trim()||'Khách';
+  const name=me?.name||(isHost?'Chủ phòng':'Khách');
   if(online)sendNet({type:'chat',id:myId,name,text});
   appendChat(name,text);
 }
@@ -5672,17 +5670,13 @@ $('#menuBtn').onclick=()=>{if(confirm('Về sảnh? Ván hiện tại sẽ kết
   if(invited){
     $('#roomCode').value=invited;
     let b=$('#inviteBanner');
-    b.innerHTML=`🎉 Bạn được mời vào phòng <b>${esc(invited)}</b>. Đặt tên rồi bấm <b>Vào phòng</b> để chọn nhân vật.`;
+    b.innerHTML=`🎉 Bạn được mời vào phòng <b>${esc(invited)}</b>. Bấm <b>Vào phòng</b> để chọn nhân vật.`;
     b.classList.remove('hidden');
     $('#createRoom')?.classList.add('hidden');
-    setTimeout(()=>$('#onlineName')?.focus(),60);
+    setTimeout(()=>$('#joinRoom')?.focus(),60);
   }
   $('#roomCode').onkeydown=e=>{if(e.key==='Enter')$('#joinRoom').click()};
-  $('#onlineName').onkeydown=e=>{
-    if(e.key!=='Enter')return;
-    if($('#roomCode').value.trim().length===6)$('#joinRoom').click();
-    else $('#createRoom').click();
-  };
+
 })();
 initCharacterUi();
 const SPEED_QUIZ_REWARD=100,SPEED_QUIZ_PENALTY=30;
@@ -7378,10 +7372,9 @@ function scheduleBot(){
 }
 
 $('#practiceBot').onclick=()=>openPracticeCharacterRoom(()=>{
-  const name=($('#onlineName').value||'').trim()||'Người chơi';
   cleanupNet(true);
   online=false;isHost=false;room='';
-  newGame(1,'normal',name,colors[0]);
+  newGame(1,'normal',getCharacter(selectedCharId).name,colors[0]);
 });
 const renderGame=render;
 render=function(){renderGame();scheduleBot();};
@@ -7519,7 +7512,7 @@ function leaveCharacterRoom(msg='',notify=true){
   $('#characterRoom').classList.add('hidden');
   $('#game').classList.add('hidden');
   $('#lobby').classList.remove('hidden');
-  $('#onlineName').focus();
+  $('#createRoom').focus();
 }
 function characterRoomList(){
   const category=$('#characterCategory').value;
@@ -7570,7 +7563,7 @@ function renderCharacterRoom(){
   set('characterConfirm',ch&&pick===ch.id?'✓ Đã xác nhận':picked?'Đổi sang nhân vật này':'Xác nhận nhân vật');
   const blocker=practice?(picked?'':'Xác nhận nhân vật để bắt đầu.'):roomStartBlock();
   const roster=$('#characterRoster');
-  const rosterHtml=people.map(p=>`<li><b>${esc(p.name)}${p.id===myId?' (bạn)':''}</b><span>${p.charConfirmed?'✓ '+esc(getCharacter(p.charId).name):'Đang chọn…'}</span></li>`).join('');
+  const rosterHtml=people.map(p=>`<li><b>${esc(p.name)}${p.id===myId?' (bạn)':''}</b><span>${p.charConfirmed?'✓ Đã xác nhận':'Đang chọn…'}</span></li>`).join('');
   if(roster.innerHTML!==rosterHtml)roster.innerHTML=rosterHtml;
   const start=$('#characterStart');
   start.classList.toggle('hidden',!practice&&!isHost);

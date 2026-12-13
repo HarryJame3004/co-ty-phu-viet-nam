@@ -18,7 +18,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     for(let i=0;i<n;i++){
       let pc=colors.find(x=>!taken.has(x));taken.add(pc);
       let botChar=pickAvailableChar(takenChars);takenChars.add(botChar.id);
-      ps.push(makeP('bot-'+i,n===1?'Bot':['Bảy','Mận','Tư'][i]||'Bot',pc,false,botChar.id));
+      ps.push(makeP('bot-'+i,botChar.name,pc,false,botChar.id));
     }
   }
   game={

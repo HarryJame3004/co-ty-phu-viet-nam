@@ -106,13 +106,14 @@ const ORIGINAL_CHAR_SVGS={
   </svg>`
 };
 
-function getCharacterCatalog(){
+// Keep retired definitions only so a match already underway can still render them.
+const RETIRED_CHARACTERS=new Set(['em-hoc-sinh','chi-ban-hang']);
+function allCharacterDefinitions(){
   return typeof CHARACTER_CATALOG!=='undefined'&&Array.isArray(CHARACTER_CATALOG)?CHARACTER_CATALOG:[];
 }
-
+function getCharacterCatalog(){return allCharacterDefinitions().filter(c=>!RETIRED_CHARACTERS.has(c.id));}
 function getCharacter(id){
-  let list=getCharacterCatalog();
-  return list.find(c=>c.id===id)||list[0]||{id:'bac-si-tu',name:'Bác sĩ Tú',image:'',svgKey:'bac-si-tu',color:'#0284c7',category:'original',initials:'BT',quote:''};
+  return allCharacterDefinitions().find(c=>c.id===id)||getCharacterCatalog()[0]||{id:'bac-si-tu',name:'Bác sĩ Tú',image:'',svgKey:'bac-si-tu',color:'#0284c7',category:'original',initials:'BT',quote:''};
 }
 
 function pickAvailableChar(takenIds){
@@ -176,7 +177,8 @@ function renderCharToken(player,isActive=false){
 }
 
 function applyCharacterPick(charId){
-  let ch=getCharacter(charId);
+  const ch=getCharacterCatalog().find(c=>c.id===charId);
+  if(!ch)return false;
   if(game&&!game.started){
     let me=myPlayer();
     let takenByOther=game.players.some(p=>p.id!==myId&&p.charId===ch.id);

@@ -1463,3 +1463,6 @@ body{
 .waiting-ready{margin-block:8px}
 .waiting-roster{display:grid;gap:4px;list-style:none;padding:0;margin-block:6px}
 .waiting-roster li{justify-content:space-between;font-size:.8rem;border-bottom:1px solid #caa982;padding:3px 0;overflow-wrap:anywhere}
+
+/* Show the complete user-supplied meme, including its caption, in the room picker. */
+#characterPortrait img[src$="/user-portrait.png"]{object-fit:contain;background:#fffaf0}

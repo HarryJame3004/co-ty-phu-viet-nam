@@ -40,7 +40,7 @@ const QUIZ_BANK=[
 
   // === 2. VĂN HỌC VIỆT NAM (16 câu: Lớp 1-5, 6-9, 10-12) ===
   {subject:'van',diff:1,grade:'Lớp 1-5',q:'Nhân vật Dế Mèn xuất hiện trong tác phẩm nổi tiếng nào của Tô Hoài?',opts:['Dế Mèn phiêu lưu ký','Đất rừng phương Nam','Tuổi thơ dữ dội','Búp sen xanh'],ans:0},
-  {subject:'van',diff:1,grade:'Lớp 1-5',q:'Trong truyện cổ tích "Cây tre trăm đốt", câu thần chú để tre dính lại là gì?',opts:['Vừng ơi mở ra','Khắc nhập, khắc xuất','Úm ba la','Tre ơi mọc lên'],ans:1},
+  {subject:'van',diff:1,grade:'Lớp 1-5',q:'Trong truyện cổ tích "Cây tre trăm đốt", hai câu thần chú để tre dính lại rồi tách ra là gì?',opts:['Vừng ơi mở ra','Khắc nhập, khắc xuất','Úm ba la','Tre ơi mọc lên'],ans:1},
   {subject:'van',diff:1,grade:'Lớp 1-5',q:'Bài thơ "Hạt gạo làng ta" là sáng tác của nhà thơ nào?',opts:['Trần Đăng Khoa','Xuân Quỳnh','Tố Hữu','Huy Cận'],ans:0},
   {subject:'van',diff:1,grade:'Lớp 1-5',q:'Ai là tác giả tập truyện "Kính vạn hoa"?',opts:['Tô Hoài','Nguyễn Nhật Ánh','Đoàn Giỏi','Nam Cao'],ans:1},
   {subject:'van',diff:1,grade:'Lớp 1-5',q:'Trong truyền thuyết Sơn Tinh - Thủy Tinh, Sơn Tinh là thần cai quản vùng nào?',opts:['Biển cả','Núi non','Bầu trời','Sông ngòi'],ans:1},
@@ -79,7 +79,7 @@ const QUIZ_BANK=[
   {subject:'hoa',diff:1,grade:'Lớp 1-5',q:'Khí nào cần thiết trực tiếp cho sự hô hấp của con người?',opts:['Nitơ (N₂)','Oxy (O₂)','Cacbonic (CO₂)','Heli (He)'],ans:1},
   {subject:'hoa',diff:1,grade:'Lớp 1-5',q:'Muối ăn thông thường có thành phần hóa học chính là:',opts:['NaCl','KCl','CaCO₃','NaOH'],ans:0},
   {subject:'hoa',diff:1,grade:'Lớp 1-5',q:'Khí nào chiếm tỷ lệ thể tích lớn nhất (~78%) trong không khí?',opts:['Oxy (O₂)','Nitơ (N₂)','Cacbonic (CO₂)','Hydro (H₂)'],ans:1},
-  {subject:'hoa',diff:1,grade:'Lớp 1-5',q:'Nước ở nhiệt độ 0°C và áp suất thường chuyển sang trạng thái nào?',opts:['Hơi','Rắn (nước đá)','Plasma','Không đổi'],ans:1},
+  {subject:'hoa',diff:1,grade:'Lớp 1-5',q:'Nước tinh khiết đông lại thành nước đá ở áp suất thường. Nước đá thuộc trạng thái nào?',opts:['Hơi','Rắn (nước đá)','Plasma','Không đổi'],ans:1},
   {subject:'hoa',diff:2,grade:'Lớp 6-9',q:'Ký hiệu hóa học của nguyên tố Sắt (Iron) là gì?',opts:['S','Ir','Fe','F'],ans:2},
   {subject:'hoa',diff:2,grade:'Lớp 6-9',q:'Ký hiệu hóa học của nguyên tố Vàng (Gold) là:',opts:['Ag','Au','Al','Ar'],ans:1},
   {subject:'hoa',diff:2,grade:'Lớp 6-9',q:'Dung dịch có độ pH = 7 ở 25°C có tính chất gì?',opts:['Axit mạnh','Bazơ mạnh','Trung tính','Axit yếu'],ans:2},

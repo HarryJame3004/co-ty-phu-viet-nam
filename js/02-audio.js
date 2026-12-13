@@ -29,7 +29,7 @@ function initBgMusic(){
   b.className='sound';b.id='bgMusicBtn';b.setAttribute('aria-pressed','false');
   b.textContent='🎵 Nhạc nền: Tắt';
   b.onclick=()=>{
-    bgMusicEl??=Object.assign(new Audio(MUSIC_TRACK),{loop:true,volume:.55});
+    bgMusicEl??=Object.assign(new Audio(MUSIC_TRACK),{loop:true,volume:.36});
     bgMusicOn=!bgMusicOn;
     if(bgMusicOn)bgMusicEl.play().catch(()=>{bgMusicOn=false;b.textContent='🎵 Nhạc nền: Tắt';b.setAttribute('aria-pressed','false')});
     else bgMusicEl.pause();

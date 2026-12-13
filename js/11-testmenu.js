@@ -221,7 +221,7 @@ window.__testMenu={open:openTestMenu,close:closeTestMenu,items:TEST_ITEMS,ensure
 function botPendingAction(){
   let q=game.pending, bi=botIdx(), hi=humanIdx(); if(!q||bi<0)return false;
   let bot=game.players[bi], rnd=n=>Math.floor(Math.random()*n);
-  const submit=(action,data)=>hostPending({id:bot.id,action,data});
+  const submit=(action,data)=>hostPending({id:bot.id,action,data:{...data,questionId:q.questionId}});
   if(q.kind==='quiz'&&q.player===bi){ submit('quiz_answer',{choice:rnd(4)}); return true; }
   if(q.kind==='quiz_duel'){
     if(q.stage==='pick'&&q.player===bi){ submit('duel_pick',{target:hi,penalty:'cash'}); return true; }
@@ -332,7 +332,7 @@ practiceButton.type='button';
 practiceButton.textContent='Chơi thử với Bot';
 practiceButton.id='practiceBot';
 $('#rulesBtn').after(practiceButton);
-practiceButton.onclick=()=>startLocalTest({spin:true});
+practiceButton.onclick=()=>openPracticeCharacterRoom(()=>startLocalTest({spin:true}));
 const _render=render;
 render=function(){ _render(); scheduleBot(); };
 })();

@@ -33,6 +33,8 @@ game/
 
 ## Các tính năng đã triển khai
 
+Vào phòng hoặc chọn chơi thử rồi mới chọn nhân vật bằng vuốt ngang/mũi tên; ảnh nhân vật hiện lớn. Nhạc nền «Tết Đong Đầy» tải khi bấm bật.
+
 Hoa đào và hoa mai bay nhẹ từng đợt; tắt khi ẩn trang hoặc bật giảm chuyển động.
 
 0. **Sảnh vào game đơn giản + link mời**: mở trang chỉ thấy thẻ vào game căn giữa (không preview bàn cờ/dải ảnh), không tài khoản — đặt tên, chọn nhân vật, tạo phòng hoặc vào phòng. Host tạo phòng xong thấy link mời `kernova.click/?room=MÃ` kèm nút Chép link/Chia sẻ trong phòng chờ; khách mở link thì mã tự điền, ẩn chọn chế độ bàn, chỉ đặt tên + chọn nhân vật + bấm Vào phòng. Vẫn nhập mã thủ công được. Tối ưu điện thoại (một cột, nút to, không tràn ngang) và laptop (thẻ căn giữa).

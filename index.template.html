@@ -55,20 +55,7 @@
     <label class="lobby-label" for="onlineName">Tên của bạn</label>
     <input id="onlineName" class="lobby-input" maxlength="18" placeholder="Ví dụ: Khôi" autocomplete="nickname">
 
-    <div class="char-lobby-box">
-      <div class="char-lobby-head"><b>🎭 Chọn nhân vật</b><span class="small">Không trùng trong phòng</span></div>
-      <div id="lobbyCharPreview" class="char-preview-card"></div>
-      <div id="lobbyCharStrip" class="char-strip" aria-label="Nhân vật"></div>
-    </div>
-
-    <div id="modeBox">
-      <div class="lobby-label">Đấu giá khi từ chối mua đất <span class="small">(chủ phòng chọn)</span></div>
-      <div class="mode-picker" role="group" aria-label="Bật tắt đấu giá">
-        <button type="button" id="auctionOnBtn" class="mode-btn active">🔨 Đấu giá: Bật</button>
-        <button type="button" id="auctionOffBtn" class="mode-btn">🚫 Đấu giá: Tắt</button>
-      </div>
-      <button id="createRoom" class="primary lobby-big">🎲 Tạo phòng &amp; lấy link mời</button>
-    </div>
+    <button id="createRoom" type="button" class="primary lobby-big">🎲 Tạo phòng</button>
 
     <div class="lobby-divider"><span>hoặc vào phòng của bạn bè</span></div>
     <div class="formrow lobby-joinrow">
@@ -82,6 +69,32 @@
     </div>
     <p class="small photo-notes"><a href="https://github.com/HarryJame3004/co-ty-phu-viet-nam/blob/main/LANDMARK-PHOTO-CREDITS.md" target="_blank" rel="noopener noreferrer">Nguồn ảnh địa danh</a> · <a href="https://github.com/HarryJame3004/co-ty-phu-viet-nam/blob/main/CHARACTER-PHOTO-CREDITS.md" target="_blank" rel="noopener noreferrer">Nguồn ảnh nhân vật</a> · <a href="https://github.com/HarryJame3004/co-ty-phu-viet-nam/blob/main/LAND-PRICE-NOTES.md" target="_blank" rel="noopener noreferrer">Nguồn tham chiếu giá đất</a></p>
     <p class="small lobby-note">Qua Trạm +200 triệu ₫ · người ít tiền nhất nhận thêm 100 triệu ₫. Chỉ là tiền trong game.</p>
+  </section>
+</main>
+
+<main id="characterRoom" class="lobby-wrap hidden">
+  <section class="card lobby-card waiting-room">
+    <div class="waiting-header">
+      <div><p class="small waiting-kicker">TRƯỚC KHI CHƠI</p><h1 id="characterRoomTitle">Phòng chờ</h1></div>
+      <button type="button" id="characterBack">← Về sảnh</button>
+    </div>
+    <div class="waiting-summary" id="characterRoomMeta"></div>
+    <div id="characterRoomOptions" class="waiting-options hidden">
+      <button type="button" id="characterInvite">🔗 Chép link mời</button>
+      <button type="button" id="characterAuction" aria-pressed="true">🔨 Đấu giá: Bật</button>
+    </div>
+    <label for="characterCategory" class="small waiting-category-label">Nhóm nhân vật</label>
+    <select id="characterCategory"></select>
+    <div id="characterCarousel" class="character-carousel" role="region" aria-label="Bộ chọn nhân vật" tabindex="0">
+      <button type="button" id="characterPrev" class="character-arrow" aria-label="Nhân vật trước">‹</button>
+      <div id="characterPortrait" class="character-portrait" aria-hidden="true"></div>
+      <button type="button" id="characterNext" class="character-arrow" aria-label="Nhân vật tiếp theo">›</button>
+    </div>
+    <div class="character-caption" aria-live="polite"><strong id="characterName"></strong><span id="characterIndex"></span><span id="characterAvailability"></span></div>
+    <button type="button" id="characterConfirm" class="primary lobby-big">Xác nhận nhân vật</button>
+    <div id="characterReady" class="small waiting-ready" aria-live="polite"></div>
+    <ul id="characterRoster" class="waiting-roster"></ul>
+    <button type="button" id="characterStart" class="green lobby-big">▶ Bắt đầu ván</button>
   </section>
 </main>
 

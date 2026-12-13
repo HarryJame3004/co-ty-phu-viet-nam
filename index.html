@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e9dfc5">
 <title>Cờ Tỷ Phú Việt Nam | Game bàn cờ online</title>
-<meta name="description" content="Chơi Cờ Tỷ Phú Việt Nam online trên bàn cờ 84 ô. Đi qua 63 tỉnh thành, đổ xúc xắc, mua đất và mời tối đa 8 người cùng chơi.">
+<meta name="description" content="Chơi Cờ Tỷ Phú Việt Nam online trên bàn cờ 52 ô. Đi qua 34 tỉnh, thành, đổ xúc xắc, mua đất và mời tối đa 8 người cùng chơi.">
 <link rel="canonical" href="https://kernova.click/">
 <link rel="icon" href="/ctpv-v1.svg" type="image/svg+xml" sizes="any">
 <link rel="icon" href="/ctpv-48-v1.png" type="image/png" sizes="48x48">
@@ -1555,7 +1555,7 @@ body{
         <p class="lobby-slogan">“Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú”</p>
       </div>
     </div>
-    <p class="lobby-sub"><b>63 Tỉnh Thành · 84 ô</b><br>Chơi thử với Bot hoặc mời tối đa 8 người vào bàn</p>
+    <p class="lobby-sub"><b>34 tỉnh, thành · 52 ô</b><br>Chơi thử với Bot hoặc mời tối đa 8 người vào bàn</p>
     <div id="inviteBanner" class="invite-banner hidden"></div>
 
     <div class="lobby-room-actions">
@@ -2600,6 +2600,50 @@ const VN63_DATA=(()=>{
   return board;
 })();
 
+// 34 đơn vị cấp tỉnh theo Quyết định 19/2025/QĐ-TTg; giá nội bộ (triệu ₫ game).
+// 4 cạnh x 13 ô. Hà Nội (22) đối xứng TP.HCM (48).
+const VN34_DATA=(()=>{
+  const old=name=>VN63_DATA.find(tile=>tile[0]===name);
+  const place=(name,center,prior=name)=>{
+    const [,kind,,region,label]=old(prior);
+    const round5=n=>Math.round(n/5)*5;
+    const prices=name==='Hà Nội'?[205,320,420]:name==='TP. Hồ Chí Minh'?[220,340,450]:[round5(center*.67),center,round5(center*1.38)];
+    return [name,kind,prices[1],region,name==='Huế'?'Huế':label,prices];
+  };
+  const C=NEW_SPECIALS.chance,L=NEW_SPECIALS.luck,T=NEW_SPECIALS.lottery;
+  return [
+    old('Trạm khởi hành'),place('Lai Châu',85),place('Điện Biên',95),place('Sơn La',105),C,place('Lào Cai',155),place('Tuyên Quang',110),place('Cao Bằng',100),L,place('Lạng Sơn',125),place('Thái Nguyên',145),['Thuế tài sản','tax',65,null,'THUẾ'],T,
+    old('Thăm tù'),place('Phú Thọ',140),place('Bắc Ninh',175),L,place('Hưng Yên',155),place('Hải Phòng',220),place('Quảng Ninh',205),C,place('Ninh Bình',175),place('Hà Nội',320),place('Thanh Hóa',150),L,place('Nghệ An',150),
+    old('Kỳ nghỉ'),place('Hà Tĩnh',115),place('Quảng Trị',120),place('Huế',180,'Thừa Thiên Huế'),L,place('Đà Nẵng',240),place('Quảng Ngãi',130),old('Du lịch'),place('Gia Lai',135),place('Đắk Lắk',155),T,place('Khánh Hòa',215),old('Nhân phẩm'),
+    old('Vô tù'),place('Lâm Đồng',190),place('Đồng Nai',195),C,place('Tây Ninh',150),place('Đồng Tháp',130),place('Vĩnh Long',135),T,place('Cần Thơ',190),place('TP. Hồ Chí Minh',340),place('An Giang',160),C,place('Cà Mau',125)
+  ];
+})();
+const VN34_AREAS={
+  'Tuyên Quang':['Tân Trào','Khu trung tâm Tuyên Quang','Cao nguyên đá Đồng Văn'],
+  'Lào Cai':['Mù Cang Chải','Khu trung tâm Lào Cai','Sa Pa – Fansipan'],
+  'Thái Nguyên':['Hồ Ba Bể','Khu trung tâm Thái Nguyên','Đồi chè Tân Cương'],
+  'Phú Thọ':['Thung lũng Mai Châu','Khu trung tâm Việt Trì','Đền Hùng'],
+  'Bắc Ninh':['Tây Yên Tử','Khu trung tâm Bắc Ninh','Làng quan họ Lim'],
+  'Hưng Yên':['Biển Cồn Vành','Khu trung tâm Hưng Yên','Phố Hiến'],
+  'Ninh Bình':['Biển Thịnh Long','Khu trung tâm Hoa Lư','Tràng An – Tam Cốc'],
+  'Quảng Trị':['Thành cổ Quảng Trị','Khu trung tâm Đồng Hới','Phong Nha – Kẻ Bàng'],
+  'Huế':['Phá Tam Giang','Lăng Tự Đức','Kinh thành Huế'],
+  'Đà Nẵng':['Thánh địa Mỹ Sơn','Cầu Rồng','Phố cổ Hội An'],
+  'Quảng Ngãi':['Măng Đen','Khu trung tâm Quảng Ngãi','Đảo Lý Sơn'],
+  'Gia Lai':['Biển Hồ T’Nưng','Khu trung tâm Pleiku','Kỳ Co – Eo Gió'],
+  'Đắk Lắk':['Hồ Lắk','Khu trung tâm Buôn Ma Thuột','Gành Đá Đĩa'],
+  'Khánh Hòa':['Vịnh Vĩnh Hy','Cam Ranh','Biển Nha Trang'],
+  'Lâm Đồng':['Hồ Tà Đùng','Khu trung tâm Đà Lạt','Mũi Né'],
+  'Đồng Nai':['Bù Gia Mập','Khu trung tâm Biên Hòa','Vườn quốc gia Cát Tiên'],
+  'Tây Ninh':['Làng nổi Tân Lập','Khu trung tâm Tây Ninh','Núi Bà Đen'],
+  'TP. Hồ Chí Minh':['Cần Giờ','Chợ Bến Thành','Côn Đảo'],
+  'Đồng Tháp':['Vườn quốc gia Tràm Chim','Sa Đéc','Cù lao Thới Sơn'],
+  'Vĩnh Long':['Cồn Phụng','Khu trung tâm Vĩnh Long','Chùa Âng'],
+  'Cần Thơ':['Chùa Dơi','Bến Ninh Kiều','Chợ nổi Cái Răng'],
+  'An Giang':['Châu Đốc – Núi Sam','Khu trung tâm Long Xuyên','Đảo Phú Quốc'],
+  'Cà Mau':['U Minh','Khu trung tâm Cà Mau','Đất Mũi Cà Mau']
+};
+
 // 3 sub-areas per property: [0.8x, 1.0x, 1.3x]
 const SUB_AREAS={
   // Classic 40-tile streets
@@ -2724,18 +2768,20 @@ function matchPlaceImageKey(name){
   return null;
 }
 
-const BOARD_MODE='vn63-v5';
+const BOARD_MODE='vn34-v1';
+const PREVIOUS_LOTS_BOARD_MODE='vn63-v5';
 const PRESTIGE_BOARD_MODE='vn63-v4';
 const PREVIOUS_MARKET_BOARD_MODE='vn63-v3';
 const PROGRESSIVE_BOARD_MODE='vn63-v2';
 const LEGACY_BOARD_MODE='vn63';
 function getActiveMode(){return 'vn63';} // Cùng luật sở hữu ba tỉnh, khác phiên bản bố cục.
-function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:state?.boardMode===PREVIOUS_MARKET_BOARD_MODE?VN63_MARKET_V3:VN63_DATA;}
-function usesMarketPrices(state=game){return !state||[BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
-function boardVersionKey(board){return board===VN63_LEGACY?LEGACY_BOARD_MODE:board===VN63_PROGRESSIVE?PROGRESSIVE_BOARD_MODE:board===VN63_MARKET_V3?PREVIOUS_MARKET_BOARD_MODE:BOARD_MODE;}
+function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:state?.boardMode===PREVIOUS_MARKET_BOARD_MODE?VN63_MARKET_V3:[PRESTIGE_BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE].includes(state?.boardMode)?VN63_DATA:VN34_DATA;}
+function usesMarketPrices(state=game){return !state||[BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
+function boardVersionKey(board){return board===VN63_LEGACY?LEGACY_BOARD_MODE:board===VN63_PROGRESSIVE?PROGRESSIVE_BOARD_MODE:board===VN63_MARKET_V3?PREVIOUS_MARKET_BOARD_MODE:board===VN63_DATA?PREVIOUS_LOTS_BOARD_MODE:BOARD_MODE;}
+function boardTitle(state=game){return (activeBoard(state)===VN34_DATA?'34':'63')+' tỉnh, thành';}
 const AREA_NAMES=['Vùng ven','Trung tâm','Điểm nhấn'];
 function compatibleBoardState(state){
-  return [BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&['owners','houses','mortgaged'].every(k=>state[k]?.length===assetSlots(state));
+  return [BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&['owners','houses','mortgaged'].every(k=>state[k]?.length===assetSlots(state));
 }
 function usesLegacyMoney(state=game){return state?.boardMode===LEGACY_BOARD_MODE;}
 function moneyNumber(amount,state=game){return Number(amount)*(usesLegacyMoney(state)?1:1_000_000);}
@@ -2765,7 +2811,7 @@ function boardSpecial(kind,state=game){
 function getSubAreas(i,state=game){
   let d=activeBoard(state)[i];
   if(!d||d[1]!=='property')return null;
-  let list=SUB_AREAS[d[0]];
+  let list=(activeBoard(state)===VN34_DATA?VN34_AREAS[d[0]]:null)||SUB_AREAS[d[0]];
   if(list&&list.length===3)return list;
   return [`Khu dân cư ${d[0]}`,`Trung tâm ${d[0]}`,`Điểm du lịch ${d[0]}`];
 }
@@ -2803,7 +2849,7 @@ function areaTag(i,state=game){
 
 const LOT_TIER_NAMES=['Bình thường','Trung bình','Cao cấp'];
 const LOT_BUILD_NAMES=['Đất trống','Nhà cấp 1','Nhà cấp 2','Nhà cấp 3','Nhà cấp 4','Khách sạn'];
-function usesLots(state=game){return !state||state.boardMode===BOARD_MODE;}
+function usesLots(state=game){return !state||[BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE].includes(state.boardMode);}
 function assetSlots(state=game){return boardLen(state)*(usesLots(state)?3:1);}
 function lotProvince(id,state=game){
   const len=boardLen(state);
@@ -3354,7 +3400,8 @@ function posStyle(i,len=boardLen()){
 // Ảnh trang trí trên bàn không đổi tên, giá, luật hay dữ liệu đồng bộ.
 function landmarkPhotoFor(tile){
   if(tile[1]!=='property'||typeof LANDMARK_PHOTOS==='undefined')return null;
-  return Object.hasOwn(LANDMARK_PHOTOS,tile[0])?LANDMARK_PHOTOS[tile[0]]:null;
+  const key=tile[0]==='Huế'?'Thừa Thiên Huế':tile[0];
+  return Object.hasOwn(LANDMARK_PHOTOS,key)?LANDMARK_PHOTOS[key]:null;
 }
 function landmarkImageUrl(value){
   if(typeof value!=='string'||!value)return '';
@@ -3375,7 +3422,7 @@ function renderLandmarkPhoto(tile,area=1,compact=false){
   const photo=secondary?main.secondary:main;
   const src=landmarkImageUrl(photo.image);
   if(!src)return '';
-  const context=secondary?'Ảnh minh họa Vùng ven':'Ảnh đại diện tỉnh, không phải ảnh riêng của khu vực';
+  const context=secondary?'Ảnh minh họa Vùng ven':'Ảnh đại diện địa phương, không phải ảnh riêng của lô đất';
   return `<figure class="landmark-photo${compact?' landmark-photo-compact':''}">
     <img src="${esc(src)}" alt="${esc(photo.name||tile[0])}" decoding="async">
     <figcaption><b>${esc(photo.name||tile[0])}</b><small>${context}</small>${renderLandmarkCredits(photo)}</figcaption>
@@ -3418,7 +3465,7 @@ function renderBoard(b,state=null){
   board.forEach((d,i)=>{
     let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
-    if(board===VN63_DATA&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
+    if((board===VN63_DATA||board===VN34_DATA)&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
     if(photoTiles.has(i))x.dataset.landmarkPhoto=String(i);
     x.style.cssText=posStyle(i,len);
     const splits=usesLots(state)&&d[1]==='property';
@@ -3928,7 +3975,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
 function auctionOn(){return !game||!game.settings||game.settings.auction!==false}
 function current(){return game.players[game.turn]}
 function activeHuman(){return !online||(!!game&&!!current()&&current().id===myId)}
-function myPlayer(){return !game?null:online?game.players.find(p=>p.id===myId):current()}
+function myPlayer(){return game?.players.find(p=>p.id===myId)||null}
 
 function diceRoll(){
   return[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
@@ -3949,7 +3996,7 @@ function startOnlineGame(){
   game.started=true;
   game.phase='roll';
   game.turn=0;
-  let modeLabel=`63 Tỉnh Thành (${boardLen()} ô)`;
+  let modeLabel=`${boardTitle()} (${boardLen()} ô)`;
   log(`Ván đấu (${modeLabel} · đấu giá ${auctionOn()?'BẬT':'TẮT'}) bắt đầu với ${game.players.length} người chơi. Quay vốn trước khi đổ xúc xắc.`);
   beginStartingCash();
   render();
@@ -3978,7 +4025,7 @@ function render(){
   document.body.dataset.started=game.started?'1':'0';
   let board=activeBoard();
   makeBoard();
-  let modeLabel=`63 Tỉnh Thành (${boardLen()} ô)`;
+  let modeLabel=`${boardTitle()} (${boardLen()} ô)`;
   let rb=$('#roomBar');
   if(online){
     rb.classList.remove('hidden');
@@ -4307,7 +4354,7 @@ async function land(pi,opts={}){
       if(game.event==='festival')rent=Math.ceil(rent*1.5);
       if(game.event==='storm')rent=Math.ceil(rent*.5);
       if(p.rentShield>0){p.rentShield--;log(`🛡️ ${p.name} được miễn thuê ${assetName(id)}.`);}
-      else{pay(owner,rent,`${p.name} trả ${formatMoney(rent)} tiền thuê ${assetName(id)} cho ${game.players[owner].name}.`);game.arrival.paid=rent;}
+      else{payRent(pi,owner,rent,`${p.name} trả ${formatMoney(rent)} tiền thuê ${assetName(id)} cho ${game.players[owner].name}.`);game.arrival.paid=rent;}
     }
     if(p.noBuyTurn){p.noBuyTurn=false;log(`👛 ${p.name} quên ví, không thể mua lô trong lượt này.`);}
     else if(p.cash>0&&open.length){game.phase='buy';log(`${d[0]} còn ${open.length} lô trống.`);}
@@ -4334,7 +4381,7 @@ async function land(pi,opts={}){
         toast(`Miễn ${formatMoney(rent)} tiền thuê!`);
         sfx('bonus');
       }else{
-        pay(own,rent,`${p.name} trả ${formatMoney(rent)} tiền thuê cho ${game.players[own].name}.`);
+        payRent(pi,own,rent,`${p.name} trả ${formatMoney(rent)} tiền thuê cho ${game.players[own].name}.`);
       }
     }else log(`${p.name} ghé thăm ${d[0]}.`);
   }else if(d[1]==='tax'){
@@ -4382,11 +4429,12 @@ function rentFor(i,rollv){
   if(d[1]==='company'){let n=game.players[owner].properties.filter(j=>board[j]?.[1]==='company').length;return rollv*(n===2?10:4)}
   return quoteRent(i,game.subAreas?.[i]??1,level,{set:ownsSet(owner,d[3]),full:ownsFullRegion(owner,d[3])});
 }
-function pay(to,amount,msg){
-  let p=current();
-  if(to===-1){p.cash-=amount;sfx('cash')}
-  else{let due=Math.max(0,amount);p.cash-=due;game.players[to].cash+=due;sfx('cash')}
-  log(msg);if(p.cash<0)resolveDebt(p);
+function payRent(from,to,amount,msg){
+  const payer=game.players[from],owner=game.players[to];
+  if(!payer||!owner||payer===owner||!Number.isFinite(amount)||amount<0)return;
+  payer.cash-=amount;owner.cash+=amount;
+  sfx('cash');log(msg);
+  if(payer.cash<0)resolveDebt(payer);
 }
 function resolveDebt(p){
   if(p.cash>0||p.out)return;
@@ -5374,7 +5422,7 @@ function connect(code,host){
       isConnecting=false;
       clearTimeout(connectTimer);connectTimer=null;
       newGame(0,'normal',myName,colors[0],true);
-      log(`Phòng ${room} đã mở (63 Tỉnh Thành · ${boardLen()} ô · đấu giá ${selectedAuction?'BẬT':'TẮT'}). Xác nhận nhân vật rồi bắt đầu, hoặc gửi link mời bạn bè (1/${MAX_PLAYERS}).`);
+      log(`Phòng ${room} đã mở (${boardTitle()} · ${boardLen()} ô · đấu giá ${selectedAuction?'BẬT':'TẮT'}). Xác nhận nhân vật rồi bắt đầu, hoặc gửi link mời bạn bè (1/${MAX_PLAYERS}).`);
       render();
       $('#onlineInfo').textContent=`Mã phòng ${room} · 1/${MAX_PLAYERS}`;
       sendNet({type:'hello',id:myId,name:myName,host:true,charId:selectedCharId});
@@ -5601,7 +5649,7 @@ function hostTrade(q){
 }
 function randomCode(){return Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}
 
-// Link mời: kernova.click/?room=MÃ — mở link là mã tự điền, chỉ đặt tên + chọn nhân vật.
+// Link mời: kernova.click/?room=MÃ — mở link là mã tự điền, sau đó chọn nhân vật.
 function parseRoomCodeFromSearch(search){
   try{
     let c=(new URLSearchParams(search||'').get('room')||'').trim().toUpperCase();
@@ -5641,12 +5689,12 @@ $('#auctionOnBtn')?.addEventListener('click',()=>selectAuction(true));
 $('#auctionOffBtn')?.addEventListener('click',()=>selectAuction(false));
 
 $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
-  <p><b>Bàn cờ:</b> 63 Tỉnh Thành Việt Nam (${boardLen()} ô, 8 vùng miền). Ván mới: vốn 500 triệu–1 tỷ; giá đất dựa theo khu vực và đã cân lại cho game.</p>
+  <p><b>Bàn cờ:</b> 34 tỉnh, thành Việt Nam (52 ô, 102 lô đất). Ván mới: vốn 500 triệu–1 tỷ; mỗi lô giá 55–450 triệu tiền game.</p>
   <p><b>Đấu giá:</b> Chủ phòng chọn bật/tắt lúc tạo phòng. Tắt thì từ chối mua là đất vẫn trống, không đấu giá.</p><p><b>Khu vực con:</b> Ván mới: mỗi tỉnh có 3 lô riêng, có thể mua lô trống và đề nghị đổi hoặc mua lại lô của người khác. Tiền thuê chỉ tính cho đúng lô đáp vào.</p>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Ván mới cần sở hữu đủ 3 lô trong cùng một tỉnh mới được xây. Có đúng 5 cấp từ Nhà cấp 1 đến Khách sạn. Ván cũ giữ luật màu vùng và thưởng +${formatMoney(150)} và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả ${formatMoney(50)}/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
-  <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng cả phòng và nhiều thẻ Việt Nam vui nhộn.</p>
-  <p><b>Cơ hội, Khí vận &amp; vé số:</b> Ở bàn 84 ô có 5 ô Cơ hội và 6 ô Khí vận; có cửa hàng vé số ở hai cạnh dọc và một ở cạnh trên.</p><p><b>Vòng quay Lì xì:</b> Thẻ Cơ hội có thể mở vòng quay cho cả bàn. Bạn nhận hoặc gửi 5, 10 hay 15 triệu mỗi người, giới hạn theo số dư.</p><p><b>Thiếu tiền:</b> Chỉ bán được đất chưa xây; đất đã nâng vẫn cầm cố, giữ nhà nhưng ngừng thu thuê tới khi chuộc. Khi hết cách xoay tài sản, có thể hỏi vay trước lúc phá sản.</p><p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ ${formatMoneyRange(15,60)}. Trộn lại khi hết bộ.</p>
+  <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng (phòng online: chỉ người tới lượt trả lời) và nhiều thẻ Việt Nam vui nhộn.</p>
+  <p><b>Cơ hội, Khí vận &amp; vé số:</b> Bàn mới có 4 ô Cơ hội, 4 ô Khí vận và 3 cửa hàng vé số.</p><p><b>Vòng quay Lì xì:</b> Thẻ Cơ hội có thể mở vòng quay cho cả bàn. Bạn nhận hoặc gửi 5, 10 hay 15 triệu mỗi người, giới hạn theo số dư.</p><p><b>Thiếu tiền:</b> Chỉ bán được đất chưa xây; đất đã nâng vẫn cầm cố, giữ nhà nhưng ngừng thu thuê tới khi chuộc. Khi hết cách xoay tài sản, có thể hỏi vay trước lúc phá sản.</p><p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ ${formatMoneyRange(15,60)}. Trộn lại khi hết bộ.</p>
   <p><b>Phòng trực tuyến (2–8 người):</b> Host làm trọng tài; mọi người xác nhận nhân vật riêng trong phòng chờ rồi chủ phòng mới bắt đầu; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
 $('#joinRoom').onclick=()=>{
@@ -5686,6 +5734,22 @@ function quizIdentity(pi){
   const p=game.players[pi];
   return {name:p.name,character:p.charId?getCharacter(p.charId).name:''};
 }
+function quizResponder(q){
+  if(q.kind==='quiz_duel'&&q.stage==='answer')return q.target;
+  if(q.kind==='quiz'||q.kind==='speed_quiz'&&(q.singleResponder??online))return q.player;
+  return null;
+}
+function canAnswerQuiz(q,pi){
+  const responder=quizResponder(q);
+  return Number.isInteger(pi)&&pi>=0&&!!game.players[pi]&&!game.players[pi].out&&
+    (responder===null||pi===responder)&&!(q.locked||[]).includes(pi);
+}
+function quizRoleMessage(q,pi){
+  const responder=quizResponder(q);
+  if(responder===null)return (q.locked||[]).includes(pi)?'Bạn đã gửi đáp án.':'';
+  const label=quizIdentity(responder);
+  return `Người trả lời: <b>${esc(label.character||label.name)}</b>. ${pi===responder?'Đến lượt bạn chọn đáp án.':'Bạn chỉ xem, không thể chọn đáp án.'}`;
+}
 function quizAttempt(pi,q,choice,ok,timedOut=false,cashDelta=0,skipped=false){
   return {...quizIdentity(pi),choice:timedOut?null:q.opts[choice],ok,timedOut,cashDelta,skipped};
 }
@@ -5717,7 +5781,7 @@ function quizResultUI(r){
 }
 window.submitQuizChoice=(action,choice,questionId)=>{
   const q=game?.pending;
-  if(!q||(q.questionId??null)!==questionId)return;
+  if(!q||(q.questionId??null)!==questionId||!canAnswerQuiz(q,game.players.findIndex(p=>p.id===myId)))return;
   submitPending(action,questionId===null?{choice}:{choice,questionId});
 };
 function quizOptionButtons(q,action,disabled){
@@ -5896,7 +5960,7 @@ function startSpeedQuiz(){
   let durationMs=12000;
   hostQuizSecret={questionId,ans:picked.ans,correctText:picked.opts[picked.ans]};
   game.pending={
-    kind:'speed_quiz',questionId,
+    kind:'speed_quiz',questionId,singleResponder:online,
     player:game.turn,
     subject:picked.subject,
     subjectLabel:SUBJECT_LABELS[picked.subject]||picked.subject,
@@ -5909,7 +5973,7 @@ function startSpeedQuiz(){
     returnPhase:game.phase
   };
   game.phase='pending';
-  log(`🔔 RUNG CHUÔNG VÀNG CẢ PHÒNG (${game.pending.subjectLabel}): Đúng đầu tiên +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)}`);
+  log(`🔔 RUNG CHUÔNG VÀNG (${game.pending.subjectLabel}): ${online?(quizIdentity(game.turn).character||game.players[game.turn].name)+' trả lời':'Cả bàn thi trả lời'}. Đúng +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)}`);
   scheduleHostMiniTimeout(durationMs,()=>finishSpeedQuizTimeout());
   render();persist();
 }
@@ -6026,8 +6090,9 @@ function hostMinigamePending(q){
   }
 
   if(x.kind==='speed_quiz'&&q.action==='speed_answer'){
+    if(!canAnswerQuiz(x,idx))return true;
     if(expired){finishSpeedQuizTimeout();return true}
-    if(!validChoice||(x.locked||[]).includes(idx))return true;
+    if(!validChoice)return true;
     let sec=hostQuizSecret;
     if(!sec||sec.questionId!==x.questionId)return true;
     const ok=choice===sec.ans;
@@ -6052,11 +6117,12 @@ function hostMinigamePending(q){
       x.locked.push(idx);
       log(`❌ ${p.name} bấm sai trong Rung chuông vàng, mất ${formatMoney(SPEED_QUIZ_PENALTY)}.`);
       resolveDebt(p);
-      if(x.locked.length>=game.players.filter(p=>!p.out).length){
+      if(quizResponder(x)!==null||x.locked.length>=game.players.filter(p=>!p.out).length){
         clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
         const ct=sec.correctText;hostQuizSecret=null;
-        publishQuizResult(x,sec,x.attempts,'Cả phòng đều trả lời sai.');
-        log(`🔔 Cả phòng đều sai! Đáp án đúng là "${ct}".`);
+        const reason=quizResponder(x)!==null?'Người được chỉ định trả lời sai.':'Cả phòng đều trả lời sai.';
+        publishQuizResult(x,sec,x.attempts,reason);
+        log(`🔔 ${reason} Đáp án đúng là "${ct}".`);
         game.pending=null;
         game.phase=x.returnPhase||'roll';
       }
@@ -6189,11 +6255,11 @@ function minigamePendingUI(q){
   let others=game.players.map((p,i)=>!p.out&&i!==q.player?`<option value="${i}">${esc(p.name)}</option>`:'').join('');
 
   if(q.kind==='quiz'){
-    let canAns=myIdx===q.player;
+    let canAns=canAnswerQuiz(q,myIdx);
     let optsHtml=quizOptionButtons(q,'quiz_answer',!canAns);
     return `<div class="minigame-box">
       <div><b>🧠 ${esc(q.reason)}</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
-      <div class="small">${esc(game.players[q.player].name)} đang giải · Đúng +${formatMoney(q.reward)}${q.diff===3?' + Thêm lượt':''} · Sai -${formatMoney(q.penalty)}</div>
+      <div class="small">${quizRoleMessage(q,myIdx)} · Đúng +${formatMoney(q.reward)}${q.diff===3?' + Thêm lượt':''} · Sai -${formatMoney(q.penalty)}</div>
       ${renderTimerHtml(q)}
       <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
       <div class="quiz-opts">${optsHtml}</div>
@@ -6211,11 +6277,12 @@ function minigamePendingUI(q){
         <button type="button" class="primary" onclick="window.miniDuelPick()">Gửi thách đấu!</button>
       </div>`;
     }
-    let canAns=myIdx===q.target;
+    let canAns=canAnswerQuiz(q,myIdx);
     let optsHtml=quizOptionButtons(q,'duel_answer',!canAns);
     return `<div class="minigame-box">
       <div><b>⚔️ Thách đấu: ${esc(game.players[q.player].name)} 🆚 ${esc(game.players[q.target].name)}</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
-      <div class="small">${esc(game.players[q.target].name)} trả lời trong 15s (${q.penaltyMode==='skip'?'sai mất lượt':moneyText('sai mất 100₫')}, đúng ăn ${formatMoney(100)})</div>
+      <div class="small">${quizRoleMessage(q,myIdx)}</div>
+      <div class="small">Trả lời đúng: người thách đấu trả ${formatMoney(100)} cho người trả lời. Sai: ${q.penaltyMode==='skip'?'người trả lời mất một lượt':'người trả lời trả '+formatMoney(100)+' cho người thách đấu'}. Người xem không mất tiền.</div>
       ${renderTimerHtml(q)}
       <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
       <div class="quiz-opts">${optsHtml}</div>
@@ -6223,11 +6290,12 @@ function minigamePendingUI(q){
   }
 
   if(q.kind==='speed_quiz'){
-    let locked=myIdx<0||(q.locked||[]).includes(myIdx)||game.players[myIdx]?.out;
+    const single=quizResponder(q)!==null;
+    const locked=!canAnswerQuiz(q,myIdx);
     let optsHtml=quizOptionButtons(q,'speed_answer',locked);
     return `<div class="minigame-box">
-      <div><b>🔔 Rung chuông vàng cả phòng!</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
-      <div class="small">Đúng đầu tiên +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)} ${locked?'(Bạn đã gửi đáp án cho câu này)':''}</div>
+      <div><b>🔔 Rung chuông vàng${single?'':' cả phòng'}!</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
+      <div class="small">${single?'Đúng':'Đúng đầu tiên'} +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)}<br>${quizRoleMessage(q,myIdx)}</div>
       <div class="quiz-speed-attempts" aria-live="polite">${quizAnswerLines(q.attempts||[])}</div>
       ${renderTimerHtml(q)}
       <div style="margin:6px 0;font-weight:800">${esc(q.q)}</div>
@@ -6375,7 +6443,7 @@ const QUIZ_BANK=[
   {subject:'su',diff:3,grade:'Lớp 10-12',q:'Chiến dịch Hồ Chí Minh toàn thắng giải phóng hoàn toàn miền Nam diễn ra ngày nào?',opts:['17/4/1975','26/4/1975','30/4/1975','1/5/1975'],ans:2},
   {subject:'su',diff:3,grade:'Lớp 10-12',q:'Đại hội Đảng lần thứ VI (năm 1986) đề ra đường lối trọng tâm nào cho Việt Nam?',opts:['Đổi mới toàn diện đất nước','Tổng tiến công mùa Xuân','Cải cách ruộng đất','Xây dựng kinh tế kế hoạch'],ans:0},
 
-  // === 6. ĐỊA LÝ VIỆT NAM (40 câu: Lớp 1-5, 6-9, 10-12) ===
+  // === 6. ĐỊA LÝ VIỆT NAM (44 câu: Lớp 1-5, 6-9, 10-12) ===
   {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Đỉnh Fansipan thuộc dãy núi nào?',opts:['Trường Sơn','Hoàng Liên Sơn','Tam Đảo','Bạch Mã'],ans:1},
   {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Đảo Phú Quốc nằm trong vịnh nào?',opts:['Vịnh Bắc Bộ','Vịnh Vân Phong','Vịnh Thái Lan','Vịnh Cam Ranh'],ans:2},
   {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Vịnh Hạ Long và quần đảo nào cùng nằm trong một di sản thế giới?',opts:['Côn Đảo','Cát Bà','Nam Du','Trường Sa'],ans:1},
@@ -6387,7 +6455,7 @@ const QUIZ_BANK=[
   {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Cặp địa danh nào cùng thuộc hệ thống hang động Phong Nha – Kẻ Bàng?',opts:['Tam Cốc và Bích Động','Hang Én và Sơn Đoòng','Động Ngườm Ngao và hang Pác Bó','Động Hương Tích và động Thiên Cung'],ans:1},
   {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Kiểu địa hình nào chiếm phần lớn diện tích đất liền Việt Nam?',opts:['Đồng bằng','Đồi núi','Bãi triều','Cồn cát'],ans:1},
   {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Hồ Ba Bể là kiểu thủy vực nào?',opts:['Hồ nước ngọt tự nhiên','Đầm phá nước lợ','Hồ chứa thủy điện','Vịnh biển'],ans:0},
-  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Đảo Lý Sơn (nổi tiếng với đặc sản tỏi) thuộc tỉnh nào?',opts:['Bình Định','Quảng Ngãi','Phú Yên','Quảng Nam'],ans:1},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Đảo Lý Sơn (nổi tiếng với đặc sản tỏi) thuộc tỉnh nào?',opts:['Gia Lai','Quảng Ngãi','Đắk Lắk','Đà Nẵng'],ans:1},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Thác Bản Giốc nằm trên dòng sông nào?',opts:['Sông Gâm','Sông Bằng','Sông Quây Sơn','Sông Lô'],ans:2},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Chợ nổi Cái Răng — nét văn hóa sông nước đặc trưng nằm ở đâu?',opts:['An Giang','Đồng Tháp','Cần Thơ','Vĩnh Long'],ans:2},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Vùng đồng bằng nào có diện tích lớn nhất nước ta?',opts:['Đồng bằng sông Hồng','Đồng bằng sông Cửu Long','Đồng bằng Thanh - Nghệ - Tĩnh','Đồng bằng duyên hải miền Trung'],ans:1},
@@ -6438,6 +6506,12 @@ const QUIZ_BANK=[
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Quá trình nào góp phần chính tạo nên Đồng bằng sông Cửu Long?',opts:['Sông Mê Kông bồi tụ phù sa','Núi lửa tích tụ tro trên bờ biển','Băng hà để lại vật liệu','Đá granit trồi lên từ lòng đất'],ans:0},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Những đảo và tháp đá đặc trưng ở Vịnh Hạ Long chủ yếu là địa hình gì?',opts:['Cồn cát ven biển','Karst đá vôi bị biển ngập một phần','Miệng núi lửa ven bờ','Rạn san hô nổi lên'],ans:1},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Kiểu địa hình nổi bật tại Công viên địa chất cao nguyên đá Đồng Văn là gì?',opts:['Đồng bằng bồi tụ','Đồi cát duyên hải','Cao nguyên karst đá vôi','Cao nguyên dung nham bazan'],ans:2},
+
+  // Địa giới cấp tỉnh từ năm 2025: Nghị quyết 202/2025/QH15 (Cổng Thông tin điện tử Chính phủ).
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Sau đợt sắp xếp năm 2025, Việt Nam có bao nhiêu tỉnh và thành phố trực thuộc trung ương?',opts:['24','28','34','63'],ans:2},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Trong 34 đơn vị hành chính cấp tỉnh sau sắp xếp năm 2025, có bao nhiêu thành phố trực thuộc trung ương?',opts:['4','5','6','8'],ans:2},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Sau sắp xếp năm 2025, địa bàn tỉnh Hà Giang trước đây thuộc tỉnh nào?',opts:['Tuyên Quang','Cao Bằng','Lào Cai','Thái Nguyên'],ans:0},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Hai tỉnh cũ nào sáp nhập với TP. Hồ Chí Minh trong năm 2025?',opts:['Long An và Tây Ninh','Đồng Nai và Bình Phước','An Giang và Kiên Giang','Bình Dương và Bà Rịa – Vũng Tàu'],ans:3},
 
   // === 7. SINH HỌC (16 câu: Lớp 1-5, 6-9, 10-12) ===
   {subject:'sinh',diff:1,grade:'Lớp 1-5',q:'Bộ phận nào của cây xanh thực hiện quá trình quang hợp nhiều nhất?',opts:['Rễ','Thân','Lá','Hoa'],ans:2},

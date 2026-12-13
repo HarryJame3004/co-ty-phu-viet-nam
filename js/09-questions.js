@@ -110,7 +110,7 @@ const QUIZ_BANK=[
   {subject:'su',diff:3,grade:'Lớp 10-12',q:'Chiến dịch Hồ Chí Minh toàn thắng giải phóng hoàn toàn miền Nam diễn ra ngày nào?',opts:['17/4/1975','26/4/1975','30/4/1975','1/5/1975'],ans:2},
   {subject:'su',diff:3,grade:'Lớp 10-12',q:'Đại hội Đảng lần thứ VI (năm 1986) đề ra đường lối trọng tâm nào cho Việt Nam?',opts:['Đổi mới toàn diện đất nước','Tổng tiến công mùa Xuân','Cải cách ruộng đất','Xây dựng kinh tế kế hoạch'],ans:0},
 
-  // === 6. ĐỊA LÝ VIỆT NAM (40 câu: Lớp 1-5, 6-9, 10-12) ===
+  // === 6. ĐỊA LÝ VIỆT NAM (44 câu: Lớp 1-5, 6-9, 10-12) ===
   {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Đỉnh Fansipan thuộc dãy núi nào?',opts:['Trường Sơn','Hoàng Liên Sơn','Tam Đảo','Bạch Mã'],ans:1},
   {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Đảo Phú Quốc nằm trong vịnh nào?',opts:['Vịnh Bắc Bộ','Vịnh Vân Phong','Vịnh Thái Lan','Vịnh Cam Ranh'],ans:2},
   {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Vịnh Hạ Long và quần đảo nào cùng nằm trong một di sản thế giới?',opts:['Côn Đảo','Cát Bà','Nam Du','Trường Sa'],ans:1},
@@ -122,7 +122,7 @@ const QUIZ_BANK=[
   {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Cặp địa danh nào cùng thuộc hệ thống hang động Phong Nha – Kẻ Bàng?',opts:['Tam Cốc và Bích Động','Hang Én và Sơn Đoòng','Động Ngườm Ngao và hang Pác Bó','Động Hương Tích và động Thiên Cung'],ans:1},
   {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Kiểu địa hình nào chiếm phần lớn diện tích đất liền Việt Nam?',opts:['Đồng bằng','Đồi núi','Bãi triều','Cồn cát'],ans:1},
   {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Hồ Ba Bể là kiểu thủy vực nào?',opts:['Hồ nước ngọt tự nhiên','Đầm phá nước lợ','Hồ chứa thủy điện','Vịnh biển'],ans:0},
-  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Đảo Lý Sơn (nổi tiếng với đặc sản tỏi) thuộc tỉnh nào?',opts:['Bình Định','Quảng Ngãi','Phú Yên','Quảng Nam'],ans:1},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Đảo Lý Sơn (nổi tiếng với đặc sản tỏi) thuộc tỉnh nào?',opts:['Gia Lai','Quảng Ngãi','Đắk Lắk','Đà Nẵng'],ans:1},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Thác Bản Giốc nằm trên dòng sông nào?',opts:['Sông Gâm','Sông Bằng','Sông Quây Sơn','Sông Lô'],ans:2},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Chợ nổi Cái Răng — nét văn hóa sông nước đặc trưng nằm ở đâu?',opts:['An Giang','Đồng Tháp','Cần Thơ','Vĩnh Long'],ans:2},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Vùng đồng bằng nào có diện tích lớn nhất nước ta?',opts:['Đồng bằng sông Hồng','Đồng bằng sông Cửu Long','Đồng bằng Thanh - Nghệ - Tĩnh','Đồng bằng duyên hải miền Trung'],ans:1},
@@ -173,6 +173,12 @@ const QUIZ_BANK=[
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Quá trình nào góp phần chính tạo nên Đồng bằng sông Cửu Long?',opts:['Sông Mê Kông bồi tụ phù sa','Núi lửa tích tụ tro trên bờ biển','Băng hà để lại vật liệu','Đá granit trồi lên từ lòng đất'],ans:0},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Những đảo và tháp đá đặc trưng ở Vịnh Hạ Long chủ yếu là địa hình gì?',opts:['Cồn cát ven biển','Karst đá vôi bị biển ngập một phần','Miệng núi lửa ven bờ','Rạn san hô nổi lên'],ans:1},
   {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Kiểu địa hình nổi bật tại Công viên địa chất cao nguyên đá Đồng Văn là gì?',opts:['Đồng bằng bồi tụ','Đồi cát duyên hải','Cao nguyên karst đá vôi','Cao nguyên dung nham bazan'],ans:2},
+
+  // Địa giới cấp tỉnh từ năm 2025: Nghị quyết 202/2025/QH15 (Cổng Thông tin điện tử Chính phủ).
+  {subject:'dia',diff:1,grade:'Lớp 1-5',q:'Sau đợt sắp xếp năm 2025, Việt Nam có bao nhiêu tỉnh và thành phố trực thuộc trung ương?',opts:['24','28','34','63'],ans:2},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Trong 34 đơn vị hành chính cấp tỉnh sau sắp xếp năm 2025, có bao nhiêu thành phố trực thuộc trung ương?',opts:['4','5','6','8'],ans:2},
+  {subject:'dia',diff:2,grade:'Lớp 6-9',q:'Sau sắp xếp năm 2025, địa bàn tỉnh Hà Giang trước đây thuộc tỉnh nào?',opts:['Tuyên Quang','Cao Bằng','Lào Cai','Thái Nguyên'],ans:0},
+  {subject:'dia',diff:3,grade:'Lớp 10-12',q:'Hai tỉnh cũ nào sáp nhập với TP. Hồ Chí Minh trong năm 2025?',opts:['Long An và Tây Ninh','Đồng Nai và Bình Phước','An Giang và Kiên Giang','Bình Dương và Bà Rịa – Vũng Tàu'],ans:3},
 
   // === 7. SINH HỌC (16 câu: Lớp 1-5, 6-9, 10-12) ===
   {subject:'sinh',diff:1,grade:'Lớp 1-5',q:'Bộ phận nào của cây xanh thực hiện quá trình quang hợp nhiều nhất?',opts:['Rễ','Thân','Lá','Hoa'],ans:2},

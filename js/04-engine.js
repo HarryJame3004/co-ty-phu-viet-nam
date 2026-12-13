@@ -40,7 +40,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
 function auctionOn(){return !game||!game.settings||game.settings.auction!==false}
 function current(){return game.players[game.turn]}
 function activeHuman(){return !online||(!!game&&!!current()&&current().id===myId)}
-function myPlayer(){return !game?null:online?game.players.find(p=>p.id===myId):current()}
+function myPlayer(){return game?.players.find(p=>p.id===myId)||null}
 
 function diceRoll(){
   return[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
@@ -61,7 +61,7 @@ function startOnlineGame(){
   game.started=true;
   game.phase='roll';
   game.turn=0;
-  let modeLabel=`63 Tỉnh Thành (${boardLen()} ô)`;
+  let modeLabel=`${boardTitle()} (${boardLen()} ô)`;
   log(`Ván đấu (${modeLabel} · đấu giá ${auctionOn()?'BẬT':'TẮT'}) bắt đầu với ${game.players.length} người chơi. Quay vốn trước khi đổ xúc xắc.`);
   beginStartingCash();
   render();
@@ -90,7 +90,7 @@ function render(){
   document.body.dataset.started=game.started?'1':'0';
   let board=activeBoard();
   makeBoard();
-  let modeLabel=`63 Tỉnh Thành (${boardLen()} ô)`;
+  let modeLabel=`${boardTitle()} (${boardLen()} ô)`;
   let rb=$('#roomBar');
   if(online){
     rb.classList.remove('hidden');
@@ -419,7 +419,7 @@ async function land(pi,opts={}){
       if(game.event==='festival')rent=Math.ceil(rent*1.5);
       if(game.event==='storm')rent=Math.ceil(rent*.5);
       if(p.rentShield>0){p.rentShield--;log(`🛡️ ${p.name} được miễn thuê ${assetName(id)}.`);}
-      else{pay(owner,rent,`${p.name} trả ${formatMoney(rent)} tiền thuê ${assetName(id)} cho ${game.players[owner].name}.`);game.arrival.paid=rent;}
+      else{payRent(pi,owner,rent,`${p.name} trả ${formatMoney(rent)} tiền thuê ${assetName(id)} cho ${game.players[owner].name}.`);game.arrival.paid=rent;}
     }
     if(p.noBuyTurn){p.noBuyTurn=false;log(`👛 ${p.name} quên ví, không thể mua lô trong lượt này.`);}
     else if(p.cash>0&&open.length){game.phase='buy';log(`${d[0]} còn ${open.length} lô trống.`);}
@@ -446,7 +446,7 @@ async function land(pi,opts={}){
         toast(`Miễn ${formatMoney(rent)} tiền thuê!`);
         sfx('bonus');
       }else{
-        pay(own,rent,`${p.name} trả ${formatMoney(rent)} tiền thuê cho ${game.players[own].name}.`);
+        payRent(pi,own,rent,`${p.name} trả ${formatMoney(rent)} tiền thuê cho ${game.players[own].name}.`);
       }
     }else log(`${p.name} ghé thăm ${d[0]}.`);
   }else if(d[1]==='tax'){
@@ -494,11 +494,12 @@ function rentFor(i,rollv){
   if(d[1]==='company'){let n=game.players[owner].properties.filter(j=>board[j]?.[1]==='company').length;return rollv*(n===2?10:4)}
   return quoteRent(i,game.subAreas?.[i]??1,level,{set:ownsSet(owner,d[3]),full:ownsFullRegion(owner,d[3])});
 }
-function pay(to,amount,msg){
-  let p=current();
-  if(to===-1){p.cash-=amount;sfx('cash')}
-  else{let due=Math.max(0,amount);p.cash-=due;game.players[to].cash+=due;sfx('cash')}
-  log(msg);if(p.cash<0)resolveDebt(p);
+function payRent(from,to,amount,msg){
+  const payer=game.players[from],owner=game.players[to];
+  if(!payer||!owner||payer===owner||!Number.isFinite(amount)||amount<0)return;
+  payer.cash-=amount;owner.cash+=amount;
+  sfx('cash');log(msg);
+  if(payer.cash<0)resolveDebt(payer);
 }
 function resolveDebt(p){
   if(p.cash>0||p.out)return;

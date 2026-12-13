@@ -158,6 +158,50 @@ const VN63_DATA=(()=>{
   return board;
 })();
 
+// 34 đơn vị cấp tỉnh theo Quyết định 19/2025/QĐ-TTg; giá nội bộ (triệu ₫ game).
+// 4 cạnh x 13 ô. Hà Nội (22) đối xứng TP.HCM (48).
+const VN34_DATA=(()=>{
+  const old=name=>VN63_DATA.find(tile=>tile[0]===name);
+  const place=(name,center,prior=name)=>{
+    const [,kind,,region,label]=old(prior);
+    const round5=n=>Math.round(n/5)*5;
+    const prices=name==='Hà Nội'?[205,320,420]:name==='TP. Hồ Chí Minh'?[220,340,450]:[round5(center*.67),center,round5(center*1.38)];
+    return [name,kind,prices[1],region,name==='Huế'?'Huế':label,prices];
+  };
+  const C=NEW_SPECIALS.chance,L=NEW_SPECIALS.luck,T=NEW_SPECIALS.lottery;
+  return [
+    old('Trạm khởi hành'),place('Lai Châu',85),place('Điện Biên',95),place('Sơn La',105),C,place('Lào Cai',155),place('Tuyên Quang',110),place('Cao Bằng',100),L,place('Lạng Sơn',125),place('Thái Nguyên',145),['Thuế tài sản','tax',65,null,'THUẾ'],T,
+    old('Thăm tù'),place('Phú Thọ',140),place('Bắc Ninh',175),L,place('Hưng Yên',155),place('Hải Phòng',220),place('Quảng Ninh',205),C,place('Ninh Bình',175),place('Hà Nội',320),place('Thanh Hóa',150),L,place('Nghệ An',150),
+    old('Kỳ nghỉ'),place('Hà Tĩnh',115),place('Quảng Trị',120),place('Huế',180,'Thừa Thiên Huế'),L,place('Đà Nẵng',240),place('Quảng Ngãi',130),old('Du lịch'),place('Gia Lai',135),place('Đắk Lắk',155),T,place('Khánh Hòa',215),old('Nhân phẩm'),
+    old('Vô tù'),place('Lâm Đồng',190),place('Đồng Nai',195),C,place('Tây Ninh',150),place('Đồng Tháp',130),place('Vĩnh Long',135),T,place('Cần Thơ',190),place('TP. Hồ Chí Minh',340),place('An Giang',160),C,place('Cà Mau',125)
+  ];
+})();
+const VN34_AREAS={
+  'Tuyên Quang':['Tân Trào','Khu trung tâm Tuyên Quang','Cao nguyên đá Đồng Văn'],
+  'Lào Cai':['Mù Cang Chải','Khu trung tâm Lào Cai','Sa Pa – Fansipan'],
+  'Thái Nguyên':['Hồ Ba Bể','Khu trung tâm Thái Nguyên','Đồi chè Tân Cương'],
+  'Phú Thọ':['Thung lũng Mai Châu','Khu trung tâm Việt Trì','Đền Hùng'],
+  'Bắc Ninh':['Tây Yên Tử','Khu trung tâm Bắc Ninh','Làng quan họ Lim'],
+  'Hưng Yên':['Biển Cồn Vành','Khu trung tâm Hưng Yên','Phố Hiến'],
+  'Ninh Bình':['Biển Thịnh Long','Khu trung tâm Hoa Lư','Tràng An – Tam Cốc'],
+  'Quảng Trị':['Thành cổ Quảng Trị','Khu trung tâm Đồng Hới','Phong Nha – Kẻ Bàng'],
+  'Huế':['Phá Tam Giang','Lăng Tự Đức','Kinh thành Huế'],
+  'Đà Nẵng':['Thánh địa Mỹ Sơn','Cầu Rồng','Phố cổ Hội An'],
+  'Quảng Ngãi':['Măng Đen','Khu trung tâm Quảng Ngãi','Đảo Lý Sơn'],
+  'Gia Lai':['Biển Hồ T’Nưng','Khu trung tâm Pleiku','Kỳ Co – Eo Gió'],
+  'Đắk Lắk':['Hồ Lắk','Khu trung tâm Buôn Ma Thuột','Gành Đá Đĩa'],
+  'Khánh Hòa':['Vịnh Vĩnh Hy','Cam Ranh','Biển Nha Trang'],
+  'Lâm Đồng':['Hồ Tà Đùng','Khu trung tâm Đà Lạt','Mũi Né'],
+  'Đồng Nai':['Bù Gia Mập','Khu trung tâm Biên Hòa','Vườn quốc gia Cát Tiên'],
+  'Tây Ninh':['Làng nổi Tân Lập','Khu trung tâm Tây Ninh','Núi Bà Đen'],
+  'TP. Hồ Chí Minh':['Cần Giờ','Chợ Bến Thành','Côn Đảo'],
+  'Đồng Tháp':['Vườn quốc gia Tràm Chim','Sa Đéc','Cù lao Thới Sơn'],
+  'Vĩnh Long':['Cồn Phụng','Khu trung tâm Vĩnh Long','Chùa Âng'],
+  'Cần Thơ':['Chùa Dơi','Bến Ninh Kiều','Chợ nổi Cái Răng'],
+  'An Giang':['Châu Đốc – Núi Sam','Khu trung tâm Long Xuyên','Đảo Phú Quốc'],
+  'Cà Mau':['U Minh','Khu trung tâm Cà Mau','Đất Mũi Cà Mau']
+};
+
 // 3 sub-areas per property: [0.8x, 1.0x, 1.3x]
 const SUB_AREAS={
   // Classic 40-tile streets
@@ -282,18 +326,20 @@ function matchPlaceImageKey(name){
   return null;
 }
 
-const BOARD_MODE='vn63-v5';
+const BOARD_MODE='vn34-v1';
+const PREVIOUS_LOTS_BOARD_MODE='vn63-v5';
 const PRESTIGE_BOARD_MODE='vn63-v4';
 const PREVIOUS_MARKET_BOARD_MODE='vn63-v3';
 const PROGRESSIVE_BOARD_MODE='vn63-v2';
 const LEGACY_BOARD_MODE='vn63';
 function getActiveMode(){return 'vn63';} // Cùng luật sở hữu ba tỉnh, khác phiên bản bố cục.
-function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:state?.boardMode===PREVIOUS_MARKET_BOARD_MODE?VN63_MARKET_V3:VN63_DATA;}
-function usesMarketPrices(state=game){return !state||[BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
-function boardVersionKey(board){return board===VN63_LEGACY?LEGACY_BOARD_MODE:board===VN63_PROGRESSIVE?PROGRESSIVE_BOARD_MODE:board===VN63_MARKET_V3?PREVIOUS_MARKET_BOARD_MODE:BOARD_MODE;}
+function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:state?.boardMode===PREVIOUS_MARKET_BOARD_MODE?VN63_MARKET_V3:[PRESTIGE_BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE].includes(state?.boardMode)?VN63_DATA:VN34_DATA;}
+function usesMarketPrices(state=game){return !state||[BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
+function boardVersionKey(board){return board===VN63_LEGACY?LEGACY_BOARD_MODE:board===VN63_PROGRESSIVE?PROGRESSIVE_BOARD_MODE:board===VN63_MARKET_V3?PREVIOUS_MARKET_BOARD_MODE:board===VN63_DATA?PREVIOUS_LOTS_BOARD_MODE:BOARD_MODE;}
+function boardTitle(state=game){return (activeBoard(state)===VN34_DATA?'34':'63')+' tỉnh, thành';}
 const AREA_NAMES=['Vùng ven','Trung tâm','Điểm nhấn'];
 function compatibleBoardState(state){
-  return [BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&['owners','houses','mortgaged'].every(k=>state[k]?.length===assetSlots(state));
+  return [BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&['owners','houses','mortgaged'].every(k=>state[k]?.length===assetSlots(state));
 }
 function usesLegacyMoney(state=game){return state?.boardMode===LEGACY_BOARD_MODE;}
 function moneyNumber(amount,state=game){return Number(amount)*(usesLegacyMoney(state)?1:1_000_000);}
@@ -323,7 +369,7 @@ function boardSpecial(kind,state=game){
 function getSubAreas(i,state=game){
   let d=activeBoard(state)[i];
   if(!d||d[1]!=='property')return null;
-  let list=SUB_AREAS[d[0]];
+  let list=(activeBoard(state)===VN34_DATA?VN34_AREAS[d[0]]:null)||SUB_AREAS[d[0]];
   if(list&&list.length===3)return list;
   return [`Khu dân cư ${d[0]}`,`Trung tâm ${d[0]}`,`Điểm du lịch ${d[0]}`];
 }
@@ -361,7 +407,7 @@ function areaTag(i,state=game){
 
 const LOT_TIER_NAMES=['Bình thường','Trung bình','Cao cấp'];
 const LOT_BUILD_NAMES=['Đất trống','Nhà cấp 1','Nhà cấp 2','Nhà cấp 3','Nhà cấp 4','Khách sạn'];
-function usesLots(state=game){return !state||state.boardMode===BOARD_MODE;}
+function usesLots(state=game){return !state||[BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE].includes(state.boardMode);}
 function assetSlots(state=game){return boardLen(state)*(usesLots(state)?3:1);}
 function lotProvince(id,state=game){
   const len=boardLen(state);

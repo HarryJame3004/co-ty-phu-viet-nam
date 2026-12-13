@@ -10,7 +10,8 @@ function posStyle(i,len=boardLen()){
 // Ảnh trang trí trên bàn không đổi tên, giá, luật hay dữ liệu đồng bộ.
 function landmarkPhotoFor(tile){
   if(tile[1]!=='property'||typeof LANDMARK_PHOTOS==='undefined')return null;
-  return Object.hasOwn(LANDMARK_PHOTOS,tile[0])?LANDMARK_PHOTOS[tile[0]]:null;
+  const key=tile[0]==='Huế'?'Thừa Thiên Huế':tile[0];
+  return Object.hasOwn(LANDMARK_PHOTOS,key)?LANDMARK_PHOTOS[key]:null;
 }
 function landmarkImageUrl(value){
   if(typeof value!=='string'||!value)return '';
@@ -31,7 +32,7 @@ function renderLandmarkPhoto(tile,area=1,compact=false){
   const photo=secondary?main.secondary:main;
   const src=landmarkImageUrl(photo.image);
   if(!src)return '';
-  const context=secondary?'Ảnh minh họa Vùng ven':'Ảnh đại diện tỉnh, không phải ảnh riêng của khu vực';
+  const context=secondary?'Ảnh minh họa Vùng ven':'Ảnh đại diện địa phương, không phải ảnh riêng của lô đất';
   return `<figure class="landmark-photo${compact?' landmark-photo-compact':''}">
     <img src="${esc(src)}" alt="${esc(photo.name||tile[0])}" decoding="async">
     <figcaption><b>${esc(photo.name||tile[0])}</b><small>${context}</small>${renderLandmarkCredits(photo)}</figcaption>
@@ -74,7 +75,7 @@ function renderBoard(b,state=null){
   board.forEach((d,i)=>{
     let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
-    if(board===VN63_DATA&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
+    if((board===VN63_DATA||board===VN34_DATA)&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
     if(photoTiles.has(i))x.dataset.landmarkPhoto=String(i);
     x.style.cssText=posStyle(i,len);
     const splits=usesLots(state)&&d[1]==='property';

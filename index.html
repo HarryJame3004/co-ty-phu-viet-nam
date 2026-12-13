@@ -5539,7 +5539,7 @@ $('#auctionOnBtn')?.addEventListener('click',()=>selectAuction(true));
 $('#auctionOffBtn')?.addEventListener('click',()=>selectAuction(false));
 
 $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
-  <p><b>Bàn cờ:</b> 63 Tỉnh Thành Việt Nam (${boardLen()} ô, 8 vùng miền). Ván mới: vốn 500 triệu–1 tỷ; giá đất dựa theo khu vực và đã cân lại cho game.</p>
+  <p><b>Bàn cờ:</b> 63 Tỉnh Thành Việt Nam (${boardLen()} ô, 8 vùng miền). Ván mới: vốn 50–200 triệu; giá đất dựa theo khu vực và đã cân lại cho game.</p>
   <p><b>Đấu giá:</b> Chủ phòng chọn bật/tắt lúc tạo phòng. Tắt thì từ chối mua là đất vẫn trống, không đấu giá.</p><p><b>Khu vực con:</b> Ván mới: mỗi tỉnh có 3 lô riêng, có thể mua lô trống và đề nghị đổi hoặc mua lại lô của người khác. Tiền thuê chỉ tính cho đúng lô đáp vào.</p>
   <p><b>Xây nhà &amp; Combo Vùng:</b> Ván mới cần sở hữu đủ 3 lô trong cùng một tỉnh mới được xây. Có đúng 5 cấp từ Nhà cấp 1 đến Khách sạn. Ván cũ giữ luật màu vùng và thưởng +${formatMoney(150)} và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả ${formatMoney(50)}/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
@@ -7061,8 +7061,21 @@ document.addEventListener('keydown',e=>{
   if(luckyKeySequence==='lucky') {luckyKeySequence='';activateLucky('lucky');}
 });
 // Vòng quay vốn: chủ ván chọn người quay và chốt kết quả đúng một lần.
-const STARTING_CASH_VALUES=Array.from({length:11},(_,i)=>500+i*50);
-const startingCashValues=()=>usesMarketPrices()?STARTING_CASH_VALUES:Array.from({length:11},(_,i)=>1000+i*100);
+const STARTING_CASH_VALUES=[50,75,100,125,150,175,200];
+const PRIOR_MARKET_CASH=Array.from({length:11},(_,i)=>500+i*50);
+const LEGACY_STARTING_CASH=Array.from({length:11},(_,i)=>1000+i*100);
+function startingCashValues(state=game){
+  const spin=state?.startingCash;
+  if(!spin)return STARTING_CASH_VALUES;
+  if(spin.choices?.length===STARTING_CASH_VALUES.length&&STARTING_CASH_VALUES.every((v,i)=>spin.choices[i]===v))return STARTING_CASH_VALUES;
+  return usesMarketPrices(state)?PRIOR_MARKET_CASH:LEGACY_STARTING_CASH;
+}
+function startingCashGradient(values){
+  const step=360/values.length;
+  const colors=['#f5ebd5','#dce9de'];
+  const stops=values.map((_,i)=>`${i===values.length-1?'#e7d6aa':colors[i%2]} ${i*step}deg ${(i+1)*step}deg`);
+  return `conic-gradient(from ${-step/2}deg,${stops.join(',')})`;
+}
 const STARTING_CASH_WAIT_MS=20000;
 const STARTING_CASH_SPIN_MS=1650;
 let startingCashTimer=null,startingCashSeq=0,startingCashRequested=null,startingCashReceipt=null;
@@ -7083,7 +7096,7 @@ function beginStartingCash(){
   const selected=humans.length?humans[Math.floor(Math.random()*humans.length)]:null;
   const token=Date.now().toString(36)+'-'+(++startingCashSeq).toString(36);
   state.phase='starting_cash';
-  state.startingCash={token,playerId:selected?.id??null,status:'waiting',amount:null};
+  state.startingCash={token,playerId:selected?.id??null,status:'waiting',amount:null,choices:[...STARTING_CASH_VALUES]};
   startingCashTimer=setTimeout(()=>{
     if(game!==state)return;
     settleStartingCashSpin(null,token,true);
@@ -7151,8 +7164,8 @@ function renderStartingCash(){
     box.addEventListener('cancel',e=>e.preventDefault());
     box.innerHTML=`<span class="start-cash-kicker">KHỞI ĐẦU VÁN</span>
       <h2 id="startingCashTitle">Quay vốn đầu ván</h2>
-      <p id="startingCashHelp">Bạn được chọn quay. Số trúng là tiền vốn như nhau cho cả bàn, tính bằng triệu đồng trong game.</p>
-      <div class="start-cash-graphic" aria-hidden="true"><div class="start-cash-pointer"></div><div class="start-cash-wheel">
+      <p id="startingCashHelp">Bạn được chọn quay. Cả bàn nhận cùng một mức vốn từ ${formatMoney(values[0])} đến ${formatMoney(values.at(-1))}.</p>
+      <div class="start-cash-graphic" aria-hidden="true"><div class="start-cash-pointer"></div><div class="start-cash-wheel" style="background:${startingCashGradient(values)}">
         ${values.map((amount,i)=>`<span class="start-cash-segment" style="--slice:${(i*360/values.length).toFixed(4)}deg"><b>${moneyDigits.format(amount)}</b></span>`).join('')}
         </div><span class="start-cash-center">tr</span>
       </div>

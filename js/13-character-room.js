@@ -100,6 +100,12 @@ function renderCharacterRoom(){
   set('characterRoomTitle',practice?'Phòng chơi với bot':'Phòng chờ '+(game.roomCode||room));
   set('characterRoomMeta',practice?'Chọn nhân vật trước khi vào bàn.':people.length+' / '+MAX_PLAYERS+' người · '+people.filter(p=>p.charConfirmed).length+' đã xác nhận');
   $('#characterRoomOptions').classList.toggle('hidden',practice);
+  const canChooseMap=practice||isHost;
+  const mapMode=practice?selectedBoardMode:game.boardMode;
+  $('#characterMapLabel').hidden=!canChooseMap;
+  $('#characterMap').value=mapMode;
+  $('#characterMapReadout').hidden=canChooseMap;
+  set('characterMapReadout','Bản đồ: '+boardTitle(game)+' · '+boardLen(game)+' ô');
   const auction=$('#characterAuction');
   auction.hidden=!isHost;
   auction.setAttribute('aria-pressed',String(auctionOn()));
@@ -174,6 +180,18 @@ function advanceCharacter(delta){
       selectedCharId=practiceCharacter;
       const start=practiceStart;practiceStart=null;start();
     }else startOnlineGame();
+  };
+  $('#characterMap').onchange=event=>{
+    const mode=event.target.value;
+    if(![BOARD_MODE,VN63_COLOR_MODE].includes(mode))return;
+    if(practiceStart){selectedBoardMode=mode;renderCharacterRoom();return}
+    if(!isHost||!game?.characterLobby||game.started)return;
+    selectedBoardMode=mode;game.boardMode=mode;
+    const len=assetSlots();
+    game.owners=Array(len).fill(null);
+    game.houses=Array(len).fill(0);
+    game.mortgaged=Array(len).fill(false);
+    broadcastState();render();
   };
   $('#characterBack').onclick=()=>leaveCharacterRoom();
   $('#characterInvite').onclick=()=>copyInviteLink(game?.roomCode||room);

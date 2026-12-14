@@ -7,6 +7,7 @@
   function show(name){
     tabs.forEach(function(b){b.classList.toggle('active',b.dataset.tab===name);});
     cards.forEach(function(c){c.classList.toggle('tab-open',c.dataset.tab===name);});
+    if(name==='log')renderLog();
   }
   tabs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.tab);});});
   show('players');

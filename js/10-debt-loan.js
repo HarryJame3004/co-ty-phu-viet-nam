@@ -22,7 +22,7 @@ function repayLoanFromCash(pi){
     if(!lender)continue;
     const paid=Math.min(Math.max(0,Math.floor(p.cash)),l.remaining,Math.floor(Number.MAX_SAFE_INTEGER-lender.cash));
     if(paid<=0)continue;
-    p.cash-=paid;lender.cash+=paid;l.remaining-=paid;
+    chargeCash(p,paid,'Trả nợ cho '+lender.name);lender.cash+=paid;l.remaining-=paid;
     log(`🤝 ${p.name} trả ${debtLoanMoney(paid)} cho ${lender.name}${l.remaining?` · Còn nợ quá hạn ${debtLoanMoney(l.remaining)}`:''}.`);
   }
   if(game.loans)game.loans=game.loans.filter(l=>l.remaining>0);
@@ -136,7 +136,7 @@ function hostDebtLoanPending(message){
     const offer=q.offer;
     if(!offer||!debtLoanHuman(lender)||offer.principal>lender.cash||offer.principal<minimumDebtRescue(q.player)
       ||!Number.isFinite(borrower.cash+offer.principal)||Math.abs(borrower.cash+offer.principal)>Number.MAX_SAFE_INTEGER){retryDebtLoan(q);return}
-    lender.cash-=offer.principal;borrower.cash+=offer.principal;
+    chargeCash(lender,offer.principal,'Cho '+borrower.name+' vay');borrower.cash+=offer.principal;
     game.loans ||= [];
     game.loans.push({id:q.token,lenderId:lender.id,borrowerId:borrower.id,principal:offer.principal,
       rate:offer.rate,total:offer.total,remaining:offer.total,dueAt:(borrower.loanTurns||0)+DEBT_LOAN_TERM,due:false});

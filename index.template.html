@@ -49,7 +49,7 @@
         <p class="lobby-slogan">“Đi vòng quanh Việt Nam, chơi Cờ Tỷ Phú cùng Bác sĩ Tú”</p>
       </div>
     </div>
-    <p class="lobby-sub"><b>34 tỉnh, thành · 52 ô</b><br>Chơi thử với Bot hoặc mời tối đa 8 người vào bàn</p>
+    <p class="lobby-sub"><b>Hai bản đồ: 34 hoặc 63 tỉnh, thành</b><br>Chơi thử với Bot hoặc mời tối đa 8 người vào bàn</p>
     <div id="inviteBanner" class="invite-banner hidden"></div>
 
     <div class="lobby-room-actions">
@@ -87,6 +87,13 @@
       <button type="button" id="characterInvite">🔗 Chép link mời</button>
       <button type="button" id="characterAuction" aria-pressed="true">🔨 Đấu giá: Bật</button>
     </div>
+    <label id="characterMapLabel" class="waiting-map-label">Bản đồ
+      <select id="characterMap" aria-label="Bản đồ">
+        <option value="vn34-v4">34 tỉnh, thành · 52 ô</option>
+        <option value="vn63-v6">63 tỉnh, thành · 84 ô</option>
+      </select>
+    </label>
+    <p class="small" id="characterMapReadout" hidden></p>
     <label for="characterCategory" class="small waiting-category-label">Nhóm nhân vật</label>
     <select id="characterCategory"></select>
     <div id="characterCarousel" class="character-carousel" role="region" aria-label="Bộ chọn nhân vật" tabindex="0">
@@ -110,6 +117,8 @@
     <section class="card control-card">
       <div id="roomBar" class="room-bar hidden"></div>
       <div id="myBar" class="my-bar"></div>
+      <div id="myDebit" class="my-debit" role="status" hidden></div>
+      <div id="bankruptcyNotice" class="bankruptcy-notice" role="status" hidden></div>
       <div class="status-row"><div class="status" id="status"></div><div class="dice" id="dice" aria-label="Kết quả xúc xắc"></div></div>
       <div id="eventBanner" class="event-banner hidden"></div>
       <div class="actions" id="actions"></div>
@@ -120,7 +129,7 @@
       <button type="button" data-tab="assets">🏠 Đất</button>
       <button type="button" data-tab="trade">🤝 Đổi</button>
       <button type="button" data-tab="chat">💬 Chat</button>
-      <button type="button" data-tab="log">📜 Log</button>
+      <button type="button" data-tab="log">📜 Lịch sử</button>
     </nav>
     <section class="card tab-card" data-tab="players">
       <h3>Người chơi</h3>
@@ -129,6 +138,7 @@
     <section class="card tab-card" data-tab="assets">
       <h3>Đất của bạn</h3>
       <div id="assets"></div>
+      <button id="declareBankruptcy" class="bankruptcy-btn" type="button" onclick="window.requestBankruptcy()" hidden>Tuyên bố phá sản</button>
     </section>
     <section class="card tab-card" data-tab="trade">
       <h3>Trao đổi</h3>
@@ -152,7 +162,7 @@
       </div>
     </section>
     <section class="card logcard tab-card" data-tab="log">
-      <h3>Nhật ký ván đấu</h3>
+      <h3>Lịch sử ván chơi</h3>
       <div id="log" class="log"></div>
     </section>
   </aside>

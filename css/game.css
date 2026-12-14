@@ -1670,7 +1670,7 @@ body{
     max-width:none;
     grid-template-columns:minmax(0,1fr) var(--desk-side);
     grid-template-rows:minmax(0,1fr);
-    gap:6px;
+    gap:4px;
     padding:3px 4px;
     margin-inline:auto;
   }
@@ -1684,7 +1684,8 @@ body{
   }
   #game .board-wrap{
     aspect-ratio:1;
-    width:min(100%,calc(100dvh - 6px));
+    width:var(--board-fit-width,min(100%,calc(100dvh - 6px)));
+    height:var(--board-fit-height,auto);
     max-width:none;
     align-self:start;
     justify-self:start;
@@ -1698,25 +1699,25 @@ body{
   }
   #game .board-zoom[aria-pressed="true"]{background:#245a50}
   #game[data-zoom-board] .board-viewport{overflow:auto;overscroll-behavior:contain}
-  #game[data-zoom-board] .board-wrap{width:min(140%,calc((100dvh - 6px) * 1.4))}
   #game .center{padding:0;background:#e9eddd}
-  #game .center::before{inset:14%;border-radius:16px;opacity:.55}
+  #game .center::before{inset:19%;border-radius:16px;opacity:.55}
   #game .center-scene{
-    inset:14%;width:72%;height:72%;
+    inset:19%;width:62%;height:62%;
     border-radius:16px;background:#f4ecda;opacity:.48;
   }
-  #game .center-content{width:72%;height:72%;padding:2% 0;max-width:100%}
+  #game .center-content{width:62%;height:66%;padding:1% 0;max-width:100%}
   #game .center h1{font-size:clamp(14px,4.1cqw,39px)}
-  #game .center-turn-img{width:clamp(46px,15cqw,124px)}
+  #game .center-turn-img{width:clamp(38px,12cqh,105px);max-width:clamp(46px,13cqw,105px)}
   #game .center-controls{align-self:center;padding-top:0}
   #game .center .deck-stack{width:clamp(29px,8.5cqw,69px);height:clamp(42px,11.5cqw,91px)}
   #game .board.board-regional{
-    --desk-cell:calc((100cqw - 4px - var(--board-side) * 1px) / var(--board-side));
-    grid-template-columns:repeat(var(--board-side),minmax(0,1fr));
-    grid-template-rows:repeat(var(--board-side),minmax(0,1fr));
+    --desk-cell:calc((100cqw - 3px - var(--board-fit-cols,var(--board-side)) * 1px) / var(--board-fit-cols,var(--board-side)));
+    grid-template-columns:repeat(var(--board-fit-cols,var(--board-side)),minmax(0,1fr));
+    grid-template-rows:repeat(var(--board-fit-rows,var(--board-side)),minmax(0,1fr));
     gap:1px;
   }
-  #game .board.board-regional .tile{font-size:clamp(7px,calc(var(--desk-cell) * .25),15px)}
+  #game .board.board-regional .center{grid-column:2/var(--board-fit-cols,var(--board-side));grid-row:2/var(--board-fit-rows,var(--board-side));container-type:size}
+  #game .board.board-regional .tile{font-size:clamp(7px,calc(var(--desk-cell) * .27),17px)}
   #game .board .tile .nm{
     display:-webkit-box;
     -webkit-line-clamp:2;

@@ -75,7 +75,7 @@ function renderBoard(b,state=null){
   board.forEach((d,i)=>{
     let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
-    if((board===VN63_DATA||board===VN34_DATA)&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
+    if((board===VN63_DATA||board===VN34_DATA||board===VN34_COLOR_DATA)&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
     if(photoTiles.has(i))x.dataset.landmarkPhoto=String(i);
     x.style.cssText=posStyle(i,len);
     const splits=usesLots(state)&&d[1]==='property';
@@ -413,11 +413,30 @@ function showProvinceLots(i){
   if(canBuy)$('#dialog').dataset.purchaseTile=String(i);
   else delete $('#dialog').dataset.purchaseTile;
 }
+window.closePropertyDetail=()=>closeModal();
 window.refreshProvince=i=>{if(!online||isHost){if(!game.pending)showProvinceLots(i);}};
 function showTileDetail(i,isBuyPrompt=false){
   let b=activeBoard(),d=b[i];
   if(!d)return;
   if(d[1]==='property'&&usesLots())return showProvinceLots(i);
+  if(d[1]==='property'&&usesColorSets()){
+    const owner=game?.owners[i], pi=game?.players.findIndex(p=>p.id===myId)??-1;
+    const ready=pi>=0&&game.started&&game.turn===pi&&!game.pending&&!game.trade&&!game.auction&&owner===pi&&!game.mortgaged[i]&&ownsSet(pi,d[3])&&game.houses[i]<5;
+    const buyHere=pi>=0&&game.started&&game.turn===pi&&game.phase==='buy'&&current().pos===i&&owner===null;
+    const owned=pi>=0?colorSetOwned(d[3],pi).length:0;
+    const level=game?.houses[i]||0, price=d[2];
+    showModal(`<h2 id="purchaseTitle">${esc(d[0])}</h2>
+      ${renderLandmarkPhoto(d,1,true)}
+      <p class="purchase-region"><i style="--region-color:${COLORS[d[3]]}"></i> Bộ ${esc(REGION_NAMES[d[3]])} · Bạn có ${Math.min(owned,3)}/3 ô để xây</p>
+      <p class="small">${colorSetMembers(d[3]).map(j=>esc(b[j][0])).join(' · ')}</p>
+      <p>Giá <b>${formatMoney(price)}</b> · Thuê ${game?.mortgaged[i]?'tạm ngừng':formatMoney(quoteRent(i,1,level,{set:owner!=null&&ownsSet(owner,d[3])}))}</p>
+      <p>Chủ: <b>${owner==null?'Còn trống':esc(game.players[owner].name)}</b> · ${LOT_BUILD_NAMES[level]}</p>
+      ${buyHere?`<button type="button" class="primary" onclick="window.buySubArea(1)" ${current().cash<price?'disabled':''}>Mua ${formatMoney(price)}</button> <button type="button" onclick="window.buyDecline()">${auctionOn()?'Đưa ra đấu giá':'Bỏ qua'}</button>`:''}
+      ${ready?`<button type="button" class="green" onclick="window.build(${i});window.closePropertyDetail()">Nâng lên ${LOT_BUILD_NAMES[level+1]}</button>`:''}
+    `,'purchase-sheet');
+    if(buyHere)$('#dialog').dataset.purchaseTile=String(i);else delete $('#dialog').dataset.purchaseTile;
+    return;
+  }
   if(d[1]!=='property'&&d[1]!=='station'&&d[1]!=='company'){
     let desc=d[1]==='start'?`Qua hoặc dừng tại đây nhận ${formatMoney(game?.pass||200)}.`
       :d[1]==='jail'?moneyText('Khách ghé thăm bình yên; người bị bắt giam tối đa 3 lượt, đổ đôi ra ngay, hết 3 lượt tự ra (hoặc trả 50₫/dùng thẻ).')

@@ -262,7 +262,7 @@ function handleNet(q){
   }else if(q.type==='trade_offer'&&isHost){
     hostTrade(q);
   }else if(q.type==='trade_answer'&&isHost){
-    if(!usesLots()||q.tradeId&&q.tradeId===game.trade?.id)answerTrade(q.accept,q.id);
+    if(!(usesLots()||usesColorSets())||q.tradeId&&q.tradeId===game.trade?.id)answerTrade(q.accept,q.id);
   }else if(q.type==='emoji'){
     if(q.id!==myId)appendChat(q.name,q.text);
   }else if(q.type==='pending_action'&&isHost){
@@ -357,9 +357,9 @@ $('#auctionOnBtn')?.addEventListener('click',()=>selectAuction(true));
 $('#auctionOffBtn')?.addEventListener('click',()=>selectAuction(false));
 
 $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
-  <p><b>Bàn cờ:</b> 34 tỉnh, thành Việt Nam (52 ô, 102 lô đất). Ván mới: vốn 500 triệu–1 tỷ; mỗi lô giá 55–450 triệu tiền game.</p>
-  <p><b>Đấu giá:</b> Chủ phòng chọn bật/tắt lúc tạo phòng. Tắt thì từ chối mua là đất vẫn trống, không đấu giá.</p><p><b>Khu vực con:</b> Ván mới: mỗi tỉnh có 3 lô riêng, có thể mua lô trống và đề nghị đổi hoặc mua lại lô của người khác. Tiền thuê chỉ tính cho đúng lô đáp vào.</p>
-  <p><b>Xây nhà &amp; Combo Vùng:</b> Ván mới cần sở hữu đủ 3 lô trong cùng một tỉnh mới được xây. Có đúng 5 cấp từ Nhà cấp 1 đến Khách sạn. Ván cũ giữ luật màu vùng và thưởng +${formatMoney(150)} và tăng tiền thuê!</p>
+  <p><b>Bàn cờ:</b> 34 tỉnh, thành Việt Nam (52 ô, mỗi tỉnh một ô đất). Ván mới: vốn 500 triệu–1 tỷ; đất giá 85–340 triệu tiền game.</p>
+  <p><b>Đấu giá:</b> Chủ phòng chọn bật/tắt lúc tạo phòng. Tắt thì từ chối mua là đất vẫn trống, không đấu giá.</p><p><b>Khu vực con:</b> Ván mới có một giá mua và một chủ cho mỗi tỉnh.</p>
+  <p><b>Xây nhà &amp; Combo Vùng:</b> Ván mới cần sở hữu ít nhất 3 ô cùng màu chưa cầm cố mới được xây. Có đúng 5 cấp từ Nhà cấp 1 đến Khách sạn. Ván cũ giữ luật màu vùng và thưởng +${formatMoney(150)} và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả ${formatMoney(50)}/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng (phòng online: chỉ người tới lượt trả lời) và nhiều thẻ Việt Nam vui nhộn.</p>
   <p><b>Cơ hội, Khí vận &amp; vé số:</b> Bàn mới có 4 ô Cơ hội, 4 ô Khí vận và 3 cửa hàng vé số.</p><p><b>Vòng quay Lì xì:</b> Thẻ Cơ hội có thể mở vòng quay cho cả bàn. Bạn nhận hoặc gửi 5, 10 hay 15 triệu mỗi người, giới hạn theo số dư.</p><p><b>Thiếu tiền:</b> Chỉ bán được đất chưa xây; đất đã nâng vẫn cầm cố, giữ nhà nhưng ngừng thu thuê tới khi chuộc. Khi hết cách xoay tài sản, có thể hỏi vay trước lúc phá sản.</p><p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ ${formatMoneyRange(15,60)}. Trộn lại khi hết bộ.</p>

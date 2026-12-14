@@ -506,7 +506,7 @@ function resolveDebt(p){
   enqueueDebt(p);
 }
 function checkRegionComboBonus(pi,color){
-  if(usesLots()||getActiveMode()!=='vn63'||!color)return;
+  if(usesColorSets()||usesLots()||getActiveMode()!=='vn63'||!color)return;
   game.regionBonusClaimed=game.regionBonusClaimed||{};
   if(game.regionBonusClaimed[color])return;
   if(ownsFullRegion(pi,color)){
@@ -544,10 +544,11 @@ function buy(doBuy,fromNet=false,subIdx=1){
     else{game.phase='done';render();persist();}
     return;
   }
+  if(usesColorSets()&&(game.owners[i]!==null||p.noBuyTurn))return;
   let price=d[1]==='property'?tilePurchasePrice(i,sIdx):d[2];
   if(doBuy&&p.cash>=price){
     p.cash-=price;p.properties.push(i);game.owners[i]=game.turn;
-    if(d[1]==='property'){
+    if(d[1]==='property'&&!usesColorSets()){
       game.subAreas=game.subAreas||{};
       game.subAreas[i]=sIdx;
       let subs=getSubAreas(i);

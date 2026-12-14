@@ -75,7 +75,7 @@ function renderBoard(b,state=null){
   board.forEach((d,i)=>{
     let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
-    if((board===VN63_DATA||board===VN34_DATA||board===VN34_COLOR_DATA||board===VN34_BELL_DATA)&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
+    if((usesColorSets(state)||board===VN63_DATA||board===VN34_DATA)&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
     if(photoTiles.has(i))x.dataset.landmarkPhoto=String(i);
     x.style.cssText=posStyle(i,len);
     const splits=usesLots(state)&&d[1]==='property';
@@ -98,6 +98,10 @@ function renderBoard(b,state=null){
     const owner=usesColorSets(state)&&d[1]==='property'&&own!=null?state.players[own]:null;
     const ownerBadge=owner?`<span class="tile-owner-avatar" title="Chủ đất: ${esc(owner.name)}" aria-label="Chủ đất: ${esc(owner.name)}" role="img">${charMediaInner(getCharacter(owner.charId))}</span>`:'';
     if(owner){
+      if(!state.mortgaged[i]&&colorSetOwned(d[3],own,state).length>=3){
+        x.classList.add('tile-set-complete');
+        x.title+=' · Đủ bộ cùng màu để xây nhà';
+      }
       x.title+=` · Chủ đất: ${owner.name}`;
       x.dataset.ownerEdge=i<=side?'above':i<=side*2?'right':i<=side*3?'below':'left';
     }
@@ -272,7 +276,16 @@ function provinceLotPreview(i,state){
     return `<span class="tile-lot${owner?' tile-lot-owned':''}${mortgage?' tile-lot-mortgaged':''}" aria-label="${esc(description)}" role="img" title="${esc(description)}">${owner?charMediaInner(getCharacter(owner.charId)):''}</span>`;
   }).join('');
 }
-function makeBoard(){renderBoard($('#board'),game)}
+function makeBoard(){
+  renderBoard($('#board'),game);
+  const label=$('#modal:not(.hidden) [data-property-owner]');
+  if(!label||!usesColorSets())return;
+  const tile=Number(label.dataset.propertyOwner);
+  if(activeBoard()[tile]?.[1]!=='property')return;
+  const owner=game?.owners[tile];
+  const name=owner==null?'Còn trống':game.players[owner]?.name||'Đã có chủ';
+  if(label.textContent!==name)label.textContent=name;
+}
 
 function renderRegionSvg(name,colorKey){
   let col=COLORS[colorKey]||'#0284c7';
@@ -377,6 +390,32 @@ function showPropertyPurchase(i,selected){
   draw();
 }
 
+function recordPropertyEvent(i,type,player,amount,recipient=''){
+  if(!game||assetEntry(i)?.[1]!=='property'||!player)return;
+  const events=(game.propertyEvents??={});
+  const tile=(events[i]??={});
+  if(type==='redeem'){delete tile.pledge;return;}
+  tile[type]={name:player.name,amount,recipient};
+}
+function propertyEventHtml(i){
+  if(!game)return '';
+  const tile=game.propertyEvents?.[i],own=game.owners[i];
+  const pledge=game.mortgaged[i]?(tile?.pledge||{name:game.players[own]?.name}):null;
+  const sale=tile?.sale,trade=tile?.trade;
+  const info=(label,record)=>`<div><strong>${label}: ${esc(record.name||'Không rõ')}</strong>${record.recipient?` <span>→ ${esc(record.recipient)}</span>`:''}${Number.isFinite(record.amount)?` <span>· ${formatMoney(record.amount)}</span>`:''}</div>`;
+  return pledge||sale||trade?`<section class="property-events" aria-label="Giao dịch của ô đất">
+    ${pledge?info('Đang cầm cố',pledge):''}
+    ${sale?info('Bán gần nhất',sale):''}
+    ${trade?info('Đổi gần nhất',trade):''}
+  </section>`:'';
+}
+function remainingHotelCost(i,level,discounts=0){
+  let total=0;
+  for(let next=level+1;next<=5;next++){
+    total+=Math.floor(provinceBuildCost(i,next)*(next-level<=discounts ? .5 : 1));
+  }
+  return total;
+}
 function showProvinceLots(i){
   const tile=activeBoard()[i],ids=lotsAt(i);
   const p=game?.players.find(p=>p.id===myId);
@@ -401,19 +440,25 @@ function showProvinceLots(i){
         <small>${esc(getSubAreas(i)[area])}</small>
         <small>Giá ${formatMoney(price)} · Thuê ${mortgaged?'tạm ngừng':formatMoney(rent)}</small>
       </div></div>
+      ${propertyEventHtml(id)}
       ${vacant&&canBuy?`<button type="button" class="green" ${p.cash<price?'disabled':''} aria-label="Mua lô ${LOT_TIER_NAMES[area]}" onclick="window.buySubArea(${area})">${p.cash<price?'Không đủ':'Mua lô'}</button>`
       :canTrade?`<button type="button" onclick="window.openOwnerTrade(${id})">Hỏi mua / Đổi</button>`:''}
     </div>`;
   }).join('');
   const selected=arrival?assetArea(arrival.asset):1;
   const region=REGION_NAMES[tile[3]]||'Việt Nam';
+  const upgrade=`<section class="province-upgrade" aria-label="Xây nhà"><h3>🏠 Xây nhà</h3>
+      <p><b>${LOT_BUILD_NAMES[level]}</b> · Bạn sở hữu <b>${ownCount}/3 lô</b>.</p>
+      <p class="small">Chi phí xây còn lại đến Khách sạn: <b>${formatMoney(remainingHotelCost(i,level,ownCount===3?p?.buildDiscount:0))}</b></p>
+      ${ready?`<button type="button" class="green" onclick="window.build(${i});window.refreshProvince(${i})"><span>Nâng lên ${LOT_BUILD_NAMES[next]}</span><b>${formatMoney(Math.floor(provinceBuildCost(i,next)*(p?.buildDiscount>0?.5:1)))}</b></button>`:`<p class="small">${level>=5?'Đã nâng tối đa.':ownCount<3?'Sở hữu cả 3 lô để xây.':ids.some(n=>game.mortgaged[n])?'Chuộc các lô cầm cố trước khi xây.':'Chờ tới lượt của bạn để xây.'}</p>`}
+    </section>`;
   showModal(`<header class="purchase-head"><p class="purchase-region">${esc(region)}</p><h2 id="purchaseTitle">${esc(tile[0])}</h2></header>
+    ${ready?upgrade:''}
     ${renderLandmarkPhoto(tile,selected,true)}
     ${arrival?`<p class="province-landing">Bạn đáp lô <b>${LOT_TIER_NAMES[selected]}</b>${arrival.paid?` · Đã trả thuê ${formatMoney(arrival.paid)}`:''}.</p>`:''}
     <section class="province-lots">${rooms}</section>
-    <p class="small province-rule"><b>${LOT_BUILD_NAMES[level]}</b> · Bạn sở hữu <b>${ownCount}/3 lô</b> ở tỉnh này. Chỉ xây khi cả 3 lô cùng thuộc một người và không lô nào đang cầm cố.</p>
+    ${ready?'':upgrade}
     ${canBuy?`<p class="small">Bạn đang có <b>${formatMoney(p.cash)}</b>.</p>`:''}
-    ${ready?`<button type="button" class="green" onclick="window.build(${i});window.refreshProvince(${i})">Nâng lên ${LOT_BUILD_NAMES[next]} · ${formatMoney(provinceBuildCost(i,next))}</button>`:''}
     ${canBuy?`<button type="button" onclick="window.buyDecline()">${auctionOn()?'Đưa một lô trống ra đấu giá':'Bỏ qua'}</button>`:''}`
   ,'purchase-sheet');
   if(canBuy)$('#dialog').dataset.purchaseTile=String(i);
@@ -428,17 +473,27 @@ function showTileDetail(i,isBuyPrompt=false){
   if(d[1]==='property'&&usesColorSets()){
     const owner=game?.owners[i], pi=game?.players.findIndex(p=>p.id===myId)??-1;
     const ready=pi>=0&&game.started&&game.turn===pi&&!game.pending&&!game.trade&&!game.auction&&owner===pi&&!game.mortgaged[i]&&ownsSet(pi,d[3])&&game.houses[i]<5;
-    const buyHere=pi>=0&&game.started&&game.turn===pi&&game.phase==='buy'&&current().pos===i&&owner===null;
+    const buyHere=pi>=0&&game.started&&game.turn===pi&&game.phase==='buy'&&!current().out&&current().pos===i&&owner===null;
     const owned=pi>=0?colorSetOwned(d[3],pi).length:0;
     const level=game?.houses[i]||0, price=d[2];
+    const cost=ready?Math.floor(provinceBuildCost(i,level+1)*(game.players[pi].buildDiscount>0?.5:1)):0;
+    const upgrade=`<section class="province-upgrade" aria-label="Xây nhà"><h3>🏠 Xây nhà</h3>
+      <p><b>${LOT_BUILD_NAMES[level]}</b> · Bạn có <b>${Math.min(owned,3)}/3 ô cùng màu</b>.</p>
+      <p class="small">Chi phí xây còn lại đến Khách sạn: <b>${formatMoney(remainingHotelCost(i,level,pi>=0&&owner===pi?game.players[pi].buildDiscount:0))}</b></p>
+      ${ready?`<button type="button" class="green" onclick="window.build(${i});window.closePropertyDetail()" ${game.players[pi].cash<cost?'disabled':''}><span>Nâng lên ${LOT_BUILD_NAMES[level+1]}</span><b>${formatMoney(cost)}</b></button>${game.players[pi].cash<cost?'<p class="small">Chưa đủ tiền để nâng cấp.</p>':''}`:`<p class="small">${level>=5?'Đã nâng tối đa.':owner!==pi?'Bạn chưa sở hữu ô này.':!ownsSet(pi,d[3])?'Cần đủ 3 ô cùng màu, không cầm cố.':'Chờ tới lượt của bạn để xây.'}</p>`}
+    </section>`;
     showModal(`<h2 id="purchaseTitle">${esc(d[0])}</h2>
+
+      ${ready?upgrade:''}
       ${renderLandmarkPhoto(d,1,true)}
       <p class="purchase-region"><i style="--region-color:${COLORS[d[3]]}"></i> Bộ ${esc(REGION_NAMES[d[3]])} · Bạn có ${Math.min(owned,3)}/3 ô để xây</p>
       <p class="small">${colorSetMembers(d[3]).map(j=>esc(b[j][0])).join(' · ')}</p>
       <p>Giá <b>${formatMoney(price)}</b> · Thuê ${game?.mortgaged[i]?'tạm ngừng':formatMoney(quoteRent(i,1,level,{set:owner!=null&&ownsSet(owner,d[3])}))}</p>
-      <p>Chủ: <b>${owner==null?'Còn trống':esc(game.players[owner].name)}</b> · ${LOT_BUILD_NAMES[level]}</p>
+      <p>Chủ: <b data-property-owner="${i}">${owner==null?'Còn trống':esc(game.players[owner].name)}</b> · ${LOT_BUILD_NAMES[level]}</p>
+      ${propertyEventHtml(i)}
       ${buyHere?`<button type="button" class="primary" onclick="window.buySubArea(1)" ${current().cash<price?'disabled':''}>Mua ${formatMoney(price)}</button> <button type="button" onclick="window.buyDecline()">${auctionOn()?'Đưa ra đấu giá':'Bỏ qua'}</button>`:''}
-      ${ready?`<button type="button" class="green" onclick="window.build(${i});window.closePropertyDetail()">Nâng lên ${LOT_BUILD_NAMES[level+1]}</button>`:''}
+
+      ${ready?'':upgrade}
     `,'purchase-sheet');
     if(buyHere)$('#dialog').dataset.purchaseTile=String(i);else delete $('#dialog').dataset.purchaseTile;
     return;
@@ -489,7 +544,7 @@ function showTileDetail(i,isBuyPrompt=false){
   let buyPrice=d[1]==='property'?tilePurchasePrice(i,activeSub):d[2];
   let me=myPlayer();
   let canAfford=!!me&&me.cash>=buyPrice;
-  let chosenLabel=own!=null&&d[1]==='property'?`<span class="badge">Khu vực: ${esc(getSubAreas(i)[activeSub])} (${factor}x)</span>`:'';
+  let chosenLabel=own!=null&&d[1]==='property'?`<span class="badge">Khu vực: ${esc(getSubAreas(i)[activeSub])} (${subAreaFactor(i)}x)</span>`:'';
   let buyBtns=canBuyHere
     ?`<div class="formrow buy-footer">
         <button type="button" class="primary" ${canAfford?'':'disabled'} onclick="window.buySubArea(${activeSub})">${canAfford?`Mua ${formatMoney(buyPrice)} · còn ${formatMoney(me.cash-buyPrice)}`:`Không đủ ${formatMoney(buyPrice)} (có ${formatMoney(me?me.cash:0)})`}</button>
@@ -499,6 +554,7 @@ function showTileDetail(i,isBuyPrompt=false){
 
   showModal(`
     ${hero}
+    ${propertyEventHtml(i)}
     <div class="detail-meta">
       <span class="badge" style="border-color:${COLORS[d[3]]||'#94a3b8'}">${esc(REGION_NAMES[d[3]]||'Tiện ích')}</span>
       <span class="badge">Giá gốc: ${formatMoney(d[2])}</span>

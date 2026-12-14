@@ -90,7 +90,7 @@ function connect(code,host){
       isConnecting=false;
       clearTimeout(connectTimer);connectTimer=null;
       newGame(0,'normal',myName,colors[0],true);
-      log(`Phòng ${room} đã mở (${boardTitle()} · ${boardLen()} ô · đấu giá ${selectedAuction?'BẬT':'TẮT'}). Xác nhận nhân vật rồi bắt đầu, hoặc gửi link mời bạn bè (1/${MAX_PLAYERS}).`);
+      log(`Phòng ${room} đã mở (đấu giá ${selectedAuction?'BẬT':'TẮT'}). Xác nhận nhân vật rồi bắt đầu, hoặc gửi link mời bạn bè (1/${MAX_PLAYERS}).`);
       render();
       $('#onlineInfo').textContent=`Mã phòng ${room} · 1/${MAX_PLAYERS}`;
       sendNet({type:'hello',id:myId,name:myName,host:true,charId:selectedCharId});
@@ -199,6 +199,7 @@ function handleNet(q){
     let joinedPlayer=game.players.find(p=>p.id===q.id);
     sendNet({type:'hello_ack',to:q.id,host:myId,charId:joinedPlayer?.charId||''});
     broadcastState();
+    if(existing)sendRoomHistory(q.id);
     $('#onlineInfo').textContent=`Mã phòng ${room} · ${game.players.length}/${MAX_PLAYERS}`;
     render();
   }else if(q.type==='character_confirm'&&isHost){
@@ -255,6 +256,9 @@ function handleNet(q){
     $('#lobby').classList.add('hidden');
     $('#game').classList.remove('hidden');
     render();
+  }else if(q.type==='match_history'&&!isHost&&q.to===myId&&game?.historyId&&game.historyId===q.historyId){
+    if(!Number.isSafeInteger(q.seq)||q.seq<1||!Array.isArray(q.entries)||q.entries.length>60)return;
+    rememberHistory(q.seq,q.entries);renderLog();
   }else if(q.type==='chat'){
     if(q.id!==myId)appendChat(q.name,q.text);
   }else if(q.type==='action'&&isHost){
@@ -287,8 +291,10 @@ function hostAction(q){
     if(q.action==='spinstart')settleStartingCashSpin(q.id,q.value);
     return;
   }
+  if(q.action==='bankrupt'){finishDeclaredBankruptcy(q.id,q.value);return;}
   let idx=game.players.findIndex(p=>p.id===q.id);
   if(idx<0||idx!==game.turn)return;
+  if(turnClockExpired()&&['roll','buy','pass','extraroll','travel','jail','payjail','usecard','build','mortgage'].includes(q.action)){turnClockPulse();return;}
   if(['lottery','lixi','debt_sale','debt_loan'].includes(game.pending?.kind)||game.phase==='defeat')return;
   if(game.auction?.kind==='debt'&&q.action!=='bid'&&q.action!=='auctionpass')return;
   if(q.action==='roll')roll(true);
@@ -357,12 +363,12 @@ $('#auctionOnBtn')?.addEventListener('click',()=>selectAuction(true));
 $('#auctionOffBtn')?.addEventListener('click',()=>selectAuction(false));
 
 $('#rulesBtn').onclick=()=>showModal(`<h2>Luật chơi Cờ Tỷ Phú</h2>
-  <p><b>Bàn cờ:</b> 34 tỉnh, thành Việt Nam (52 ô, mỗi tỉnh một ô đất). Ván mới: vốn 500 triệu–1 tỷ; đất giá 85–340 triệu tiền game.</p>
+  <p><b>Bàn cờ:</b> Chọn 34 tỉnh, thành (52 ô) hoặc 63 tỉnh, thành (84 ô, theo bản đồ trước sắp xếp). Mỗi tỉnh một ô đất; vốn 500 triệu–1 tỷ tiền game.</p>
   <p><b>Đấu giá:</b> Chủ phòng chọn bật/tắt lúc tạo phòng. Tắt thì từ chối mua là đất vẫn trống, không đấu giá.</p><p><b>Khu vực con:</b> Ván mới có một giá mua và một chủ cho mỗi tỉnh.</p>
-  <p><b>Xây nhà &amp; Combo Vùng:</b> Ván mới cần sở hữu ít nhất 3 ô cùng màu chưa cầm cố mới được xây. Có đúng 5 cấp từ Nhà cấp 1 đến Khách sạn. Ván cũ giữ luật màu vùng và thưởng +${formatMoney(150)} và tăng tiền thuê!</p>
+  <p><b>Xây nhà &amp; Combo Vùng:</b> Ván mới cần sở hữu ít nhất 3 ô cùng màu chưa cầm cố mới được xây. Có đúng 5 cấp từ Nhà cấp 1 đến Khách sạn. Tiền thuê tăng theo cấp; Khách sạn thu 80% giá đất trước hiệu ứng sự kiện. Ván cũ giữ luật màu vùng và thưởng +${formatMoney(150)} và tăng tiền thuê!</p>
   <p><b>Tù · Kỳ nghỉ · Du lịch · Xúc xắc đôi:</b> Vào tù giam tối đa 3 lượt, đổ đôi ra ngay đi tiếp, hết 3 lượt tự ra (trả ${formatMoney(50)}/thẻ ra tù vẫn dùng được); đáp ô Kỳ nghỉ mất 1 lượt; đáp ô Du lịch chọn bay tới ô bất kỳ; đổ xúc xắc đôi được đổ tiếp, đôi 3 lần liên tiếp vào tù.</p>
   <p><b>Mini-game &amp; Thẻ mới:</b> Ô Cơ hội/Khí vận có 160+ câu đố (10 môn học), Thách đấu chỉ định, Oẳn tù tì, Rung chuông vàng (bất ngờ cuối lượt: cả bàn thi; đáp ô chuông: chỉ người đáp ô trả lời) và nhiều thẻ Việt Nam vui nhộn.</p>
-  <p><b>Cơ hội, Khí vận &amp; vé số:</b> Bàn mới có 3 ô Cơ hội, 4 ô Khí vận, 3 cửa hàng vé số và 1 ô Rung chuông vàng.</p><p><b>Vòng quay Lì xì:</b> Thẻ Cơ hội có thể mở vòng quay cho cả bàn. Bạn nhận hoặc gửi 5, 10 hay 15 triệu mỗi người, giới hạn theo số dư.</p><p><b>Thiếu tiền:</b> Chỉ bán được đất chưa xây; đất đã nâng vẫn cầm cố, giữ nhà nhưng ngừng thu thuê tới khi chuộc. Khi hết cách xoay tài sản, có thể hỏi vay trước lúc phá sản.</p><p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ ${formatMoneyRange(15,60)}. Trộn lại khi hết bộ.</p>
+  <p><b>Cơ hội, Khí vận &amp; vé số:</b> Cả hai bản đồ đều có ô Cơ hội, Khí vận, cửa hàng vé số và ô Rung chuông vàng.</p><p><b>Vòng quay Lì xì:</b> Thẻ Cơ hội có thể mở vòng quay cho cả bàn. Bạn nhận hoặc gửi 5, 10 hay 15 triệu mỗi người, giới hạn theo số dư.</p><p><b>Thiếu tiền:</b> Chỉ bán được đất chưa xây; đất đã nâng vẫn cầm cố, giữ nhà nhưng ngừng thu thuê tới khi chuộc. Khi hết cách xoay tài sản, có thể hỏi vay trước lúc phá sản.</p><p><b>Nhân phẩm:</b> 10 thẻ may và 10 thẻ xui, mỗi thẻ cộng hoặc trừ ${formatMoneyRange(15,60)}. Trộn lại khi hết bộ.</p>
   <p><b>Phòng trực tuyến (2–8 người):</b> Host làm trọng tài; mọi người xác nhận nhân vật riêng trong phòng chờ rồi chủ phòng mới bắt đầu; đáp án mini-game &amp; Swap ABCD chỉ host giữ.</p>`);
 $('#createRoom').onclick=()=>{let c=randomCode();$('#roomCode').value=c;connect(c,true)};
 $('#joinRoom').onclick=()=>{

@@ -51,8 +51,11 @@ function finishLixi(q){
   const budget=others.length?Math.min(face.amount,Math.floor(available(drawer)/others.length)):0;
   const transfers=others.map(({p,i})=>({i,amount:face.receive?Math.min(face.amount,available(p)):budget}));
   const total=transfers.reduce((s,x)=>s+x.amount,0);
-  for(const {i,amount} of transfers)game.players[i].cash+=face.receive?-amount:amount;
-  drawer.cash+=face.receive?total:-total;
+  for(const {i,amount} of transfers){
+    if(face.receive)chargeCash(game.players[i],amount,'Lì xì cho '+drawer.name);
+    else game.players[i].cash+=amount;
+  }
+  if(face.receive)drawer.cash+=total;else chargeCash(drawer,total,'Lì xì cả phòng');
   q.stage='result';q.total=total;q.transfers=transfers;
   q.durationMs=LIXI_RESULT_MS;q.endsAt=Date.now()+LIXI_RESULT_MS;
   log(`🧧 ${drawer.name} ${face.receive?'nhận':'gửi'} tổng ${formatMoney(total)} tiền lì xì (mức quay ${formatMoney(face.amount)}/người).`);

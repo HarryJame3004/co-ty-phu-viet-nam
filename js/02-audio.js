@@ -42,6 +42,7 @@ initBgMusic();
 
 // === Hiệu ứng pháo giấy & lì xì (CSS/JS thuần) ===
 function launchConfetti(kind='fest'){
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
   let old=document.querySelector('.confetti-layer');
   if(old)old.remove();
   let layer=el('div','confetti-layer');
@@ -63,11 +64,12 @@ function launchConfetti(kind='fest'){
   setTimeout(()=>layer.remove(),2500);
 }
 
-function triggerConfettiEvent(kind='fest'){
-  launchConfetti(kind);
+function triggerConfettiEvent(kind='fest',winnerId=null){
+  if(winnerId===null||winnerId===myId)launchConfetti(kind);
   if(game){
     game.confettiSeq=(game.confettiSeq||0)+1;
     game.confettiKind=kind;
+    game.confettiWinnerId=winnerId;
     lastConfettiSeq=game.confettiSeq;
   }
 }
@@ -171,6 +173,64 @@ function toast(t){
   let a=$('#toast');a.textContent=t;a.classList.remove('hidden');
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>a.classList.add('hidden'),2600);
 }
-function log(t){if(!game)return;game.log.unshift(t);game.log=game.log.slice(0,90);renderLog()}
-function renderLog(){let n=$('#log');if(n&&game)n.innerHTML=game.log.map(x=>`<div>${esc(x)}</div>`).join('')}
+// Keep full history locally; only the newest 90 lines ride along with regular room state.
+let historyMatch='',historyLines=new Map(),historyRevision=0,paintedHistory='';
+function matchHistory(){
+  if(historyMatch!==game.historyId){historyMatch=game.historyId;historyLines=new Map();historyRevision++;paintedHistory='';}
+  return historyLines;
+}
+function rememberHistory(seq,entries){
+  const history=matchHistory();
+  entries.forEach((line,i)=>{
+    const id=seq+i;
+    if(typeof line==='string'&&Number.isSafeInteger(id)&&id>0&&!history.has(id)){
+      history.set(id,line);historyRevision++;
+    }
+  });
+}
+function sendRoomHistory(to){
+  if(!game?.historyId)return;
+  const entries=[...matchHistory().entries()].sort((a,b)=>a[0]-b[0]);
+  for(let i=0;i<entries.length;i+=60){
+    const chunk=entries.slice(i,i+60);
+    sendNet({type:'match_history',historyId:game.historyId,to,seq:chunk[0][0],entries:chunk.map(x=>x[1])});
+  }
+}
+function log(t){
+  if(!game)return;
+  game.log??=[];
+  game.log.unshift(t);game.log=game.log.slice(0,90);
+  if(game.historyId){game.historySeq=(game.historySeq||0)+1;rememberHistory(game.historySeq,[t]);}
+  renderLog();
+}
+function chargeCash(p,amount,why){
+  if(!amount)return;
+  p.cash-=amount;
+  const text='−'+formatMoney(amount)+' · '+why;
+  p.lastDebit={text,at:Date.now()};
+  log('💸 '+p.name+': '+text);
+}
+let debitUiTimer=null;
+function renderDebitUi(p){
+  const badge=$('#myDebit'),debit=p?.lastDebit;
+  if(!badge)return;
+  clearTimeout(debitUiTimer);
+  let age=debit?Math.max(0,Date.now()-debit.at):Infinity;
+  badge.hidden=age>=9000;
+  if(!badge.hidden){badge.textContent=debit.text;debitUiTimer=setTimeout(()=>{badge.hidden=true;},9000-age)}
+}
+function renderLog(){
+  const n=$('#log');
+  if(!n||!game)return;
+  if(game.historyId&&game.historySeq&&game.log?.length)
+    rememberHistory(game.historySeq-game.log.length+1,[...game.log].reverse());
+  if(!n.closest('.tab-open'))return;
+  const lines=game.historyId?[...matchHistory()].sort((a,b)=>b[0]-a[0]).map(x=>x[1]):game.log||[];
+  const key=game.historyId?game.historyId+':'+historyRevision:JSON.stringify(lines);
+  if(paintedHistory===key)return;
+  paintedHistory=key;
+  const readingOlder=n.scrollTop>18,oldHeight=n.scrollHeight;
+  n.innerHTML=lines.length?lines.map(x=>`<div${x.startsWith('💸 ')?' class="history-debit"':''}>${esc(x)}</div>`).join(''):'<p class="small">Chưa có sự kiện trong ván.</p>';
+  if(readingOlder)n.scrollTop+=n.scrollHeight-oldHeight;
+}
 function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

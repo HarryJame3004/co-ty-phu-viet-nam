@@ -63,7 +63,7 @@ const NHAN_PHAM_EVENTS=[
 const nhanPhamBags=new WeakMap();
 const nhanPhamDeck=NHAN_PHAM_EVENTS.map(([description,amount,art])=>[
   `${amount>0?'Hên':'Xui'} · ${description}: ${amount>0?'+':''}${amount}₫`,
-  p=>{p.cash+=amount},art
+  p=>{if(amount<0)chargeCash(p,-amount,description);else p.cash+=amount},art
 ]);
 
 function takeNhanPhamCard(state){
@@ -85,6 +85,7 @@ const decks={
     ['Sổ đỏ thần tốc: được giảm 50% tiền xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Cò đất: bán 1 đất chưa xây nhà cho ngân hàng giá 1.5×!',(p,pi)=>startBrokerSell(pi),'broker'],
     ['Vòng quay Lì xì: cả bàn cùng xem. Bạn sẽ nhận lì xì từ mọi người, hoặc lì xì lại cho mọi người!',(p,pi)=>startLixi(pi),'gift'],
+    ['Gói bánh chưng: ghi nhớ 3 món rồi xếp lại đúng thứ tự. Chơi miễn phí, đúng nhận 28₫.',(p,pi)=>startNeighborhoodFun('wrap',pi),'momfood'],
     ['Hàng xóm tốt bụng: nhận 1 khiên miễn tiền thuê 1 lần',p=>{p.rentShield=(p.rentShield||0)+1},'shield'],
     ['Đặc sản quê nhà: nhận 25₫ cho mỗi bất động sản đang giữ (tối thiểu 50₫)',p=>{let bonus=Math.max(50,p.properties.length*25);p.cash+=bonus;log(`🎁 ${p.name} nhận ${formatMoney(bonus)} tiền đặc sản quê nhà.`)},'specialty'],
     ['Gặp quý nhân: nhận thẻ thoát tù miễn phí + 100₫ lì xì!',p=>{p.jailCards++;p.cash+=100;if(p.jail){p.jail=0;log(`✨ ${p.name} được quý nhân giúp ra tù ngay!`)}},'noble'],
@@ -97,12 +98,12 @@ const decks={
     ['Lương về đúng hẹn: nhận 120₫, chuẩn bị đi mua đất!',p=>{p.cash+=120},'salary'],
     ['Mẹ gửi thùng đồ ăn quê lên phố: tiết kiệm được 80₫',p=>{p.cash+=80},'momfood'],
     ['Bị chó rượt chạy thục mạng: tiến nhanh thêm 3 ô!',async p=>await moveForwardSteps(p,3),'dog'],
-    ['Mưa rào bất chợt: cả phòng mỗi người mất 20₫ mua áo mưa',()=>{game.players.forEach(x=>{if(!x.out){x.cash-=20;resolveDebt(x)}})},'rain'],
+    ['Mưa rào bất chợt: cả phòng mỗi người mất 20₫ mua áo mưa',()=>{game.players.forEach(x=>{if(!x.out){chargeCash(x,20,'Mua áo mưa');resolveDebt(x)}})},'rain'],
     ['Lạc đường vào hẻm cụt: đi lùi 3 ô',p=>moveBack(p,3),'lost'],
     ['Kẹt xe giờ tan tầm: mất 1 lượt đứng chờ',p=>{p.skipTurns=(p.skipTurns||0)+1},'traffic'],
-    ['Mất điện thoại ngoài bến xe: mất 100₫',p=>{p.cash-=100},'phone'],
+    ['Mất điện thoại ngoài bến xe: mất 100₫',p=>{chargeCash(p,100,'Mất điện thoại')},'phone'],
     ['Quên ví ở nhà: lượt này không mua được đất mới',p=>{p.noBuyTurn=true},'wallet'],
-    ['Té xe nhẹ trước ngõ: trả 60₫ tiền sửa xe',p=>{p.cash-=60},'crash'],
+    ['Té xe nhẹ trước ngõ: trả 60₫ tiền sửa xe',p=>{chargeCash(p,60,'Sửa xe')},'crash'],
     ['Săn sale 0 đồng thành công: lời ngay 60₫',p=>{p.cash+=60},'gift'],
     ['Đi thẳng đến Trạm khởi hành, nhận tiền qua Trạm',p=>{p.pos=0;p.cash+=game.pass;triggerConfettiEvent('fest')},'home'],
     ['Tiến đến địa điểm trung tâm (Nguyễn Huệ / TP.HCM)',async p=>await moveTo(p,findFeatureTile()),'station'],
@@ -110,20 +111,21 @@ const decks={
     ['Vào tù ngay, không qua Trạm',()=>sendJail(game.turn),'jail']
   ],
   luck:[
-    ['Trúng vé số xóm: cả phòng mỗi người góp bạn 30₫!',p=>{game.players.forEach((x,i)=>{if(i!==game.turn&&!x.out){x.cash-=30;p.cash+=30;resolveDebt(x)}});triggerConfettiEvent('fest')},'lottery'],
-    ['Bão lũ tốc mái: trả 100₫ sửa nhà (chưa có nhà chỉ trả 25₫)',p=>{let hasHouse=p.properties.some(i=>game.houses[i]>0);p.cash-=hasHouse?100:25},'storm'],
-    ['Hít bụi viêm phổi nhập viện: mất 1 lượt + viện phí 80₫',p=>{p.skipTurns=(p.skipTurns||0)+1;p.cash-=80},'hospital'],
-    ['Ngộ độc trà sữa trân châu: mất 50₫ và đi lùi 2 ô',p=>{p.cash-=50;moveBack(p,2)},'milktea'],
+    ['Trúng vé số xóm: cả phòng mỗi người góp bạn 30₫!',p=>{game.players.forEach((x,i)=>{if(i!==game.turn&&!x.out){chargeCash(x,30,'Góp thưởng vé số xóm');p.cash+=30;resolveDebt(x)}});triggerConfettiEvent('fest')},'lottery'],
+    ['Bão lũ tốc mái: trả 100₫ sửa nhà (chưa có nhà chỉ trả 25₫)',p=>{let hasHouse=p.properties.some(i=>game.houses[i]>0);chargeCash(p,hasHouse?100:25,'Sửa nhà sau bão')},'storm'],
+    ['Chợ nổi chia quà: bán hết giỏ hàng hoặc chia phần với người còn ít tiền nhất. Không mất tiền.',(p,pi)=>startNeighborhoodFun('gift',pi),'specialty'],
+    ['Hít bụi viêm phổi nhập viện: mất 1 lượt + viện phí 80₫',p=>{p.skipTurns=(p.skipTurns||0)+1;chargeCash(p,80,'Viện phí')},'hospital'],
+    ['Ngộ độc trà sữa trân châu: mất 50₫ và đi lùi 2 ô',p=>{chargeCash(p,50,'Ngộ độc trà sữa');moveBack(p,2)},'milktea'],
     ['Say nắng giữa trưa hè: nghỉ 1 lượt uống nước mía',p=>{p.skipTurns=(p.skipTurns||0)+1},'sun'],
-    ['Mưa ngập chết máy xe: mất 70₫ sửa bugi + mất 1 lượt',p=>{p.cash-=70;p.skipTurns=(p.skipTurns||0)+1},'flood'],
+    ['Mưa ngập chết máy xe: mất 70₫ sửa bugi + mất 1 lượt',p=>{chargeCash(p,70,'Sửa bugi do mưa ngập');p.skipTurns=(p.skipTurns||0)+1},'flood'],
     ['Kẹt thang máy chung cư: mất 1 lượt, được bồi thường ly nước 20₫',p=>{p.skipTurns=(p.skipTurns||0)+1;p.cash+=20},'elevator'],
-    ['Hết xăng giữa cầu: mất 35₫ dắt bộ và lùi 1 ô',p=>{p.cash-=35;moveBack(p,1)},'gas'],
-    ['Tiền điện tháng cao điểm tăng giá: nộp 55₫',p=>{p.cash-=55},'electric'],
-    ['Đứt cáp mất Wi-Fi: tốn 40₫ đăng ký gói 4G',p=>{p.cash-=40},'wifi'],
+    ['Hết xăng giữa cầu: mất 35₫ dắt bộ và lùi 1 ô',p=>{chargeCash(p,35,'Hết xăng');moveBack(p,1)},'gas'],
+    ['Tiền điện tháng cao điểm tăng giá: nộp 55₫',p=>{chargeCash(p,55,'Tiền điện')},'electric'],
+    ['Đứt cáp mất Wi-Fi: tốn 40₫ đăng ký gói 4G',p=>{chargeCash(p,40,'Mua gói 4G')},'wifi'],
     ['Hàng xóm hát karaoke tới khuya: mất ngủ nghỉ 1 lượt',p=>{p.skipTurns=(p.skipTurns||0)+1},'karaoke'],
     ['Trà đá vỉa hè gặp bạn cũ: nhận lì xì 50₫',p=>{p.cash+=50},'gift'],
     ['Shipper giao nhầm đơn hời: nhận 45₫ hoàn tiền',p=>{p.cash+=45},'gift'],
-    ['Đóng tiền rác & bảo vệ khu phố: nộp 30₫',p=>{p.cash-=30},'tax'],
+    ['Đóng tiền rác & bảo vệ khu phố: nộp 30₫',p=>{chargeCash(p,30,'Tiền rác và bảo vệ')},'tax'],
     ['XUI: Thẻ Swap tiền — đổi tiền mặt, chênh tối đa 400₫',()=>startSwap('cash'),'swap_cash'],
     ['HÊN: Thẻ Nhân phẩm — đổi một bất động sản với đối phương',()=>startSwap('land'),'swap_land'],
     ['XUI: Swap ABCD — cược 50–300₫, đoán sai mất nửa cược',()=>startSwap('abcd'),'swap_abcd'],
@@ -171,6 +173,7 @@ function startSwap(kind){
 function pendingUI(){
   let q=game.pending;if(!q)return '';
   if(q.kind==='lottery')return renderLotteryShop(q);
+  if(q.kind==='neighborhood')return renderNeighborhood(q);
   if(q.kind==='lixi')return renderLixi(q);
   if(q.kind==='debt_sale')return renderDebtRescue(q);
   if(q.kind==='debt_loan')return renderDebtLoan(q);
@@ -221,6 +224,7 @@ window.skipLandSwap=()=>submitPending('swap_skip');
 function hostPending(q){
   if((online&&!isHost)||!game?.pending||!q)return;
   if(game.pending.kind==='lottery'){hostLotteryPending(q);return;}
+  if(game.pending.kind==='neighborhood'){hostNeighborhoodPending(q);return;}
   if(game.pending.kind==='lixi'){hostLixiPending(q);return;}
   if(game.pending.kind==='debt_sale'){hostRescuePending(q);return;}
   if(game.pending.kind==='debt_loan'){hostDebtLoanPending(q);return;}
@@ -234,6 +238,7 @@ function hostPending(q){
       if(!Number.isInteger(t)||!brokerLots(idx).includes(t))return;
       let price=Math.round(landValue(t)*1.5);
       p.cash+=price;p.properties=p.properties.filter(v=>v!==t);
+      recordPropertyEvent(t,'sale',p,price,'Cò đất');
       game.owners[t]=null;game.mortgaged[t]=false;if(game.subAreas)delete game.subAreas[t];
       log(`🤝 ${p.name} bán ${assetName(t)} cho Cò đất được ${formatMoney(price)}!`);
       sfx('cash');moneyEffect(`+${formatMoney(price)}`);
@@ -258,11 +263,11 @@ function hostPending(q){
     if(data.guess===x.secret){
       let otherCash=game.players.filter((p,i)=>!p.out&&i!==x.player).map(p=>p.cash);
       let factor=bet===300&&otherCash.length&&a.cash<Math.min(...otherCash)?4:bet>=200?3:2;
-      if(b){a.cash-=bet;b.cash-=bet*factor;a.cash+=bet*(factor+1)}else a.cash+=bet*factor;
+      if(b)chargeCash(b,bet*factor,'Thua Swap ABCD');a.cash+=bet*factor;
       log(`Đoán đúng! ${a.name} thắng Swap ABCD hệ số x${factor} (cược ${formatMoney(bet)}).`);
       triggerConfettiEvent('fest');
     }else{
-      let loss=Math.ceil(bet/2);a.cash-=loss;if(b)b.cash+=loss;
+      let loss=Math.ceil(bet/2);chargeCash(a,loss,'Đoán sai Swap ABCD');if(b)b.cash+=loss;
       log(`Đoán sai! ${a.name} mất ${formatMoney(loss)} cho ${b?b.name:'ngân hàng'}.`);
     }
     resolveDebt(a);if(b)resolveDebt(b);checkWinner();game.pending=null;if(game.phase!=='winner')game.phase='done';
@@ -270,7 +275,7 @@ function hostPending(q){
     let t=data.target,a=game.players[idx],b=game.players[t];
     if(!validSwapTarget(t,idx))return;
     let delta=Math.min(400,Math.abs(a.cash-b.cash)),rich=a.cash>b.cash?a:b,poor=rich===a?b:a;
-    rich.cash-=delta;poor.cash+=delta;
+    chargeCash(rich,delta,'Chênh lệch Swap tiền');poor.cash+=delta;
     log(`Swap tiền: ${a.name} và ${b.name} đổi tiền mặt, giới hạn chênh lệch ${formatMoney(400)}.`);
     resolveDebt(a);resolveDebt(b);checkWinner();game.pending=null;if(game.phase!=='winner')game.phase='done';
   }else if(x.kind==='land'&&x.stage==='select'&&idx===x.player){
@@ -283,10 +288,11 @@ function hostPending(q){
       let diff=landValue(ia)-landValue(ib),comp=Math.max(0,Math.abs(diff)-150);
       let payer=diff>0?b:a,receiver=diff>0?a:b;
       if(payer.cash<comp){toast('Không đủ tiền bù chênh lệch.');return}
-      payer.cash-=comp;receiver.cash+=comp;
+      chargeCash(payer,comp,'Bù chênh lệch đổi đất Nhân phẩm');receiver.cash+=comp;
       a.properties=a.properties.filter(v=>v!==ia);a.properties.push(ib);
       b.properties=b.properties.filter(v=>v!==ib);b.properties.push(ia);
       game.owners[ia]=t;game.owners[ib]=idx;
+      recordPropertyEvent(ia,'trade',a,null,b.name);recordPropertyEvent(ib,'trade',b,null,a.name);
       log(`Nhân phẩm đổi ${assetName(ia)} ↔ ${assetName(ib)}${comp?`; bù ${formatMoney(comp)}`:''}.`);
     }else return;
     game.pending=null;game.phase='done';
@@ -364,7 +370,7 @@ function checkWinner(){
   if(game.players.length>=2&&alive.length===1){
     game.winner=alive[0];game.phase='winner';
     log(`${game.players[alive[0]].name} thắng ván!`);
-    sfx('win');triggerConfettiEvent('tet');
+    sfx('win');triggerConfettiEvent('tet',game.players[alive[0]].id);
     saveScore(game.players[alive[0]].name,game.round);
   }
 }
@@ -401,7 +407,11 @@ function nextTurn(fromNet=false){
       tet:moneyText('Mùa Tết sum vầy: mọi người qua Trạm nhận thêm +50₫ lì xì!')
     };
     log('Sự kiện công khai: '+news[ev]);
-    if(ev==='flood')game.players.forEach(p=>{if(!p.out&&p.pos!==0){p.cash-=20;resolveDebt(p)}});
+    if(ev==='flood'){
+      const payers=game.players.filter(p=>!p.out&&p.pos!==0);
+      game.floodCharge={amount:20,round:game.round,players:payers.map(p=>p.id)};
+      payers.forEach(p=>{chargeCash(p,20,'Phí bơm nước do mưa ngập');resolveDebt(p);});
+    }
     if(ev==='tet')triggerConfettiEvent('tet');
     game.eventRounds=1;
   }
@@ -450,7 +460,7 @@ function build(i,fromNet=false){
     const discount=p.buildDiscount>0;
     if(discount)cost=Math.floor(cost*.5);
     if(p.cash<cost)return toast(`Không đủ ${formatMoney(cost)} để nâng cấp.`);
-    p.cash-=cost;if(discount)p.buildDiscount--;
+    chargeCash(p,cost,'Nâng nhà '+assetName(i));if(discount)p.buildDiscount--;
     ids.forEach(n=>game.houses[n]=next);
     log(`${p.name} nâng ${activeBoard()[physical][0]} lên ${LOT_BUILD_NAMES[next]} (${formatMoney(cost)}).`);
     sfx('buy');render();persist();return;
@@ -463,7 +473,7 @@ function build(i,fromNet=false){
     if(next>5)return toast('Đã có khách sạn.');
     const cost=Math.floor(provinceBuildCost(i,next)*(p.buildDiscount>0?.5:1));
     if(p.cash<cost)return toast('Không đủ tiền xây nhà.');
-    p.cash-=cost;if(p.buildDiscount>0)p.buildDiscount--;
+    chargeCash(p,cost,'Nâng nhà '+assetName(i));if(p.buildDiscount>0)p.buildDiscount--;
     game.houses[i]=next;
     log(`${p.name} nâng ${d[0]} lên ${LOT_BUILD_NAMES[next]} (${formatMoney(cost)}).`);
     sfx('buy');render();persist();return;
@@ -478,7 +488,7 @@ function build(i,fromNet=false){
   let ids=p.properties.filter(x=>board[x][3]===d[3]),min=Math.min(...ids.map(x=>game.houses[x]));
   if(game.houses[i]!==min)return toast('Phải xây đều trên các ô cùng bộ/vùng.');
   if(game.houses[i]>=5)return toast('Đã có khách sạn.');
-  p.cash-=cost;
+  chargeCash(p,cost,'Nâng nhà '+assetName(i));
   if(usedDiscount)p.buildDiscount--;
   game.houses[i]++;
   log(`${p.name} xây ${game.houses[i]===5?'khách sạn':'nhà'} tại ${d[0]} (${formatMoney(cost)}${usedDiscount?' · dùng Sổ đỏ -50%':''}).`);
@@ -497,9 +507,12 @@ function mortgage(i,fromNet=false){
   if(game.mortgaged[i]){
     let cost=Math.ceil(landValue(i)*.55);
     if(p.cash<cost)return toast('Không đủ tiền chuộc.');
-    p.cash-=cost;game.mortgaged[i]=false;log(`${p.name} chuộc ${assetName(i)} với ${formatMoney(cost)}.`);
+    recordPropertyEvent(i,'redeem',p);
+    chargeCash(p,cost,'Chuộc '+assetName(i));game.mortgaged[i]=false;log(`${p.name} chuộc ${assetName(i)} với ${formatMoney(cost)}.`);
   }else{
-    game.mortgaged[i]=true;p.cash+=Math.floor(landValue(i)/2);p.mortgages=(p.mortgages||0)+1;
+    const amount=Math.floor(landValue(i)/2);
+    recordPropertyEvent(i,'pledge',p,amount);
+    game.mortgaged[i]=true;p.cash+=amount;p.mortgages=(p.mortgages||0)+1;
     log(`${p.name} thế chấp ${assetName(i)}, nhận ${formatMoney(Math.floor(landValue(i)/2))}.`);
   }
   render();persist();

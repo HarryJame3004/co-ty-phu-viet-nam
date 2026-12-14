@@ -39,6 +39,7 @@ function removeBankLot(pi,i){
 function bankBuyDebtLot(pi,i){
   if(!saleOptions(pi).includes(i))return false;
   const p=game.players[pi],amount=bankSaleValue(i);
+  recordPropertyEvent(i,'sale',p,amount,'Ngân hàng');
   removeBankLot(pi,i);p.cash+=amount;
   repayLoanFromCash(pi);
   log(`🏦 Ngân hàng mua lại đất trống ${assetName(i)} của ${p.name} với giá ${formatMoney(amount)}.`);
@@ -47,6 +48,7 @@ function bankBuyDebtLot(pi,i){
 function pledgeForDebt(pi,i){
   if(!mortgageOptions(pi).includes(i))return false;
   const p=game.players[pi],amount=Math.floor(landValue(i)/2);
+  recordPropertyEvent(i,'pledge',p,amount);
   game.mortgaged[i]=true;p.cash+=amount;p.mortgages=(p.mortgages||0)+1;
   repayLoanFromCash(pi);
   log(`🏦 ${p.name} cầm cố ${assetName(i)}, nhận ${formatMoney(amount)}. Nhà và khách sạn vẫn giữ nguyên.`);
@@ -58,16 +60,60 @@ function mayContinueWithZero(pi){
 }
 function restoreRescueTurn(context){
   game.turn=context.turnOwner;game.phase=context.resumePhase;
-  if(current()?.out){game.extraRoll=false;if(game.phase==='roll')game.phase='done';}
+  if(current()?.out){game.extraRoll=false;if(['roll','buy'].includes(game.phase))game.phase='done';}
 }
-function insolvencyLoss(pi){
+function insolvencyLoss(pi,voluntary=false){
   const p=game.players[pi];
   if(!p||p.out)return;
   p.out=true;
   closeDebtLoansFor(pi);
   for(const i of [...p.properties])if(game.owners[i]===pi)removeBankLot(pi,i);
-  log(`💸 ${p.name} phá sản: đã hết cách bán, cầm cố hoặc vay để tiếp tục.`);
+  game.lastBankruptcy={id:p.id,name:p.name,voluntary};
+  log(voluntary?`💸 ${p.name} tự tuyên bố phá sản và rời ván.`:`💸 ${p.name} phá sản: đã hết cách bán, cầm cố hoặc vay để tiếp tục.`);
   if(game.players.length===1){game.phase='defeat';game.extraRoll=false;}
+}
+function canDeclareBankruptcy(pi){
+  const player=game?.players?.[pi];
+  if(!game?.historyId||!game.started||game.winner!==null||!player?.human||player.isBot||player.out||game.auction||game.trade)return false;
+  if(game.pending)return game.pending.kind==='debt_sale'&&game.pending.player===pi;
+  return ['roll','buy','done','travel','jail'].includes(game.phase);
+}
+function finishDeclaredBankruptcy(id,request){
+  if((online&&!isHost)||!game||request?.match!==game.historyId||request.round!==game.round)return false;
+  const pi=game.players.findIndex(p=>p.id===id);
+  if(!canDeclareBankruptcy(pi))return false;
+  if(game.pending?.kind==='debt_sale'){
+    const q=game.pending;
+    if(request.rescue!==q.token)return false;
+    clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
+    game.pending=null;restoreRescueTurn(q);
+  }else if(request.rescue!=null)return false;
+  const player=game.players[pi];
+  rescueQueue().delete(player);zeroRescueSet().delete(player);
+  insolvencyLoss(pi,true);
+  if(game.turn===pi)game.extraRoll=false;
+  checkWinner();
+  if(game.turn===pi&&game.winner===null&&game.phase!=='defeat'){
+    game.phase='done';nextTurn(true);return true;
+  }
+  render();persist();return true;
+}
+window.requestBankruptcy=()=>{
+  if(!game)return;
+  const pi=game.players.findIndex(p=>p.id===myId);
+  if(!canDeclareBankruptcy(pi))return toast('Chờ thao tác đang diễn ra kết thúc rồi thử lại.');
+  const value={match:game.historyId,round:game.round,rescue:game.pending?.kind==='debt_sale'?game.pending.token:null};
+  if(!window.confirm('Tuyên bố phá sản? Bạn bị loại khỏi ván và trả tài sản về ngân hàng. Không thể hoàn tác. Bạn vẫn có thể xem tiếp.'))return;
+  if(online&&!isHost)sendNet({type:'action',id:myId,action:'bankrupt',value});
+  else finishDeclaredBankruptcy(myId,value);
+};
+function renderBankruptcyNotice(){
+  const node=$('#bankruptcyNotice'),last=game?.lastBankruptcy,me=myPlayer();
+  if(!node)return;
+  const msg=me?.out?'💸 Bạn đã phá sản. Bạn vẫn có thể xem ván.':last?
+    '💸 '+last.name+(last.voluntary?' đã tuyên bố phá sản.':' đã phá sản vì không còn cách thanh toán.'):'';
+  node.hidden=!msg;
+  if(node.textContent!==msg)node.textContent=msg;
 }
 function finishDebtLoan(pi,success){
   const resume=loanResumes.get(game);
@@ -78,7 +124,7 @@ function finishDebtLoan(pi,success){
   const p=game.players[pi];
   if(debtNeedsHelp(pi))insolvencyLoss(pi);
   rescueQueue().delete(p);
-  if(current()?.out){game.extraRoll=false;if(game.phase==='roll')game.phase='done';}
+  if(current()?.out){game.extraRoll=false;if(['roll','buy'].includes(game.phase))game.phase='done';}
   checkWinner();render();persist();
 }
 function startRescueChoices(pi,resume){
@@ -97,7 +143,7 @@ function startRescueChoices(pi,resume){
   });
 }
 function maybeStartDebtAuction(){
-  if((online&&!isHost)||!game?.started||game.winner!==null||game.auction||game.pending||game.trade||!['roll','done'].includes(game.phase))return;
+  if((online&&!isHost)||!game?.started||game.winner!==null||game.auction||game.pending||game.trade||!['roll','buy','done'].includes(game.phase))return;
   const queue=rescueQueue(),zeros=zeroRescueSet();
   // Cover payments that land exactly on zero, not only the negative-cash paths.
   for(const [pi,p] of game.players.entries()){
@@ -121,7 +167,7 @@ function maybeStartDebtAuction(){
     insolvencyLoss(pi);queue.delete(p);
     if(p.out)alive--;
   }
-  if(current()?.out){game.extraRoll=false;if(game.phase==='roll')game.phase='done';}
+  if(current()?.out){game.extraRoll=false;if(['roll','buy'].includes(game.phase))game.phase='done';}
   checkWinner();
 }
 function resolveRescueChoice(q,kind,i){
@@ -164,5 +210,6 @@ function renderDebtRescue(q){
     ${renderTimerHtml(q)}
     ${row('Đất trống có thể bán',sales,'sell',bankSaleValue)}
     ${row('Tài sản có thể cầm cố',mortgages,'mortgage',i=>Math.floor(landValue(i)/2))}
+    ${canDeclareBankruptcy(q.player)?'<button type="button" class="bankruptcy-btn" onclick="window.requestBankruptcy()">Tuyên bố phá sản</button>':''}
     ${mayContinueWithZero(q.player)?'<button type="button" onclick="window.chooseDebtRescue(\'continue\')">Giữ đất, đi tiếp</button>':''}</div>`;
 }

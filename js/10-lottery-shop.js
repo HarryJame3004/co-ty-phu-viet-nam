@@ -60,7 +60,7 @@ function finishLotteryVisit(q,ticket,timedOut=false){
   if(ticket){
     const prize=lotteryResult();
     const payout=lotteryPayout(prize,ticket);
-    player.cash+=payout-ticket.price;
+    chargeCash(player,ticket.price,'Mua vé số '+ticket.name);player.cash+=payout;
     const net=payout-ticket.price;
     game.lastLottery={token:q.token,playerId:player.id,price:ticket.price,payout,label:prize.label};
     log(payout

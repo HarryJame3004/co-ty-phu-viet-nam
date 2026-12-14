@@ -107,12 +107,16 @@ function answerTrade(ok,fromNetId=null){
   if(online&&game.players[t.to]?.id!==(fromNetId??myId))return;
   if(ok===true&&validateTradeOffer(t.from,t.to,t.give,t.want,t.cash)){
     const a=game.players[t.from],b=game.players[t.to];
-    a.cash-=t.cash;b.cash+=t.cash;
+    chargeCash(a,t.cash,'Bù tiền đổi đất cho '+b.name);b.cash+=t.cash;
     const give=new Set(t.give),want=new Set(t.want);
     a.properties=[...a.properties.filter(id=>!give.has(id)),...want];
     b.properties=[...b.properties.filter(id=>!want.has(id)),...give];
-    for(const id of give)game.owners[id]=t.to;
-    for(const id of want)game.owners[id]=t.from;
+    for(const id of give){game.owners[id]=t.to;recordPropertyEvent(id,'trade',a,null,b.name);}
+    for(const id of want){
+      game.owners[id]=t.from;
+      const cashOnly=!give.size&&want.size===1;
+      recordPropertyEvent(id,cashOnly?'sale':'trade',b,cashOnly?t.cash:null,a.name);
+    }
     log('Trao đổi được chấp nhận. Đất và tiền đã chuyển.');
   }else log(ok?'Đề nghị không còn hợp lệ.':'Đề nghị trao đổi bị từ chối.');
   clearTimeout(tradeDecisionTimer);tradeDecisionTimer=null;
@@ -125,14 +129,25 @@ function saveScore(name,round){
   a.sort((x,y)=>x.round-y.round);
   localStorage.setItem('cotiphu_scores',JSON.stringify(a.slice(0,20)));
 }
+let finalResultsKey='';
+function maybeShowFinalResults(){
+  if(!game.started||game.winner===null){finalResultsKey='';return;}
+  if(game.pending||document.querySelector('dialog:modal'))return;
+  const key=`${game.roomCode||'local'}:${game.players[game.winner]?.id}:${game.round}`;
+  if(key!==finalResultsKey){finalResultsKey=key;rankGame();}
+}
 function rankGame(){
-  let score=game.players.map(p=>({name:p.name,cash:p.cash,assets:p.properties.length,out:p.out})).sort((a,b)=>b.cash-a.cash);
-  let alive=score.filter(p=>!p.out),rich=alive[0]?.name;
-  let most=game.players.slice().sort((a,b)=>b.properties.length-a.properties.length)[0]?.name;
-  let debtor=game.players.slice().sort((a,b)=>(b.mortgages||0)-(a.mortgages||0))[0]?.name;
-  let scholar=game.players.slice().sort((a,b)=>(b.quizWins||0)-(a.quizWins||0))[0];
-  let duelist=game.players.slice().sort((a,b)=>(b.duelWins||0)-(a.duelWins||0))[0];
-  showModal(`<h2>🏆 Xếp hạng ván đấu</h2>${score.map((p,i)=>`<div class="rank">${i+1}. ${esc(p.name)} — ${p.out?'Phá sản':formatMoney(p.cash)+' · '+p.assets+' tài sản'}</div>`).join('')}<p>🎖 <b>Danh hiệu ván đấu:</b><br>👑 Đại gia: ${esc(rich||'—')} · 🏘️ Trùm địa ốc: ${esc(most||'—')} · 🏦 Chúa tể thế chấp: ${esc(debtor||'—')}${scholar?.quizWins?`<br>🧠 Học bá: ${esc(scholar.name)} (${scholar.quizWins} câu đúng)`:''}${duelist?.duelWins?` · ⚔️ Vua thách đấu: ${esc(duelist.name)} (${duelist.duelWins} thắng)`:''}</p><p class="small">Ván dài ${game.round} lượt.</p><button class="primary" onclick="window.toLobby()">Về sảnh</button>`);
+  const winner=game.players[game.winner];
+  const score=game.players.slice().sort((a,b)=>Number(b===winner)-Number(a===winner)||Number(a.out)-Number(b.out)||b.cash-a.cash);
+  const best=key=>game.players.reduce((pick,p)=>!pick||p[key]>pick[key]?p:pick,null);
+  const most=game.players.slice().sort((a,b)=>b.properties.length-a.properties.length)[0];
+  const debtor=best('mortgages'),scholar=best('quizWins'),duelist=best('duelWins');
+  showModal(`<div class="match-result">
+    <header><p>Kết quả ván đấu · ${game.round} lượt</p><h2>${winner?'🏆 '+esc(winner.name)+' thắng ván!':'Xếp hạng ván đấu'}</h2></header>
+    <ol>${score.map(p=>`<li${p===winner?' class="match-result-winner"':''}>${renderCharAvatar(p,'sm')}<div><b>${esc(p.name)}</b><small>${p.out?'Phá sản':formatMoney(p.cash)+' · '+p.properties.length+' tài sản'}</small></div></li>`).join('')}</ol>
+    <p class="small">👑 Đại gia: ${esc(score.find(p=>!p.out)?.name||'—')} · 🏘️ Trùm địa ốc: ${esc(most?.name||'—')}${debtor?.mortgages?' · 🏦 Chúa tể cầm cố: '+esc(debtor.name):''}${scholar?.quizWins?' · 🧠 Học bá: '+esc(scholar.name):''}${duelist?.duelWins?' · ⚔️ Vua thách đấu: '+esc(duelist.name):''}</p>
+    <button type="button" class="primary" onclick="window.toLobby()">Về sảnh</button>
+  </div>`,'match-results');
 }
 
 let modalReturnFocus=null;
@@ -140,6 +155,7 @@ function showModal(html,variant=''){
   const modal=$('#modal'),d=$('#dialog');
   if(modal.classList.contains('hidden'))modalReturnFocus=document.activeElement;
   d.classList.toggle('purchase-sheet',variant==='purchase-sheet');
+  d.classList.toggle('match-results',variant==='match-results');
   if(variant!=='purchase-sheet')delete d.dataset.purchaseTile;
   d.setAttribute('role','dialog');
   d.setAttribute('aria-modal','true');

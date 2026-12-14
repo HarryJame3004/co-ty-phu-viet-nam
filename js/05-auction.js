@@ -33,9 +33,10 @@ function finishDebtAuction(q){
   const debtor=game.players[q.seller],buyer=game.players[q.leader],tile=q.tile,d=assetEntry(tile);
   if(d&&saleOptions(q.seller).includes(tile)){
     if(q.leader!==null&&mayBidInAuction(q,q.leader,q.bid)){
-      buyer.cash-=q.bid;debtor.cash+=q.bid;
+      chargeCash(buyer,q.bid,'Thắng đấu giá '+assetName(q.tile));debtor.cash+=q.bid;
       debtor.properties=debtor.properties.filter(i=>i!==tile);
       buyer.properties.push(tile);game.owners[tile]=q.leader;
+      recordPropertyEvent(tile,'sale',debtor,q.bid,buyer.name);
       log(`${buyer.name} thắng ${assetName(tile)} và trả ${formatMoney(q.bid)} cho ${debtor.name}.`);sfx('buy');
       checkRegionComboBonus(q.leader,d[3]);
       repayLoanFromCash(q.seller);
@@ -89,7 +90,7 @@ function auctionContinue(){
     const d=assetEntry(q.tile);
     if(q.leader!==null&&d&&game.owners[q.tile]===null&&mayBidInAuction(q,q.leader,q.bid)){
       let p=game.players[q.leader];
-      p.cash-=q.bid;p.properties.push(q.tile);game.owners[q.tile]=q.leader;
+      chargeCash(p,q.bid,'Thắng đấu giá '+assetName(q.tile));p.properties.push(q.tile);game.owners[q.tile]=q.leader;
       if(d[1]==='property'&&!usesLots()&&!usesColorSets()){game.subAreas=game.subAreas||{};game.subAreas[q.tile]=q.area??1}
       log(`${p.name} thắng đấu giá ${assetName(q.tile)} với ${formatMoney(q.bid)}${!usesLots()&&!usesColorSets()?` (${AREA_NAMES[q.area??1]})`:''}.`);sfx('buy');
       if(d[1]==='property')checkRegionComboBonus(q.leader,d[3]);
@@ -109,7 +110,7 @@ function sendJail(pi){
 function payJail(fromNet=false){
   if(!game||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
   let p=current();
-  if(p.cash>=50){p.cash-=50;p.jail=0;log(`${p.name} trả ${formatMoney(50)} để ra tù.`);game.phase='roll';render();roll(fromNet)}
+  if(p.cash>=50){chargeCash(p,50,'Nộp phí ra tù');p.jail=0;log(`${p.name} trả ${formatMoney(50)} để ra tù.`);game.phase='roll';render();roll(fromNet)}
   else toast(moneyText('Không đủ 50₫.'));
 }
 function useJailCard(fromNet=false){

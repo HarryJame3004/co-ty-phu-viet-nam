@@ -1553,6 +1553,12 @@ body{
 .board.board-regional .tile .nm{color:#152b23}
 .board.board-regional .tile .price{font-size:.94em;line-height:1}
 #toast{pointer-events:none}
+#toast.toast-on-board{
+  top:var(--toast-top,8px);left:var(--toast-left,50%);bottom:auto;
+  width:max-content;max-width:var(--toast-width,90vw);white-space:normal;overflow-wrap:anywhere;
+  padding:5px 12px;font-size:clamp(11px,1.4vw,15px);line-height:1.2;
+  border-width:1px;border-radius:11px;
+}
 @media (max-width:850px) and (orientation:portrait){
   .wrap{padding-inline:1px;gap:4px}
   .board-wrap{
@@ -1651,7 +1657,7 @@ body{
 /* Desktop only: the board and every cell (including the four corners) are square. */
 @media (min-width:851px) and (hover:hover) and (pointer:fine){
   body:has(>#game:not(.hidden)){
-    --desk-side:clamp(230px,21vw,307px);
+    --desk-side:clamp(218px,19.75vw,288px);
   }
   body:has(>#game:not(.hidden))>.top{
     position:absolute;
@@ -1672,7 +1678,7 @@ body{
     grid-template-columns:minmax(0,1fr) var(--desk-side);
     grid-template-rows:minmax(0,1fr);
     gap:4px;
-    padding:3px 4px;
+    padding:2px 4px;
     margin-inline:auto;
   }
   #game .side{margin-top:50px;padding-right:0}
@@ -1738,7 +1744,12 @@ body{
   }
   #game .board .tile .price{white-space:nowrap;font-size:.9em}
   #game .board .tile .price:empty,#game .board .tile .tokens:empty{display:none}
-  #game .board .tile>.stripe{height:14%;min-height:2px}
+  #game .board .tile[data-kind="property"]>.stripe{
+    height:clamp(3px,19%,17px);min-height:3px;align-self:stretch;
+  }
+  #game .board .tile[data-kind="property"]>.stripe:not(.tile-side .stripe){
+    margin-inline:-1px;
+  }
   #game .board .tile .char-token{
     width:clamp(9px,calc(var(--desk-cell) * .42),22px);
     height:clamp(9px,calc(var(--desk-cell) * .42),22px);

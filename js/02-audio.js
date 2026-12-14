@@ -169,8 +169,33 @@ function cardFlip(title,txt,art='gift',drawerName=''){
   });
 }
 
+function placeBoardToast(){
+  const note=$('#toast'), board=$('#board'), title=board?.querySelector('.center-title');
+  if(!note||note.classList.contains('hidden'))return;
+  const anchor=title?.getBoundingClientRect();
+  if($('#game')?.classList.contains('hidden')||!anchor?.width){
+    note.classList.remove('toast-on-board');
+    return;
+  }
+  const frame=board.getBoundingClientRect(), view=$('#boardViewport')?.getBoundingClientRect();
+  const left=Math.max(0,frame.left,(view?.width?view.left:0)), right=Math.min(innerWidth,frame.right,(view?.width?view.right:innerWidth));
+  const width=Math.max(100,Math.min(470,right-left-20));
+  const center=(left+right)/2;
+  note.classList.add('toast-on-board');
+  note.style.setProperty('--toast-width',width+'px');
+  note.style.setProperty('--toast-left',center+'px');
+  const h=note.getBoundingClientRect().height;
+  note.style.setProperty('--toast-top',Math.round(Math.max(4,Math.min(anchor.top-h-8,innerHeight-h-8)))+'px');
+}
+let boardToastFrame=0;
+function queueBoardToast(){
+  if(boardToastFrame||$('#toast')?.classList.contains('hidden'))return;
+  boardToastFrame=requestAnimationFrame(()=>{boardToastFrame=0;placeBoardToast();});
+}
+window.addEventListener('resize',queueBoardToast);
+document.addEventListener('scroll',queueBoardToast,{capture:true,passive:true});
 function toast(t){
-  let a=$('#toast');a.textContent=t;a.classList.remove('hidden');
+  let a=$('#toast');a.textContent=t;a.classList.remove('hidden');placeBoardToast();queueBoardToast();
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>a.classList.add('hidden'),2600);
 }
 // Keep full history locally; only the newest 90 lines ride along with regular room state.

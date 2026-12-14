@@ -19,9 +19,13 @@
   const game=document.querySelector('#game');
   const zoom=document.querySelector('#boardZoom');
   if(!viewport||!game||!zoom)return;
-  const desktop=matchMedia('(min-width:851px) and (hover:hover) and (pointer:fine)');
+  const board=document.querySelector('#board');
+  const desktop=wideBoardDesktop;
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>syncBoardViewport(board)).observe(viewport);
+  window.addEventListener('resize',()=>syncBoardViewport(board));
   function setZoom(active){
     game.toggleAttribute('data-zoom-board',active);
+    syncBoardViewport(board);
     zoom.textContent=active?'Thu vừa màn hình':'Phóng ô đất';
     zoom.setAttribute('aria-pressed',String(active));
     if(!active){

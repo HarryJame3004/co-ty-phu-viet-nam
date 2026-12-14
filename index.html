@@ -1700,7 +1700,7 @@ body{
     max-width:none;
     grid-template-columns:minmax(0,1fr) var(--desk-side);
     grid-template-rows:minmax(0,1fr);
-    gap:6px;
+    gap:4px;
     padding:3px 4px;
     margin-inline:auto;
   }
@@ -1714,7 +1714,8 @@ body{
   }
   #game .board-wrap{
     aspect-ratio:1;
-    width:min(100%,calc(100dvh - 6px));
+    width:var(--board-fit-width,min(100%,calc(100dvh - 6px)));
+    height:var(--board-fit-height,auto);
     max-width:none;
     align-self:start;
     justify-self:start;
@@ -1728,25 +1729,25 @@ body{
   }
   #game .board-zoom[aria-pressed="true"]{background:#245a50}
   #game[data-zoom-board] .board-viewport{overflow:auto;overscroll-behavior:contain}
-  #game[data-zoom-board] .board-wrap{width:min(140%,calc((100dvh - 6px) * 1.4))}
   #game .center{padding:0;background:#e9eddd}
-  #game .center::before{inset:14%;border-radius:16px;opacity:.55}
+  #game .center::before{inset:19%;border-radius:16px;opacity:.55}
   #game .center-scene{
-    inset:14%;width:72%;height:72%;
+    inset:19%;width:62%;height:62%;
     border-radius:16px;background:#f4ecda;opacity:.48;
   }
-  #game .center-content{width:72%;height:72%;padding:2% 0;max-width:100%}
+  #game .center-content{width:62%;height:66%;padding:1% 0;max-width:100%}
   #game .center h1{font-size:clamp(14px,4.1cqw,39px)}
-  #game .center-turn-img{width:clamp(46px,15cqw,124px)}
+  #game .center-turn-img{width:clamp(38px,12cqh,105px);max-width:clamp(46px,13cqw,105px)}
   #game .center-controls{align-self:center;padding-top:0}
   #game .center .deck-stack{width:clamp(29px,8.5cqw,69px);height:clamp(42px,11.5cqw,91px)}
   #game .board.board-regional{
-    --desk-cell:calc((100cqw - 4px - var(--board-side) * 1px) / var(--board-side));
-    grid-template-columns:repeat(var(--board-side),minmax(0,1fr));
-    grid-template-rows:repeat(var(--board-side),minmax(0,1fr));
+    --desk-cell:calc((100cqw - 3px - var(--board-fit-cols,var(--board-side)) * 1px) / var(--board-fit-cols,var(--board-side)));
+    grid-template-columns:repeat(var(--board-fit-cols,var(--board-side)),minmax(0,1fr));
+    grid-template-rows:repeat(var(--board-fit-rows,var(--board-side)),minmax(0,1fr));
     gap:1px;
   }
-  #game .board.board-regional .tile{font-size:clamp(7px,calc(var(--desk-cell) * .25),15px)}
+  #game .board.board-regional .center{grid-column:2/var(--board-fit-cols,var(--board-side));grid-row:2/var(--board-fit-rows,var(--board-side));container-type:size}
+  #game .board.board-regional .tile{font-size:clamp(7px,calc(var(--desk-cell) * .27),17px)}
   #game .board .tile .nm{
     display:-webkit-box;
     -webkit-line-clamp:2;
@@ -3770,6 +3771,64 @@ function posStyle(i,len=boardLen()){
   return`grid-column:${grid};grid-row:${i-side*3+1}`;
 }
 
+// Reflow only the visible loop. The board array and every tile's game index stay intact.
+const wideBoardDesktop=matchMedia('(min-width:851px) and (hover:hover) and (pointer:fine)');
+function boardGridPosition(i,cols,rows){
+  const h=cols-1,v=rows-1;
+  if(i<=h)return [cols-i,rows];
+  if(i<=h+v)return [1,rows-(i-h)];
+  if(i<=2*h+v)return [1+i-h-v,1];
+  return [cols,1+i-2*h-v];
+}
+function syncBoardViewport(b,force=false){
+  const frame=b?.closest('.board-wrap'), viewport=frame?.closest('.board-viewport');
+  const len=Number(b?.dataset.boardLength);
+  if(!viewport||!len)return;
+  let cols=len/4+1,rows=cols,cell=0;
+  const wide=wideBoardDesktop.matches&&viewport.clientWidth>0&&viewport.clientHeight>0;
+  if(wide){
+    const sum=len/2+2,candidates=[];
+    // 12 px combined frame and grid borders. The board CSS uses gaps of 1 px.
+    for(let c=Math.ceil(sum*.44);c<=Math.floor(sum*.67);c++){
+      const r=sum-c;
+      const fit=Math.min((viewport.offsetWidth-12-(c-1))/c,(viewport.offsetHeight-12-(r-1))/r);
+      if(fit>0)candidates.push({c,r,fit,used:c*fit+c-1});
+    }
+    const largest=Math.max(0,...candidates.map(x=>x.fit));
+    if(!largest)return;
+    const shape=candidates.filter(x=>x.fit>=largest*.96).sort((a,b)=>b.used-a.used)[0];
+    cols=shape.c;rows=shape.r;cell=shape.fit;
+    const zoom=viewport.closest('#game').hasAttribute('data-zoom-board')?1.4:1;
+    cell=Math.floor(cell*zoom*64)/64;
+    frame.style.setProperty('--board-fit-width',(cols*cell+cols-1+12)+'px');
+    frame.style.setProperty('--board-fit-height',(rows*cell+rows-1+12)+'px');
+    b.style.setProperty('--board-fit-cols',cols);
+    b.style.setProperty('--board-fit-rows',rows);
+  }else{
+    frame.style.removeProperty('--board-fit-width');
+    frame.style.removeProperty('--board-fit-height');
+    b.style.removeProperty('--board-fit-cols');
+    b.style.removeProperty('--board-fit-rows');
+  }
+  const shape=cols+'x'+rows;
+  if(!force&&b.dataset.visualShape===shape)return;
+  b.dataset.visualShape=shape;
+  for(let i=0;i<len;i++){
+    const tile=b.children[i];
+    const [col,row]=boardGridPosition(i,cols,rows);
+    const left=col===1,right=col===cols,top=row===1,bottom=row===rows;
+    tile.style.gridColumn=col;
+    tile.style.gridRow=row;
+    tile.classList.toggle('corner',(left||right)&&(top||bottom));
+    tile.classList.toggle('tile-side',(left||right)&&!top&&!bottom);
+    tile.classList.toggle('tile-left',left&&!top&&!bottom);
+    tile.classList.toggle('tile-right',right&&!top&&!bottom);
+    if(tile.hasAttribute('data-owner-edge')){
+      tile.dataset.ownerEdge=bottom?'above':top?'below':left?'right':'left';
+    }
+  }
+}
+
 // Ảnh trang trí trên bàn không đổi tên, giá, luật hay dữ liệu đồng bộ.
 function landmarkPhotoFor(tile){
   if(tile[1]!=='property'||typeof LANDMARK_PHOTOS==='undefined')return null;
@@ -4030,6 +4089,7 @@ function renderBoard(b,state=null){
     </div>
   `;
   b.append(c);
+  syncBoardViewport(b,true);
 }
 function provinceLotPreview(i,state){
   return lotsAt(i,state).map((id,area)=>{
@@ -7669,9 +7729,13 @@ function renderDebtRescue(q){
   const game=document.querySelector('#game');
   const zoom=document.querySelector('#boardZoom');
   if(!viewport||!game||!zoom)return;
-  const desktop=matchMedia('(min-width:851px) and (hover:hover) and (pointer:fine)');
+  const board=document.querySelector('#board');
+  const desktop=wideBoardDesktop;
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>syncBoardViewport(board)).observe(viewport);
+  window.addEventListener('resize',()=>syncBoardViewport(board));
   function setZoom(active){
     game.toggleAttribute('data-zoom-board',active);
+    syncBoardViewport(board);
     zoom.textContent=active?'Thu vừa màn hình':'Phóng ô đất';
     zoom.setAttribute('aria-pressed',String(active));
     if(!active){

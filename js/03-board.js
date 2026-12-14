@@ -7,6 +7,64 @@ function posStyle(i,len=boardLen()){
   return`grid-column:${grid};grid-row:${i-side*3+1}`;
 }
 
+// Reflow only the visible loop. The board array and every tile's game index stay intact.
+const wideBoardDesktop=matchMedia('(min-width:851px) and (hover:hover) and (pointer:fine)');
+function boardGridPosition(i,cols,rows){
+  const h=cols-1,v=rows-1;
+  if(i<=h)return [cols-i,rows];
+  if(i<=h+v)return [1,rows-(i-h)];
+  if(i<=2*h+v)return [1+i-h-v,1];
+  return [cols,1+i-2*h-v];
+}
+function syncBoardViewport(b,force=false){
+  const frame=b?.closest('.board-wrap'), viewport=frame?.closest('.board-viewport');
+  const len=Number(b?.dataset.boardLength);
+  if(!viewport||!len)return;
+  let cols=len/4+1,rows=cols,cell=0;
+  const wide=wideBoardDesktop.matches&&viewport.clientWidth>0&&viewport.clientHeight>0;
+  if(wide){
+    const sum=len/2+2,candidates=[];
+    // 12 px combined frame and grid borders. The board CSS uses gaps of 1 px.
+    for(let c=Math.ceil(sum*.44);c<=Math.floor(sum*.67);c++){
+      const r=sum-c;
+      const fit=Math.min((viewport.offsetWidth-12-(c-1))/c,(viewport.offsetHeight-12-(r-1))/r);
+      if(fit>0)candidates.push({c,r,fit,used:c*fit+c-1});
+    }
+    const largest=Math.max(0,...candidates.map(x=>x.fit));
+    if(!largest)return;
+    const shape=candidates.filter(x=>x.fit>=largest*.96).sort((a,b)=>b.used-a.used)[0];
+    cols=shape.c;rows=shape.r;cell=shape.fit;
+    const zoom=viewport.closest('#game').hasAttribute('data-zoom-board')?1.4:1;
+    cell=Math.floor(cell*zoom*64)/64;
+    frame.style.setProperty('--board-fit-width',(cols*cell+cols-1+12)+'px');
+    frame.style.setProperty('--board-fit-height',(rows*cell+rows-1+12)+'px');
+    b.style.setProperty('--board-fit-cols',cols);
+    b.style.setProperty('--board-fit-rows',rows);
+  }else{
+    frame.style.removeProperty('--board-fit-width');
+    frame.style.removeProperty('--board-fit-height');
+    b.style.removeProperty('--board-fit-cols');
+    b.style.removeProperty('--board-fit-rows');
+  }
+  const shape=cols+'x'+rows;
+  if(!force&&b.dataset.visualShape===shape)return;
+  b.dataset.visualShape=shape;
+  for(let i=0;i<len;i++){
+    const tile=b.children[i];
+    const [col,row]=boardGridPosition(i,cols,rows);
+    const left=col===1,right=col===cols,top=row===1,bottom=row===rows;
+    tile.style.gridColumn=col;
+    tile.style.gridRow=row;
+    tile.classList.toggle('corner',(left||right)&&(top||bottom));
+    tile.classList.toggle('tile-side',(left||right)&&!top&&!bottom);
+    tile.classList.toggle('tile-left',left&&!top&&!bottom);
+    tile.classList.toggle('tile-right',right&&!top&&!bottom);
+    if(tile.hasAttribute('data-owner-edge')){
+      tile.dataset.ownerEdge=bottom?'above':top?'below':left?'right':'left';
+    }
+  }
+}
+
 // Ảnh trang trí trên bàn không đổi tên, giá, luật hay dữ liệu đồng bộ.
 function landmarkPhotoFor(tile){
   if(tile[1]!=='property'||typeof LANDMARK_PHOTOS==='undefined')return null;
@@ -267,6 +325,7 @@ function renderBoard(b,state=null){
     </div>
   `;
   b.append(c);
+  syncBoardViewport(b,true);
 }
 function provinceLotPreview(i,state){
   return lotsAt(i,state).map((id,area)=>{

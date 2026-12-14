@@ -1505,3 +1505,19 @@ body{
 #characterStart:disabled{opacity:1;background:#e8e5da;color:#55584c;border:1px solid #bfb9a8;box-shadow:none;cursor:not-allowed}
 #characterStartStatus{margin:6px 0 0;color:#354c41;font-size:13px;line-height:1.3}
 .waiting-start:has(#characterStart.hidden) #characterStartStatus{margin:0;font-weight:700}
+
+/* On the color-set board, all property bands sit across the top edge. */
+.board.board-regional[data-board-version="vn34-v2"] .tile-side[data-kind="property"]{
+  padding-inline:1px;
+  justify-content:space-between;
+}
+.board.board-regional[data-board-version="vn34-v2"] .tile-side[data-kind="property"]>.stripe{
+  position:static;
+  width:auto;
+  align-self:stretch;
+  height:18%;
+  min-height:2px;
+  margin:-1px -1px 1px;
+  border:0;
+  border-bottom:1px solid #18181b;
+}

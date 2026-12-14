@@ -326,6 +326,7 @@ function renderBoard(b,state=null){
   `;
   b.append(c);
   syncBoardViewport(b,true);
+  queueBoardToast();
 }
 function provinceLotPreview(i,state){
   return lotsAt(i,state).map((id,area)=>{

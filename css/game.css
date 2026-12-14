@@ -1675,6 +1675,8 @@ body{
     margin-inline:auto;
   }
   #game .side{margin-top:50px;padding-right:0}
+  #game .side .side-tabs{flex-wrap:wrap}
+  #game .side .side-tabs button{font-size:clamp(10px,.8vw,12px)}
   #game .board-viewport{
     display:block;
     min-width:0;
@@ -1684,7 +1686,9 @@ body{
     aspect-ratio:1;
     width:min(100%,calc(100dvh - 6px));
     max-width:none;
-    margin:0;
+    align-self:start;
+    justify-self:start;
+    margin:0 auto 0 0;
     padding:1px;
   }
   #game .board-zoom{

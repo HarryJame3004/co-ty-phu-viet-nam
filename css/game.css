@@ -1105,6 +1105,7 @@ body{background:#e9e5d9;color:var(--ink)}
   box-shadow:0 3px 0 #10392f,0 6px 13px #153b3234;font-size:clamp(13px,3.5cqw,20px);font-weight:850;white-space:nowrap
 }
 .center-roll:hover{background:#235f53}
+.center-pass{min-width:clamp(125px,24cqw,184px)}
 .center-roll:focus-visible{outline:3px solid #ad731e;outline-offset:4px}
 .center-roll:disabled{opacity:.65;cursor:wait}
 .center-roll svg{width:20px;height:20px;fill:currentColor}
@@ -1650,7 +1651,7 @@ body{
 /* Desktop only: the board and every cell (including the four corners) are square. */
 @media (min-width:851px) and (hover:hover) and (pointer:fine){
   body:has(>#game:not(.hidden)){
-    --desk-side:clamp(238px,23vw,326px);
+    --desk-side:clamp(230px,21vw,307px);
   }
   body:has(>#game:not(.hidden))>.top{
     position:absolute;
@@ -1690,7 +1691,8 @@ body{
     align-self:start;
     justify-self:start;
     margin:0 auto 0 0;
-    padding:1px;
+    padding:0;
+    border-width:2px;
   }
   #game .board-zoom{
     display:block;flex:none;min-height:36px;
@@ -1706,15 +1708,22 @@ body{
     border-radius:16px;background:#f4ecda;opacity:.48;
   }
   #game .center-content{width:62%;height:66%;padding:1% 0;max-width:100%}
-  #game .center h1{font-size:clamp(14px,4.1cqw,39px)}
-  #game .center-turn-img{width:clamp(38px,12cqh,105px);max-width:clamp(46px,13cqw,105px)}
+  #game .center h1{font-size:clamp(13px,3.3cqw,34px)}
+  #game .center .flymoney{opacity:.2;scale:.78}
+  #game .center-turn-img{width:clamp(58px,22cqh,152px);max-width:23cqw;flex:none}
+  #game .center-turn-label{font-size:clamp(10px,2.4cqh,15px)}
   #game .center-controls{align-self:center;padding-top:0}
-  #game .center .deck-stack{width:clamp(29px,8.5cqw,69px);height:clamp(42px,11.5cqw,91px)}
+  #game .center .deck-stack{
+    width:clamp(44px,max(14.8cqh,9.9cqw),108px);height:clamp(55px,max(18cqh,13cqw),134px);
+    font-size:clamp(8px,2.45cqh,15px);font-weight:850;opacity:1;flex:none;
+  }
+  #game .center .deck-dollar{width:clamp(17px,4.5cqh,31px);height:clamp(17px,4.5cqh,31px)}
   #game .board.board-regional{
-    --desk-cell:calc((100cqw - 3px - var(--board-fit-cols,var(--board-side)) * 1px) / var(--board-fit-cols,var(--board-side)));
+    --desk-cell:calc((100cqw - 1.5px - var(--board-fit-cols,var(--board-side)) * .5px) / var(--board-fit-cols,var(--board-side)));
     grid-template-columns:repeat(var(--board-fit-cols,var(--board-side)),minmax(0,1fr));
     grid-template-rows:repeat(var(--board-fit-rows,var(--board-side)),minmax(0,1fr));
-    gap:1px;
+    gap:.5px;
+    border-width:1px;
   }
   #game .board.board-regional .center{grid-column:2/var(--board-fit-cols,var(--board-side));grid-row:2/var(--board-fit-rows,var(--board-side));container-type:size}
   #game .board.board-regional .tile{font-size:clamp(7px,calc(var(--desk-cell) * .27),17px)}

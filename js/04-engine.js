@@ -297,15 +297,17 @@ function render(){
 function actions(){
   let a=$('#actions');a.innerHTML='';
   const center=$('#centerControls');
+  center?.replaceChildren();
   const p=current();
   if(center&&game.started&&!game.pending&&game.winner===null&&p&&!p.out&&!p.isBot&&p.id===myId){
     const fn=game.phase==='roll'?['Đổ xúc xắc','roll',()=>roll()]
       :game.phase==='jail'?['Đổ đôi để ra tù','jail',()=>jailRoll()]
-      :game.phase==='done'&&game.extraRoll&&!p.jail?['Đổ tiếp','extraroll',()=>extraRoll()]:null;
+      :game.phase==='done'?(game.extraRoll&&!p.jail?['Đổ tiếp','extraroll',()=>extraRoll()]:['Kết thúc lượt','pass',()=>nextTurn()]):null;
     if(fn){
-      const button=el('button','center-roll');
+      const button=el('button',fn[1]==='pass'?'center-roll center-pass':'center-roll');
       button.type='button';
-      button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="16" cy="16" r="1"/></svg><span>'+fn[0]+'</span>';
+      if(fn[1]==='pass')button.textContent=fn[0];
+      else button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="16" cy="16" r="1"/></svg><span>'+fn[0]+'</span>';
       button.onclick=()=>{
         if(button.disabled)return;
         if(online&&!isHost){
@@ -386,7 +388,7 @@ function actions(){
   }else if(game.phase==='travel'){
     addLocal('✈️ Chọn ô để du lịch tới',openTravelPicker,'primary full');
   }else if(game.phase==='done'){
-    if(!game.extraRoll||current().jail||current().out) actBtn('✅ Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
+    if(!center&&(!game.extraRoll||current().jail||current().out)) actBtn('✅ Kết thúc lượt','pass',null,()=>nextTurn(),'green full');
   }
 }
 

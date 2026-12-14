@@ -1673,6 +1673,69 @@ body{
 .challenge-popup .quiz-opt.quiz-choice-wrong:disabled{opacity:1;background:#fbe8e2;border-color:#a44236;color:#842d23}
 .bankruptcy-notice:not([hidden]){margin:5px 0;padding:6px 8px;border:1px solid #d99888;border-radius:8px;background:#fff0e9;color:#802925;font-size:13px;font-weight:800}
 .bankruptcy-btn:not([hidden]){min-height:40px;margin-top:8px;background:#fff5ef;color:#802925;border:1px solid #c47768;font-weight:800}
+
+/* Desktop only: the board and every cell (including the four corners) are square. */
+@media (min-width:851px) and (hover:hover) and (pointer:fine){
+  body:has(>#game:not(.hidden)){
+    --desk-side:clamp(248px,26vw,356px);
+    --desk-stage:calc(100dvh + var(--desk-side) + 20px);
+  }
+  body:has(>#game:not(.hidden))>.top{
+    position:absolute;
+    top:6px;
+    right:max(7px,calc((100% - var(--desk-stage)) / 2 + 7px));
+    width:var(--desk-side);
+    min-height:43px;
+    padding:4px 8px;
+    border-radius:10px;
+    gap:5px;
+  }
+  body:has(>#game:not(.hidden))>.top .brand{font-size:clamp(11px,1.15vw,15px);line-height:1.15}
+  body:has(>#game:not(.hidden))>.top .brand small{display:none}
+  body:has(>#game:not(.hidden))>.top>div:last-child{flex:0 0 auto;flex-wrap:nowrap!important}
+  body:has(>#game:not(.hidden))>.top button{font-size:13px;padding:5px 8px}
+  #game.wrap:not(.hidden){
+    width:min(100%,var(--desk-stage));
+    max-width:none;
+    grid-template-columns:minmax(0,1fr) var(--desk-side);
+    grid-template-rows:minmax(0,1fr);
+    gap:8px;
+    padding:6px 7px;
+    margin-inline:auto;
+  }
+  #game .side{margin-top:50px}
+  #game .board-wrap{
+    aspect-ratio:1;
+    width:min(100%,calc(100dvh - 12px));
+    max-width:none;
+    padding:3px;
+  }
+  #game .board.board-regional{
+    --desk-cell:calc((100cqw - 4px - var(--board-side) * 1px) / var(--board-side));
+    grid-template-columns:repeat(var(--board-side),minmax(0,1fr));
+    grid-template-rows:repeat(var(--board-side),minmax(0,1fr));
+    gap:1px;
+  }
+  #game .board.board-regional .tile{font-size:clamp(6px,calc(var(--desk-cell) * .24),12px)}
+  #game .board .tile .nm{
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    overflow-wrap:anywhere;
+    min-height:0;
+    line-height:1.05;
+  }
+  #game .board .tile .price{white-space:nowrap;font-size:.9em}
+  #game .board .tile .price:empty,#game .board .tile .tokens:empty{display:none}
+  #game .board .tile>.stripe{height:14%;min-height:2px}
+  #game .board .tile .char-token{
+    width:clamp(9px,calc(var(--desk-cell) * .42),22px);
+    height:clamp(9px,calc(var(--desk-cell) * .42),22px);
+  }
+  #game .board .tile[data-kind="gotojail"] svg{width:min(50%,20px);height:auto;margin-inline:auto}
+  #game .board .tile .nm::before{font-size:1em}
+}
 </style>
 </head>
 <body>

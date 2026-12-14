@@ -1,6 +1,6 @@
 function tradeTurnOpen(){return !!game?.started&&!game.trade&&!game.pending&&!game.auction&&['roll','buy','done'].includes(game.phase);}
 function tradableAssets(pi){
-  return (game.players[pi]?.properties||[]).filter(id=>assetEntry(id)&&game.owners[id]===pi&&(!usesLots()||game.houses[id]===0));
+  return (game.players[pi]?.properties||[]).filter(id=>assetEntry(id)&&game.owners[id]===pi&&(!(usesLots()||usesColorSets())||game.houses[id]===0));
 }
 function validateTradeOffer(from,to,give,want,cash){
   if(!Number.isInteger(from)||!Number.isInteger(to)||from===to)return false;

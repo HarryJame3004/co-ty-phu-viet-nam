@@ -326,20 +326,37 @@ function matchPlaceImageKey(name){
   return null;
 }
 
-const BOARD_MODE='vn34-v1';
+const BOARD_MODE='vn34-v2';
+const VN34_LOTS_MODE='vn34-v1';
+const SET_NAMES=['Xanh dương','Xanh lá','Tím','Cam','Hồng','Đỏ','Xanh ngọc','Vàng','Chàm','Nâu','Vàng kim'];
+const SET_COLORS=['#0284c7','#15803d','#9333ea','#ea580c','#db2777','#dc2626','#0f766e','#eab308','#4338ca','#92400e','#a16207'];
+SET_NAMES.forEach((name,i)=>{REGION_NAMES['bo'+i]=name;COLORS['bo'+i]=SET_COLORS[i];});
+const VN34_COLOR_DATA=(()=>{
+ const premium=new Set(['Hà Nội','TP. Hồ Chí Minh','Đà Nẵng']);
+ let rank=0;
+ return VN34_DATA.map(t=>{
+  if(t[1]!=='property')return t;
+  const group=premium.has(t[0])?10:Math.min(9,Math.floor(rank++/3));
+  return [t[0],t[1],t[2],'bo'+group,t[4]];
+ });
+})();
+function usesColorSets(state=game){return !state||state.boardMode===BOARD_MODE;}
+function colorSetMembers(color,state=game){return activeBoard(state).flatMap((t,i)=>t[1]==='property'&&t[3]===color?[i]:[]);}
+function colorSetOwned(color,pi,state=game){return colorSetMembers(color,state).filter(i=>state?.owners[i]===pi&&!state.mortgaged[i]);}
+
 const PREVIOUS_LOTS_BOARD_MODE='vn63-v5';
 const PRESTIGE_BOARD_MODE='vn63-v4';
 const PREVIOUS_MARKET_BOARD_MODE='vn63-v3';
 const PROGRESSIVE_BOARD_MODE='vn63-v2';
 const LEGACY_BOARD_MODE='vn63';
 function getActiveMode(){return 'vn63';} // Cùng luật sở hữu ba tỉnh, khác phiên bản bố cục.
-function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:state?.boardMode===PREVIOUS_MARKET_BOARD_MODE?VN63_MARKET_V3:[PRESTIGE_BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE].includes(state?.boardMode)?VN63_DATA:VN34_DATA;}
-function usesMarketPrices(state=game){return !state||[BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
-function boardVersionKey(board){return board===VN63_LEGACY?LEGACY_BOARD_MODE:board===VN63_PROGRESSIVE?PROGRESSIVE_BOARD_MODE:board===VN63_MARKET_V3?PREVIOUS_MARKET_BOARD_MODE:board===VN63_DATA?PREVIOUS_LOTS_BOARD_MODE:BOARD_MODE;}
-function boardTitle(state=game){return (activeBoard(state)===VN34_DATA?'34':'63')+' tỉnh, thành';}
+function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:state?.boardMode===PREVIOUS_MARKET_BOARD_MODE?VN63_MARKET_V3:[PRESTIGE_BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE].includes(state?.boardMode)?VN63_DATA:state?.boardMode===VN34_LOTS_MODE?VN34_DATA:VN34_COLOR_DATA;}
+function usesMarketPrices(state=game){return !state||[BOARD_MODE,VN34_LOTS_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
+function boardVersionKey(board){return board===VN63_LEGACY?LEGACY_BOARD_MODE:board===VN63_PROGRESSIVE?PROGRESSIVE_BOARD_MODE:board===VN63_MARKET_V3?PREVIOUS_MARKET_BOARD_MODE:board===VN63_DATA?PREVIOUS_LOTS_BOARD_MODE:board===VN34_DATA?VN34_LOTS_MODE:BOARD_MODE;}
+function boardTitle(state=game){return ([VN34_DATA,VN34_COLOR_DATA].includes(activeBoard(state))?'34':'63')+' tỉnh, thành';}
 const AREA_NAMES=['Vùng ven','Trung tâm','Điểm nhấn'];
 function compatibleBoardState(state){
-  return [BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&['owners','houses','mortgaged'].every(k=>state[k]?.length===assetSlots(state));
+  return [BOARD_MODE,VN34_LOTS_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&['owners','houses','mortgaged'].every(k=>state[k]?.length===assetSlots(state));
 }
 function usesLegacyMoney(state=game){return state?.boardMode===LEGACY_BOARD_MODE;}
 function moneyNumber(amount,state=game){return Number(amount)*(usesLegacyMoney(state)?1:1_000_000);}
@@ -381,6 +398,7 @@ function tilePurchasePrice(i,subIdx=1,state=game){
   let d=activeBoard(state)[i];
   if(!d||!d[2])return 0;
   if(d[1]!=='property')return d[2];
+  if(usesColorSets(state))return d[2];
   if(usesMarketPrices(state)&&d[5])return d[5][subIdx]??d[5][1];
   let f=SUB_FACTORS[subIdx]??1.0;
   return Math.max(10,Math.round((d[2]*f)/5)*5);
@@ -392,6 +410,7 @@ function landValue(i,state=game){
   return usesMarketPrices(state)&&d?.[1]==='property'?tilePurchasePrice(lotProvince(i,state),assetArea(i,state),state):d?.[2]||0;
 }
 function quoteRent(i,area=1,level=0,{set=false,full=false,state=game}={}){
+  if(usesColorSets(state))return Math.max(1,Math.round(tilePurchasePrice(i,1,state)*[(set ? .05 : .035),.065,.095,.13,.17,.23][level]));
   if(usesLots(state))return Math.round(tilePurchasePrice(i,area,state)*[.035,.065,.095,.13,.17,.23][level]);
   const market=usesMarketPrices(state);
   const base=market?Math.min(72,Math.max(9,Math.round(tilePurchasePrice(i,area,state)*0.035))):basePropertyRent(i,state);
@@ -407,7 +426,7 @@ function areaTag(i,state=game){
 
 const LOT_TIER_NAMES=['Bình thường','Trung bình','Cao cấp'];
 const LOT_BUILD_NAMES=['Đất trống','Nhà cấp 1','Nhà cấp 2','Nhà cấp 3','Nhà cấp 4','Khách sạn'];
-function usesLots(state=game){return !state||[BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE].includes(state.boardMode);}
+function usesLots(state=game){return [VN34_LOTS_MODE,PREVIOUS_LOTS_BOARD_MODE].includes(state?.boardMode);}
 function assetSlots(state=game){return boardLen(state)*(usesLots(state)?3:1);}
 function lotProvince(id,state=game){
   const len=boardLen(state);

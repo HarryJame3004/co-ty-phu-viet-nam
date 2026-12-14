@@ -1,6 +1,10 @@
 # Giá đất trong game
 
-## Bàn hiện tại: 34 tỉnh, thành
+## Bàn hiện tại: 34 tỉnh, thành (bộ màu)
+
+Một giá mỗi tỉnh, lấy mốc Trung bình của bàn trước: 85–340 triệu tiền game.
+
+## Bàn 34 tỉnh, thành trước đây (phòng cũ)
 
 - Danh mục đối chiếu [Quyết định 19/2025/QĐ-TTg](https://xaydungchinhsach.chinhphu.vn/bang-danh-muc-va-ma-so-cua-34-tinh-thanh-moi-cac-don-vi-hanh-chinh-cap-xa-moi-11925070418263625.htm) và [Nghị quyết 202/2025/QH15](https://vanban.chinhphu.vn/?classid=0&docid=213930&pageid=27160).
 - Tiền game, không phải giá thị trường. Vốn 500–1.000 triệu; mọi lô đều mua được ngay cả tại mức vốn thấp nhất. Giá phổ thông 55–330 triệu. Hệ số Bình thường/Cao cấp là 0,67/1,38 của giá Trung bình, làm tròn 5 triệu. Thuế là 65 triệu, còn cách tính thuê, nâng cấp và qua Trạm không đổi.

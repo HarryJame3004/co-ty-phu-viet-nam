@@ -421,6 +421,7 @@ function ownsFullRegion(pi,color){
   return ids.length>0&&ids.every(i=>game.owners[i]===pi);
 }
 function ownsSet(pi,color){
+  if(usesColorSets())return colorSetOwned(color,pi).length>=3;
   let board=activeBoard();
   let ids=board.map((d,i)=>d[3]===color?i:-1).filter(i=>i>=0);
   if(!ids.length)return false;
@@ -451,6 +452,18 @@ function build(i,fromNet=false){
     sfx('buy');render();persist();return;
   }
   let board=activeBoard(),p=current(),d=board[i];
+  if(usesColorSets()){
+    if(d?.[1]!=='property'||game.owners[i]!==game.turn||game.mortgaged[i])return;
+    if(!ownsSet(game.turn,d[3]))return toast('Cần sở hữu đủ 3 ô cùng màu chưa cầm cố.');
+    const next=game.houses[i]+1;
+    if(next>5)return toast('Đã có khách sạn.');
+    const cost=Math.floor(provinceBuildCost(i,next)*(p.buildDiscount>0?.5:1));
+    if(p.cash<cost)return toast('Không đủ tiền xây nhà.');
+    p.cash-=cost;if(p.buildDiscount>0)p.buildDiscount--;
+    game.houses[i]=next;
+    log(`${p.name} nâng ${d[0]} lên ${LOT_BUILD_NAMES[next]} (${formatMoney(cost)}).`);
+    sfx('buy');render();persist();return;
+  }
   if(game.owners[i]!==game.turn)return toast('Bạn không sở hữu ô này.');
   if(game.mortgaged[i])return toast('Chuộc lại đất trước khi xây thêm.');
   if(!ownsSet(game.turn,d[3]))return toast(getActiveMode()==='vn63'?'Cần sở hữu ít nhất 3 tỉnh cùng vùng để xây nhà.':'Cần sở hữu đủ bộ màu.');

@@ -55,7 +55,7 @@ function botAct(){
     /* xây nhà nếu đủ bộ và dư tiền */
     let buildable=bot.properties.find(i=>{const d=assetEntry(i),at=lotProvince(i),level=game.houses[i];
       if(d?.[1]!=='property'||level>=5||game.mortgaged[i])return false;
-      return usesLots()?completeProvince(at,bi)&&lotsAt(at).every(n=>!game.mortgaged[n])&&bot.cash>provinceBuildCost(at,level+1)+160:ownsSet(bi,d[3])&&bot.cash>housePrice(d[3])+300;
+      return usesLots()?completeProvince(at,bi)&&lotsAt(at).every(n=>!game.mortgaged[n])&&bot.cash>provinceBuildCost(at,level+1)+160:ownsSet(bi,d[3])&&bot.cash>(usesColorSets()?provinceBuildCost(at,level+1)+160:housePrice(d[3])+300);
     });
     if(buildable!=null && Math.random()<.8){ build(buildable,true); }
     return roll(true);

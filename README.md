@@ -41,13 +41,13 @@ Hoa đào và hoa mai bay nhẹ từng đợt; tắt khi ẩn trang hoặc bật
 
 1. **Một bàn cờ duy nhất**:
    - **34 tỉnh, thành Việt Nam (52 ô, lưới 14×14)** theo các đơn vị hành chính hiện hành.
-   - 34 ô đất gồm 102 lô độc lập, 4 ô Cơ hội, 4 ô Khí vận, 3 cửa hàng vé số và các ô đặc biệt còn lại. Khách vẫn vào được phòng 72, 80 hoặc 84 ô cũ; thứ tự và giá cũ giữ nguyên.
-   - Vòng quay vốn 500 triệu–1 tỷ ₫, theo nấc 50 triệu. Hai ô đắt nhất là TP.HCM (sát Trạm khi về đích) và Hà Nội (đối xứng). Giá ba khu vực tham chiếu tương quan thị trường và đã cân lại theo [ghi chú giá](LAND-PRICE-NOTES.md). Đơn vị hiển thị ván mới là triệu/tỷ đồng trong game, không quy đổi ra tiền thật.
+   - 34 ô đất độc lập, 4 ô Cơ hội, 4 ô Khí vận, 3 cửa hàng vé số và các ô đặc biệt còn lại. Khách vẫn vào được phòng 72, 80 hoặc 84 ô cũ; thứ tự và giá cũ giữ nguyên.
+   - Vòng quay vốn 500 triệu–1 tỷ ₫, theo nấc 50 triệu. Hai ô đắt nhất là TP.HCM (sát Trạm khi về đích) và Hà Nội (đối xứng). Giá mỗi ô đã cân lại theo [ghi chú giá](LAND-PRICE-NOTES.md). Đơn vị hiển thị ván mới là triệu/tỷ đồng trong game, không quy đổi ra tiền thật.
    - Vé số: 1/2/3 triệu ₫, tối đa một vé mỗi lần dừng, có thể bỏ qua. Giải đặc biệt 2 tỷ ₫ với xác suất 1 trên 1.000.000; hai giải nhỏ 2×/4× giá vé.
-   - Ván mới: sở hữu đủ 3 lô **trong cùng một tỉnh** mới được xây. Màu vùng chỉ để phân biệt. Ván cũ giữ nguyên luật xây và tiền thưởng vùng.
+   - Ván mới: sở hữu đủ 3 ô **cùng màu** chưa cầm cố mới được xây. Ván cũ giữ nguyên luật xây và tiền thưởng vùng.
 2. **Panel chi tiết ô đất + thẻ khu vực con + ảnh địa danh**:
    - Bấm bất kỳ ô nào hoặc khi đáp vào ô chưa chủ đều mở panel chi tiết có ảnh thật (12 địa danh từ `PLACE_IMAGES`) hoặc SVG phong cảnh theo vùng miền.
-   - Mỗi tỉnh có **3 lô sở hữu riêng**: Bình thường, Trung bình, Cao cấp. Đáp ngẫu nhiên đúng lô có chủ thì trả tiền thuê lô đó; nếu tỉnh còn lô trống, có thể chọn mua một lô còn trống. Có thể đề nghị đổi nhiều lô hoặc trả tiền mua lại, chỉ chuyển nếu chủ đồng ý.
+   - Mỗi tỉnh có một ô đất, một giá và một chủ. Đáp vào đất có chủ thì trả tiền thuê ô đó. Có thể đề nghị đổi nhiều lô hoặc trả tiền mua lại, chỉ chuyển nếu chủ đồng ý.
    - **5 cấp xây:** Nhà cấp 1–4 rồi Khách sạn. Giá mỗi cấp bám theo giá đất Trung bình; tiền thuê tính trên giá lô đã đáp và tăng theo cấp.
 3. **Mini-game kiến thức & Ngân hàng 160 câu hỏi (`09-questions.js` + `09-minigame.js`)**:
    - 10 môn học × 16 câu = **160 câu** (Toán, Văn, Lý, Hóa, Sử, Địa, Sinh chia 3 mức lớp 1-5 / 6-9 / 10-12; thêm Lập trình Python/C++/JS/thuật toán, Tiếng Anh và Tiếng Đức).

@@ -109,11 +109,14 @@
 </main>
 
 <main id="game" class="wrap hidden">
-  <section class="board-wrap">
-    <div id="board" class="board"></div>
-    <div id="diceStage" class="dice-stage hidden" aria-hidden="true"></div>
-  </section>
+  <div id="boardViewport" class="board-viewport">
+    <section class="board-wrap">
+      <div id="board" class="board"></div>
+      <div id="diceStage" class="dice-stage hidden" aria-hidden="true"></div>
+    </section>
+  </div>
   <aside class="side" aria-label="Thông tin ván đấu">
+    <button id="boardZoom" class="board-zoom" type="button" aria-controls="boardViewport" aria-pressed="false">Phóng ô đất</button>
     <section class="card control-card">
       <div id="roomBar" class="room-bar hidden"></div>
       <div id="myBar" class="my-bar"></div>

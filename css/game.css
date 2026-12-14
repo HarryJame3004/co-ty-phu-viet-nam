@@ -1644,49 +1644,79 @@ body{
 .bankruptcy-notice:not([hidden]){margin:5px 0;padding:6px 8px;border:1px solid #d99888;border-radius:8px;background:#fff0e9;color:#802925;font-size:13px;font-weight:800}
 .bankruptcy-btn:not([hidden]){min-height:40px;margin-top:8px;background:#fff5ef;color:#802925;border:1px solid #c47768;font-weight:800}
 
+.board-viewport{display:contents}
+.board-zoom{display:none}
+
 /* Desktop only: the board and every cell (including the four corners) are square. */
 @media (min-width:851px) and (hover:hover) and (pointer:fine){
   body:has(>#game:not(.hidden)){
-    --desk-side:clamp(248px,26vw,356px);
-    --desk-stage:calc(100dvh + var(--desk-side) + 20px);
+    --desk-side:clamp(238px,23vw,326px);
   }
   body:has(>#game:not(.hidden))>.top{
     position:absolute;
     top:6px;
-    right:max(7px,calc((100% - var(--desk-stage)) / 2 + 7px));
+    right:4px;
     width:var(--desk-side);
     min-height:43px;
     padding:4px 8px;
     border-radius:10px;
     gap:5px;
   }
-  body:has(>#game:not(.hidden))>.top .brand{font-size:clamp(11px,1.15vw,15px);line-height:1.15}
-  body:has(>#game:not(.hidden))>.top .brand small{display:none}
-  body:has(>#game:not(.hidden))>.top>div:last-child{flex:0 0 auto;flex-wrap:nowrap!important}
+  body:has(>#game:not(.hidden))>.top .brand{display:none}
+  body:has(>#game:not(.hidden))>.top>div:last-child{flex:1 1 auto;min-width:0;flex-wrap:nowrap!important}
   body:has(>#game:not(.hidden))>.top button{font-size:13px;padding:5px 8px}
   #game.wrap:not(.hidden){
-    width:min(100%,var(--desk-stage));
+    width:100%;
     max-width:none;
     grid-template-columns:minmax(0,1fr) var(--desk-side);
     grid-template-rows:minmax(0,1fr);
-    gap:8px;
-    padding:6px 7px;
+    gap:6px;
+    padding:3px 4px;
     margin-inline:auto;
   }
-  #game .side{margin-top:50px}
+  #game .side{margin-top:50px;padding-right:0}
+  #game .side .side-tabs{flex-wrap:wrap}
+  #game .side .side-tabs button{font-size:clamp(10px,.8vw,12px)}
+  #game .board-viewport{
+    display:block;
+    min-width:0;
+    min-height:0;
+  }
   #game .board-wrap{
     aspect-ratio:1;
-    width:min(100%,calc(100dvh - 12px));
+    width:min(100%,calc(100dvh - 6px));
     max-width:none;
-    padding:3px;
+    align-self:start;
+    justify-self:start;
+    margin:0 auto 0 0;
+    padding:1px;
   }
+  #game .board-zoom{
+    display:block;flex:none;min-height:36px;
+    background:var(--felt);color:#fff8ed;border:1px solid var(--felt-dark);
+    border-radius:9px;box-shadow:none;font-size:13px;font-weight:800;
+  }
+  #game .board-zoom[aria-pressed="true"]{background:#245a50}
+  #game[data-zoom-board] .board-viewport{overflow:auto;overscroll-behavior:contain}
+  #game[data-zoom-board] .board-wrap{width:min(140%,calc((100dvh - 6px) * 1.4))}
+  #game .center{padding:0;background:#e9eddd}
+  #game .center::before{inset:14%;border-radius:16px;opacity:.55}
+  #game .center-scene{
+    inset:14%;width:72%;height:72%;
+    border-radius:16px;background:#f4ecda;opacity:.48;
+  }
+  #game .center-content{width:72%;height:72%;padding:2% 0;max-width:100%}
+  #game .center h1{font-size:clamp(14px,4.1cqw,39px)}
+  #game .center-turn-img{width:clamp(46px,15cqw,124px)}
+  #game .center-controls{align-self:center;padding-top:0}
+  #game .center .deck-stack{width:clamp(29px,8.5cqw,69px);height:clamp(42px,11.5cqw,91px)}
   #game .board.board-regional{
     --desk-cell:calc((100cqw - 4px - var(--board-side) * 1px) / var(--board-side));
     grid-template-columns:repeat(var(--board-side),minmax(0,1fr));
     grid-template-rows:repeat(var(--board-side),minmax(0,1fr));
     gap:1px;
   }
-  #game .board.board-regional .tile{font-size:clamp(6px,calc(var(--desk-cell) * .24),12px)}
+  #game .board.board-regional .tile{font-size:clamp(7px,calc(var(--desk-cell) * .25),15px)}
   #game .board .tile .nm{
     display:-webkit-box;
     -webkit-line-clamp:2;
@@ -1705,4 +1735,8 @@ body{
   }
   #game .board .tile[data-kind="gotojail"] svg{width:min(50%,20px);height:auto;margin-inline:auto}
   #game .board .tile .nm::before{font-size:1em}
+}
+@media (min-width:851px) and (max-width:1300px) and (hover:hover) and (pointer:fine){
+  #game .side .side-tabs{flex-wrap:wrap}
+  #game .side .side-tabs button{flex:1 0 26%}
 }

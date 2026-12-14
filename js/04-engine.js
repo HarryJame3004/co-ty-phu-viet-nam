@@ -453,6 +453,8 @@ async function land(pi,opts={}){
     p.cash-=d[2];game.jackpot=(game.jackpot||0)+d[2];
     log(`${p.name} nộp ${formatMoney(d[2])} vào Quỹ xóm (đang có ${formatMoney(game.jackpot)}).`);
     if(p.cash<0)resolveDebt(p);
+  }else if(d[1]==='bell'){
+    startSpeedQuiz({player:pi,single:true,returnPhase:'done'});
   }else if(d[1]==='lottery'){
     startLotteryVisit(pi);
   }else if(d[1]==='nhanpham'){

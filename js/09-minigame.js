@@ -223,16 +223,16 @@ function resolveQuizDuel(choice,timedOut=false){
   render();persist();
 }
 
-function startSpeedQuiz(){
-  if(!game||game.pending||game.winner!==null)return;
+function startSpeedQuiz({player=game?.turn,single=false,returnPhase=game?.phase}={}){
+  if(!game||(online&&!isHost)||game.pending||game.winner!==null||!game.players[player]||game.players[player].out)return false;
   let picked=pickQuizQuestion(null,game.round);
   if(!picked)return;
   const questionId=quizQuestionId();
   let durationMs=12000;
   hostQuizSecret={questionId,ans:picked.ans,correctText:picked.opts[picked.ans]};
   game.pending={
-    kind:'speed_quiz',questionId,singleResponder:online,
-    player:game.turn,
+    kind:'speed_quiz',questionId,singleResponder:single,
+    player,
     subject:picked.subject,
     subjectLabel:SUBJECT_LABELS[picked.subject]||picked.subject,
     grade:picked.grade||(DIFF_LABELS[picked.diff]||''),
@@ -241,12 +241,12 @@ function startSpeedQuiz(){
     locked:[],attempts:[],
     endsAt:Date.now()+durationMs,
     durationMs,
-    returnPhase:game.phase
+    returnPhase
   };
   game.phase='pending';
-  log(`🔔 RUNG CHUÔNG VÀNG (${game.pending.subjectLabel}): ${online?(quizIdentity(game.turn).character||game.players[game.turn].name)+' trả lời':'Cả bàn thi trả lời'}. Đúng +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)}`);
+  log(`🔔 RUNG CHUÔNG VÀNG (${game.pending.subjectLabel}): ${single?(quizIdentity(player).character||game.players[player].name)+' chuẩn bị trả lời':'Cả bàn đua trả lời'}. Đúng +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)}`);
   scheduleHostMiniTimeout(durationMs,()=>finishSpeedQuizTimeout());
-  render();persist();
+  render();persist();return true;
 }
 
 function finishSpeedQuizTimeout(){
@@ -564,8 +564,11 @@ function minigamePendingUI(q){
     const single=quizResponder(q)!==null;
     const locked=!canAnswerQuiz(q,myIdx);
     let optsHtml=quizOptionButtons(q,'speed_answer',locked);
+    const name=single?quizIdentity(q.player):null;
+    const announcement=single?(myIdx===q.player?'Bạn vào ô Rung chuông vàng. Bắt đầu trả lời câu hỏi!':esc(name.character||name.name)+' chuẩn bị trả lời câu hỏi. Bạn chỉ xem.'):'Câu đố bất ngờ cuối lượt! Ai trả lời đúng trước thì thắng.';
     return `<div class="minigame-box">
-      <div><b>🔔 Rung chuông vàng${single?'':' cả phòng'}!</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
+      <div><b>🔔 Rung chuông vàng${single?' cá nhân':' cả phòng'}!</b> · <span class="badge">${esc(q.subjectLabel)}${q.grade?` · ${esc(q.grade)}`:''}</span></div>
+      <p><b>${announcement}</b></p>
       <div class="small">${single?'Đúng':'Đúng đầu tiên'} +${formatMoney(SPEED_QUIZ_REWARD)} · Sai −${formatMoney(SPEED_QUIZ_PENALTY)}<br>${quizRoleMessage(q,myIdx)}</div>
       <div class="quiz-speed-attempts" aria-live="polite">${quizAnswerLines(q.attempts||[])}</div>
       ${renderTimerHtml(q)}

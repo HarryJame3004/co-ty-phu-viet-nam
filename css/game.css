@@ -1507,11 +1507,11 @@ body{
 .waiting-start:has(#characterStart.hidden) #characterStartStatus{margin:0;font-weight:700}
 
 /* On the color-set board, all property bands sit across the top edge. */
-.board.board-regional[data-board-version="vn34-v2"] .tile-side[data-kind="property"]{
+.board.board-regional:is([data-board-version="vn34-v2"],[data-board-version="vn34-v3"]) .tile-side[data-kind="property"]{
   padding-inline:1px;
   justify-content:space-between;
 }
-.board.board-regional[data-board-version="vn34-v2"] .tile-side[data-kind="property"]>.stripe{
+.board.board-regional:is([data-board-version="vn34-v2"],[data-board-version="vn34-v3"]) .tile-side[data-kind="property"]>.stripe{
   position:static;
   width:auto;
   align-self:stretch;
@@ -1521,3 +1521,6 @@ body{
   border:0;
   border-bottom:1px solid #18181b;
 }
+
+.tile[data-kind="bell"]{background:#fff1ae;color:#624000}
+.tile[data-kind="bell"] .nm::before{content:"🔔";display:block;font-size:1.15em}

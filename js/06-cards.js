@@ -369,6 +369,7 @@ function checkWinner(){
 function nextTurn(fromNet=false){
   if(!game||!game.started||game.pending||game.phase==='defeat'||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
   if(game.winner!==null){rankGame();return}
+  const completed=game.phase==='done'&&!game.extraRoll;
   if(current())current().noBuyTurn=false;
   let total=game.players.length,tries=0;
   do{
@@ -401,9 +402,9 @@ function nextTurn(fromNet=false){
     if(ev==='tet')triggerConfettiEvent('tet');
     game.eventRounds=1;
   }
-  if(game.round>0&&game.round%6===3&&!game.pending&&game.winner===null){
-    startSpeedQuiz();
-    return;
+  if(completed&&game.round>=3&&game.round-(game.lastBellRound??-4)>=4&&game.players.filter(p=>!p.out).length>=2&&Math.random()<.15){
+    game.lastBellRound=game.round;
+    if(startSpeedQuiz({single:false,returnPhase:'roll'}))return;
   }
   render();persist();
 }

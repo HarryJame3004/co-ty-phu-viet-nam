@@ -1561,6 +1561,10 @@ body{
 .tile-owner-avatar{display:grid;place-items:center;flex:none;width:clamp(8px,3.2cqw,23px);aspect-ratio:1;margin-top:-2px;border:1px solid #fff9e4;border-radius:50%;overflow:hidden;background:#fff9e4;box-shadow:0 0 0 1px #19382d;line-height:1}
 .tile-owner-avatar :is(img,svg,.char-initials){display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%;font-size:clamp(3px,1.2cqw,7px)}
 .tile-owner-avatar .char-initials{display:grid;place-items:center}
+
+/* Public card receipt, distinct from the private card dialog and game toasts. */
+.card-notice{position:fixed;z-index:39;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:min(92vw,420px);padding:7px 10px;border:1px solid #d7ad63;border-radius:10px;background:#fff8e5;color:#283c32;box-shadow:0 4px 15px #0003;font-size:12px;line-height:1.3;pointer-events:none;overflow-wrap:anywhere}
+.card-notice strong,.card-notice span{display:block}
 </style>
 </head>
 <body>
@@ -3073,6 +3077,20 @@ function cardIllustrationSvg(art='gift',type='chance'){
   return `<svg class="card-svg-art" viewBox="0 0 160 112" aria-hidden="true"><rect width="160" height="112" rx="14" fill="${bg}" stroke="#18181b" stroke-width="2.5"/>${scenes[art]||scenes.gift}</svg>`;
 }
 
+let cardNoticeTimer;
+function showCardNotice(reveal){
+  let notice=$('#cardNotice');
+  if(!notice){
+    notice=el('aside','card-notice');
+    notice.id='cardNotice';
+    notice.setAttribute('role','status');
+    document.body.append(notice);
+  }
+  notice.replaceChildren(el('strong','',esc(reveal.playerName)+' · '+esc(reveal.title)),el('span','',esc(reveal.txt)));
+  clearTimeout(cardNoticeTimer);
+  cardNoticeTimer=setTimeout(()=>notice.remove(),5000);
+}
+
 function cardFlip(title,txt,art='gift',drawerName=''){
   let old=document.querySelector('.card-flip-modal');
   if(old){if(typeof old.dismissCard==='function')old.dismissCard();else old.remove()}
@@ -4199,7 +4217,12 @@ function render(){
 
   if(game.lastCard&&game.lastCard.seq>lastShownCardSeq){
     lastShownCardSeq=game.lastCard.seq;
-    cardFlip(game.lastCard.title,game.lastCard.txt,game.lastCard.art,game.lastCard.playerName);
+    const reveal=game.lastCard;
+    if(!reveal.privateReveal)cardFlip(reveal.title,reveal.txt,reveal.art,reveal.playerName);
+    else if(game.phase==='card'){
+      if(reveal.drawerId!==myId)showCardNotice(reveal);
+      else cardFlip(reveal.title,reveal.txt,reveal.art,reveal.playerName);
+    }
   }
   renderPendingPopup();
   renderLotteryNotice();
@@ -5039,13 +5062,16 @@ async function drawCard(type,pi,{quiz=false}={}){
   const txt=moneyText(description);
   state.cardSeq=(state.cardSeq||0)+1;
   const kindLabel=type==='chance'?'Cơ hội':type==='nhanpham'?'Nhân phẩm':'Khí vận';
-  const reveal={seq:state.cardSeq,title:kindLabel.toLocaleUpperCase('vi'),txt,art,playerName:p.name};
+  const reveal={seq:state.cardSeq,title:kindLabel.toLocaleUpperCase('vi'),txt,art,playerName:p.name,drawerId:p.id,privateReveal:type==='chance'||type==='luck'};
   state.lastCard=reveal;
   lastShownCardSeq=reveal.seq;
   state.phase='card';
   log(`${kindLabel}: ${txt}.`);
   render();persist();
-  await cardFlip(reveal.title,txt,art,p.name);
+  if(reveal.privateReveal&&reveal.drawerId!==myId){
+    showCardNotice(reveal);
+    await delay(3400);
+  }else await cardFlip(reveal.title,txt,art,p.name);
   if(game!==state||state.lastCard!==reveal||state.winner!==null)return;
   await fn(p,pi);
   if(game!==state)return;

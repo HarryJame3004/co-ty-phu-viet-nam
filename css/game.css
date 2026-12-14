@@ -1524,3 +1524,10 @@ body{
 
 .tile[data-kind="bell"]{background:#fff1ae;color:#624000}
 .tile[data-kind="bell"] .nm::before{content:"🔔";display:block;font-size:1.15em}
+
+/* Landowner portrait stays beside the color band, separate from moving pieces. */
+.tile-title-row{display:flex;align-items:center;justify-content:space-between;gap:1px;min-width:0;position:relative;z-index:2}
+.tile-title-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile-owner-avatar{display:grid;place-items:center;flex:none;width:clamp(8px,3.2cqw,23px);aspect-ratio:1;margin-top:-2px;border:1px solid #fff9e4;border-radius:50%;overflow:hidden;background:#fff9e4;box-shadow:0 0 0 1px #19382d;line-height:1}
+.tile-owner-avatar :is(img,svg,.char-initials){display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%;font-size:clamp(3px,1.2cqw,7px)}
+.tile-owner-avatar .char-initials{display:grid;place-items:center}

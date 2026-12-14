@@ -1536,10 +1536,34 @@ body{
 [data-owner-edge="right"]>.tile-owner-avatar{left:calc(100% + 2px);top:50%;translate:0 -50%}
 [data-owner-edge="left"]>.tile-owner-avatar{right:calc(100% + 2px);top:50%;translate:0 -50%}
 
-/* Complete unpledged color sets stay visible without flashing. */
-.board.board-regional .tile.tile-set-complete::after{
-  content:"";position:absolute;inset:1px;z-index:2;pointer-events:none;border:2px solid #fff3a3;
-  border-radius:inherit;box-shadow:inset 0 0 10px #ffd14eaf,0 0 7px #ffd14ebf;
+/* An owned property shines in its set color. A gold inner rim still means a complete set. */
+.tile-ownership-glow{
+  --owned-color:var(--color,#168e6b);
+  pointer-events:none;position:absolute;inset:0;z-index:1;border-radius:inherit;
+  border:2px solid var(--owned-color);
+  box-shadow:inset 0 0 9px var(--owned-color);
+  box-shadow:inset 0 0 9px color-mix(in srgb,var(--owned-color) 58%,transparent);
+}
+.tile-owned:not(.mortgaged)>.tile-ownership-glow{box-shadow:inset 0 0 7px var(--owned-color),0 0 5px var(--owned-color)}
+.tile.mortgaged>.tile-ownership-glow{border-style:dashed;opacity:.64}
+.tile-set-complete>.tile-ownership-glow::after{
+  content:"";position:absolute;inset:1px;pointer-events:none;border:1px solid #fff3a3;
+  border-radius:inherit;box-shadow:inset 0 0 5px #ffd14ebf,0 0 4px #ffd14e9b;
+}
+.tile-owned .tile-lot-owned{outline:1px solid var(--color,#168e6b);outline-offset:-1px}
+.building-icon{display:block;width:1em;height:1em;flex:none}
+.tile .houses:not(:empty){
+  position:relative;z-index:2;display:grid;place-items:center;flex:none;max-width:100%;
+  padding:0 1px;background:#fff8dc;color:#533822;border:1px solid #735132;
+  border-radius:4px;box-shadow:0 1px 2px #53382255;font-size:clamp(10px,2.5cqw,19px);
+}
+.tile .houses .building-icon{max-width:100%;aspect-ratio:1}
+.building-state{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px}
+.building-state .building-icon{width:23px;height:23px}
+@media (max-width:850px) and (orientation:portrait){
+  .board .tile-side[data-owner-edge]>.houses:not(:empty){position:absolute;top:50%;translate:0 -50%;width:13px;height:13px;font-size:11px}
+  .board .tile-side[data-owner-edge="right"]>.houses{left:calc(100% + clamp(9px,3.1cqw,23px) + 4px)}
+  .board .tile-side[data-owner-edge="left"]>.houses{right:calc(100% + clamp(9px,3.1cqw,23px) + 4px)}
 }
 .waiting-map-label:not([hidden]){display:flex;align-items:center;gap:10px;font-weight:750;margin:9px 0}
 #characterMap{min-height:40px;max-width:100%}
@@ -1761,3 +1785,6 @@ body{
   #game .side .side-tabs{flex-wrap:wrap}
   #game .side .side-tabs button{flex:1 0 26%}
 }
+
+/* Leave the test menu open, but never let it cover an active purchase/details panel. */
+body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}

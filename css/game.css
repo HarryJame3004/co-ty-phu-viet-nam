@@ -1531,3 +1531,7 @@ body{
 .tile-owner-avatar{display:grid;place-items:center;flex:none;width:clamp(8px,3.2cqw,23px);aspect-ratio:1;margin-top:-2px;border:1px solid #fff9e4;border-radius:50%;overflow:hidden;background:#fff9e4;box-shadow:0 0 0 1px #19382d;line-height:1}
 .tile-owner-avatar :is(img,svg,.char-initials){display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%;font-size:clamp(3px,1.2cqw,7px)}
 .tile-owner-avatar .char-initials{display:grid;place-items:center}
+
+/* Public card receipt, distinct from the private card dialog and game toasts. */
+.card-notice{position:fixed;z-index:39;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:min(92vw,420px);padding:7px 10px;border:1px solid #d7ad63;border-radius:10px;background:#fff8e5;color:#283c32;box-shadow:0 4px 15px #0003;font-size:12px;line-height:1.3;pointer-events:none;overflow-wrap:anywhere}
+.card-notice strong,.card-notice span{display:block}

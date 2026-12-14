@@ -337,13 +337,16 @@ async function drawCard(type,pi,{quiz=false}={}){
   const txt=moneyText(description);
   state.cardSeq=(state.cardSeq||0)+1;
   const kindLabel=type==='chance'?'Cơ hội':type==='nhanpham'?'Nhân phẩm':'Khí vận';
-  const reveal={seq:state.cardSeq,title:kindLabel.toLocaleUpperCase('vi'),txt,art,playerName:p.name};
+  const reveal={seq:state.cardSeq,title:kindLabel.toLocaleUpperCase('vi'),txt,art,playerName:p.name,drawerId:p.id,privateReveal:type==='chance'||type==='luck'};
   state.lastCard=reveal;
   lastShownCardSeq=reveal.seq;
   state.phase='card';
   log(`${kindLabel}: ${txt}.`);
   render();persist();
-  await cardFlip(reveal.title,txt,art,p.name);
+  if(reveal.privateReveal&&reveal.drawerId!==myId){
+    showCardNotice(reveal);
+    await delay(3400);
+  }else await cardFlip(reveal.title,txt,art,p.name);
   if(game!==state||state.lastCard!==reveal||state.winner!==null)return;
   await fn(p,pi);
   if(game!==state)return;

@@ -194,7 +194,12 @@ function render(){
 
   if(game.lastCard&&game.lastCard.seq>lastShownCardSeq){
     lastShownCardSeq=game.lastCard.seq;
-    cardFlip(game.lastCard.title,game.lastCard.txt,game.lastCard.art,game.lastCard.playerName);
+    const reveal=game.lastCard;
+    if(!reveal.privateReveal)cardFlip(reveal.title,reveal.txt,reveal.art,reveal.playerName);
+    else if(game.phase==='card'){
+      if(reveal.drawerId!==myId)showCardNotice(reveal);
+      else cardFlip(reveal.title,reveal.txt,reveal.art,reveal.playerName);
+    }
   }
   renderPendingPopup();
   renderLotteryNotice();

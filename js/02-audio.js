@@ -123,6 +123,20 @@ function cardIllustrationSvg(art='gift',type='chance'){
   return `<svg class="card-svg-art" viewBox="0 0 160 112" aria-hidden="true"><rect width="160" height="112" rx="14" fill="${bg}" stroke="#18181b" stroke-width="2.5"/>${scenes[art]||scenes.gift}</svg>`;
 }
 
+let cardNoticeTimer;
+function showCardNotice(reveal){
+  let notice=$('#cardNotice');
+  if(!notice){
+    notice=el('aside','card-notice');
+    notice.id='cardNotice';
+    notice.setAttribute('role','status');
+    document.body.append(notice);
+  }
+  notice.replaceChildren(el('strong','',esc(reveal.playerName)+' · '+esc(reveal.title)),el('span','',esc(reveal.txt)));
+  clearTimeout(cardNoticeTimer);
+  cardNoticeTimer=setTimeout(()=>notice.remove(),5000);
+}
+
 function cardFlip(title,txt,art='gift',drawerName=''){
   let old=document.querySelector('.card-flip-modal');
   if(old){if(typeof old.dismissCard==='function')old.dismissCard();else old.remove()}

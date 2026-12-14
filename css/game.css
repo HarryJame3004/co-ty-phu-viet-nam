@@ -1542,14 +1542,71 @@ body{
 }
 .waiting-map-label:not([hidden]){display:flex;align-items:center;gap:10px;font-weight:750;margin:9px 0}
 #characterMap{min-height:40px;max-width:100%}
-/* Give the board the phone's width; make edge tiles larger without changing coordinates. */
+/* Deeper playable rim, not a zoomed board: each edge takes room from the felt. */
+.board.board-regional{
+  --rim-width:clamp(28px,17cqw,142px);
+  --rim-height:clamp(32px,17cqw,142px);
+  grid-template-columns:var(--rim-width) repeat(var(--board-inner),minmax(0,1fr)) var(--rim-width);
+  grid-template-rows:var(--rim-height) repeat(var(--board-inner),minmax(0,1fr)) var(--rim-height);
+}
+.board.board-regional .tile .nm{color:#152b23}
+.board.board-regional .tile .price{font-size:.94em;line-height:1}
+#toast{pointer-events:none}
 @media (max-width:850px) and (orientation:portrait){
-  .wrap{padding-inline:3px;gap:6px}
-  .board-wrap{width:min(100%,max(224px,calc(100dvh - 189px)),600px)}
-  .board.board-regional{grid-template-columns:1.2fr repeat(var(--board-inner),minmax(0,1fr)) 1.2fr;grid-template-rows:1.25fr repeat(var(--board-inner),minmax(0,1fr)) 1.25fr}
-  .board.board-regional .tile{font-size:clamp(5px,1.34cqw,9.25px)}
-  .board.board-regional .tile .nm{color:#152b23}
-  .board.board-regional .tile .price{font-size:.94em;line-height:1}
+  .wrap{padding-inline:1px;gap:4px}
+  .board-wrap{
+    width:min(100%,600px);
+    height:min(142vw,max(200px,calc(100dvh - 144px)),760px);
+    aspect-ratio:auto;
+    padding:1px;
+  }
+  .board.board-regional{
+    --rim-width:clamp(34px,18cqw,108px);
+    --rim-height:22%;
+  }
+  .board.board-regional[data-board-length="84"]{--rim-width:clamp(34px,17cqw,102px);gap:.65px}
+  .board.board-regional .tile{font-size:clamp(7px,1.92cqw,11px)}
+  .board.board-regional .tile:not(.corner):not(.tile-side) .nm{
+    word-break:normal;
+    margin-inline:auto;
+  }
+  .board.board-regional .tile:not(.corner):not(.tile-side) .price{letter-spacing:-.22px}
+  .board.board-regional .tile .tokens:empty,.board.board-regional .tile .price:empty{display:none}
+  .board.board-regional .tile[data-owner-edge] .tokens{margin:0 auto}
+  .board.board-regional[data-board-length="84"] .tile-side[data-kind="property"]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 1px;align-content:center;align-items:center}
+  .board.board-regional[data-board-length="84"] .tile-side[data-kind="property"]>.stripe{grid-column:1/-1;height:2px;margin-bottom:0}
+  .board.board-regional[data-board-length="84"] .tile-side[data-kind="property"]>.price{white-space:nowrap;font-size:.82em}
+  .board.board-regional[data-board-length="84"] .tile-side .nm{
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
+  }
+  .board.board-regional[data-board-length="84"] .tile-side .tokens{position:absolute;top:50%;left:50%;translate:-50% -50%}
+  .board.board-regional[data-board-length="84"] .tile:not(.tile-side):not(.corner)>:is(.nm,.price){
+    writing-mode:vertical-rl;
+    line-height:1;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+    overflow:hidden;
+    margin-inline:auto;
+  }
+  .board.board-regional[data-board-length="84"] .tile:not(.tile-side):not(.corner)>.nm{min-height:0}
+  .board.board-regional[data-board-length="84"] .tile:not(.tile-side):not(.corner)>.price{flex-shrink:0;font-size:.79em}
+  .board.board-regional[data-board-length="84"] .tile:not(.tile-side):not(.corner)>.nm::before{display:none}
+  .center-scene{opacity:.17}
+  .center h1{font-size:clamp(13px,4.2cqw,27px)}
+  .center-turn-img{width:clamp(38px,16.5cqw,107px)}
+  .center-controls{padding-top:3px}
+  .center .deck-stack{width:clamp(24px,7.8cqw,48px);height:clamp(30px,10.4cqw,65px)}
+}
+@media (max-width:420px) and (orientation:portrait){
+  .board.board-regional[data-board-length="52"] .tile:not(.tile-side):not(.corner)>.nm{
+    writing-mode:vertical-rl;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    min-height:0;
+  }
+  .board.board-regional[data-board-length="52"] .tile:not(.tile-side):not(.corner)>.nm::before{display:none}
+  .board.board-regional[data-board-length="52"] .tile:not(.tile-side):not(.corner)>.price{font-size:.83em}
 }
 .board .tile[data-prestige] .nm{background:#fff4ad;color:#332806}
 .board .tile[data-prestige] .price{background:#ffe55c;color:#332806}

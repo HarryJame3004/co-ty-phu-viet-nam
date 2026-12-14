@@ -24,20 +24,20 @@ function syncBoardViewport(b,force=false){
   const wide=wideBoardDesktop.matches&&viewport.clientWidth>0&&viewport.clientHeight>0;
   if(wide){
     const sum=len/2+2,candidates=[];
-    // 12 px combined frame and grid borders. The board CSS uses gaps of 1 px.
+    // 6 px combined frame and grid borders. The desktop grid gaps are half a pixel.
     for(let c=Math.ceil(sum*.44);c<=Math.floor(sum*.67);c++){
       const r=sum-c;
-      const fit=Math.min((viewport.offsetWidth-12-(c-1))/c,(viewport.offsetHeight-12-(r-1))/r);
+      const fit=Math.min((viewport.offsetWidth-6-(c-1)*.5)/c,(viewport.offsetHeight-6-(r-1)*.5)/r);
       if(fit>0)candidates.push({c,r,fit,used:c*fit+c-1});
     }
     const largest=Math.max(0,...candidates.map(x=>x.fit));
     if(!largest)return;
-    const shape=candidates.filter(x=>x.fit>=largest*.96).sort((a,b)=>b.used-a.used)[0];
+    const shape=candidates.filter(x=>x.fit>=largest*.988).sort((a,b)=>b.used-a.used)[0];
     cols=shape.c;rows=shape.r;cell=shape.fit;
     const zoom=viewport.closest('#game').hasAttribute('data-zoom-board')?1.4:1;
     cell=Math.floor(cell*zoom*64)/64;
-    frame.style.setProperty('--board-fit-width',(cols*cell+cols-1+12)+'px');
-    frame.style.setProperty('--board-fit-height',(rows*cell+rows-1+12)+'px');
+    frame.style.setProperty('--board-fit-width',(cols*cell+(cols-1)*.5+6)+'px');
+    frame.style.setProperty('--board-fit-height',(rows*cell+(rows-1)*.5+6)+'px');
     b.style.setProperty('--board-fit-cols',cols);
     b.style.setProperty('--board-fit-rows',rows);
   }else{

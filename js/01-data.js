@@ -326,7 +326,8 @@ function matchPlaceImageKey(name){
   return null;
 }
 
-const BOARD_MODE='vn34-v2';
+const BOARD_MODE='vn34-v3';
+const VN34_COLOR_MODE='vn34-v2';
 const VN34_LOTS_MODE='vn34-v1';
 const SET_NAMES=['Xanh dương','Xanh lá','Tím','Cam','Hồng','Đỏ','Xanh ngọc','Vàng','Chàm','Nâu','Vàng kim'];
 const SET_COLORS=['#0284c7','#15803d','#9333ea','#ea580c','#db2777','#dc2626','#0f766e','#eab308','#4338ca','#92400e','#a16207'];
@@ -340,7 +341,8 @@ const VN34_COLOR_DATA=(()=>{
   return [t[0],t[1],t[2],'bo'+group,t[4]];
  });
 })();
-function usesColorSets(state=game){return !state||state.boardMode===BOARD_MODE;}
+const VN34_BELL_DATA=VN34_COLOR_DATA.map((t,i)=>i===50?['Rung chuông vàng','bell',0,null,'CHUÔNG VÀNG']:t);
+function usesColorSets(state=game){return !state||[BOARD_MODE,VN34_COLOR_MODE].includes(state.boardMode);}
 function colorSetMembers(color,state=game){return activeBoard(state).flatMap((t,i)=>t[1]==='property'&&t[3]===color?[i]:[]);}
 function colorSetOwned(color,pi,state=game){return colorSetMembers(color,state).filter(i=>state?.owners[i]===pi&&!state.mortgaged[i]);}
 
@@ -350,13 +352,13 @@ const PREVIOUS_MARKET_BOARD_MODE='vn63-v3';
 const PROGRESSIVE_BOARD_MODE='vn63-v2';
 const LEGACY_BOARD_MODE='vn63';
 function getActiveMode(){return 'vn63';} // Cùng luật sở hữu ba tỉnh, khác phiên bản bố cục.
-function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:state?.boardMode===PREVIOUS_MARKET_BOARD_MODE?VN63_MARKET_V3:[PRESTIGE_BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE].includes(state?.boardMode)?VN63_DATA:state?.boardMode===VN34_LOTS_MODE?VN34_DATA:VN34_COLOR_DATA;}
-function usesMarketPrices(state=game){return !state||[BOARD_MODE,VN34_LOTS_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
-function boardVersionKey(board){return board===VN63_LEGACY?LEGACY_BOARD_MODE:board===VN63_PROGRESSIVE?PROGRESSIVE_BOARD_MODE:board===VN63_MARKET_V3?PREVIOUS_MARKET_BOARD_MODE:board===VN63_DATA?PREVIOUS_LOTS_BOARD_MODE:board===VN34_DATA?VN34_LOTS_MODE:BOARD_MODE;}
-function boardTitle(state=game){return ([VN34_DATA,VN34_COLOR_DATA].includes(activeBoard(state))?'34':'63')+' tỉnh, thành';}
+function activeBoard(state=game){return state?.boardMode===LEGACY_BOARD_MODE?VN63_LEGACY:state?.boardMode===PROGRESSIVE_BOARD_MODE?VN63_PROGRESSIVE:state?.boardMode===PREVIOUS_MARKET_BOARD_MODE?VN63_MARKET_V3:[PRESTIGE_BOARD_MODE,PREVIOUS_LOTS_BOARD_MODE].includes(state?.boardMode)?VN63_DATA:state?.boardMode===VN34_LOTS_MODE?VN34_DATA:state?.boardMode===VN34_COLOR_MODE?VN34_COLOR_DATA:VN34_BELL_DATA;}
+function usesMarketPrices(state=game){return !state||[BOARD_MODE,VN34_COLOR_MODE,VN34_LOTS_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE].includes(state.boardMode);}
+function boardVersionKey(board){return board===VN63_LEGACY?LEGACY_BOARD_MODE:board===VN63_PROGRESSIVE?PROGRESSIVE_BOARD_MODE:board===VN63_MARKET_V3?PREVIOUS_MARKET_BOARD_MODE:board===VN63_DATA?PREVIOUS_LOTS_BOARD_MODE:board===VN34_DATA?VN34_LOTS_MODE:board===VN34_COLOR_DATA?VN34_COLOR_MODE:BOARD_MODE;}
+function boardTitle(state=game){return ([VN34_DATA,VN34_COLOR_DATA,VN34_BELL_DATA].includes(activeBoard(state))?'34':'63')+' tỉnh, thành';}
 const AREA_NAMES=['Vùng ven','Trung tâm','Điểm nhấn'];
 function compatibleBoardState(state){
-  return [BOARD_MODE,VN34_LOTS_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&['owners','houses','mortgaged'].every(k=>state[k]?.length===assetSlots(state));
+  return [BOARD_MODE,VN34_COLOR_MODE,VN34_LOTS_MODE,PREVIOUS_LOTS_BOARD_MODE,PRESTIGE_BOARD_MODE,PREVIOUS_MARKET_BOARD_MODE,PROGRESSIVE_BOARD_MODE,LEGACY_BOARD_MODE].includes(state?.boardMode)&&['owners','houses','mortgaged'].every(k=>state[k]?.length===assetSlots(state));
 }
 function usesLegacyMoney(state=game){return state?.boardMode===LEGACY_BOARD_MODE;}
 function moneyNumber(amount,state=game){return Number(amount)*(usesLegacyMoney(state)?1:1_000_000);}

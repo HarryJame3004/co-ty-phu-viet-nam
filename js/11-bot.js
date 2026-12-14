@@ -13,7 +13,7 @@ function botPendingAction(){
     if(q.stage==='pick'&&q.player===bi){ submit('duel_pick',{target:hi,penalty:'cash'}); return true; }
     if(q.stage==='answer'&&q.target===bi){ submit('duel_answer',{choice:rnd(4)}); return true; }
   }
-  if(q.kind==='speed_quiz'){ if(!(q.locked||[]).includes(bi)&&!bot.out){ submit('speed_answer',{choice:rnd(4)}); return true; } return false; }
+  if(q.kind==='speed_quiz'){ if(canAnswerQuiz(q,bi)){ submit('speed_answer',{choice:rnd(4)}); return true; } return false; }
   if(q.kind==='rps'){
     if(q.stage==='pick'&&q.player===bi){ submit('rps_pick',{target:hi,bet:50}); return true; }
     if(q.stage==='play'&&(q.player===bi||q.target===bi)&&!(q.submitted||[]).includes(bi)){
@@ -92,7 +92,7 @@ function botNeedsAct(){
   if(game.pending){
     let q=game.pending;
     if(['lixi','debt_sale','debt_loan'].includes(q.kind))return false; // Vòng quay tự chạy bằng hẹn giờ của host.
-    if(q.kind==='speed_quiz') return !(q.locked||[]).includes(bi);
+    if(q.kind==='speed_quiz') return canAnswerQuiz(q,bi);
     if(q.kind==='rps'&&q.stage==='play') return (q.player===bi||q.target===bi)&&!(q.submitted||[]).includes(bi);
     if(q.kind==='quiz_duel')return (q.stage==='answer'?q.target:q.player)===bi;
     if(q.kind==='abcd')return (q.stage==='secret'?q.target:q.player)===bi;

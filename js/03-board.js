@@ -75,7 +75,7 @@ function renderBoard(b,state=null){
   board.forEach((d,i)=>{
     let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
-    if((board===VN63_DATA||board===VN34_DATA||board===VN34_COLOR_DATA)&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
+    if((board===VN63_DATA||board===VN34_DATA||board===VN34_COLOR_DATA||board===VN34_BELL_DATA)&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
     if(photoTiles.has(i))x.dataset.landmarkPhoto=String(i);
     x.style.cssText=posStyle(i,len);
     const splits=usesLots(state)&&d[1]==='property';
@@ -438,7 +438,7 @@ function showTileDetail(i,isBuyPrompt=false){
     return;
   }
   if(d[1]!=='property'&&d[1]!=='station'&&d[1]!=='company'){
-    let desc=d[1]==='start'?`Qua hoặc dừng tại đây nhận ${formatMoney(game?.pass||200)}.`
+    let desc=d[1]==='bell'?'Chỉ người đáp ô trả lời. Cả bàn xem kết quả.':d[1]==='start'?`Qua hoặc dừng tại đây nhận ${formatMoney(game?.pass||200)}.`
       :d[1]==='jail'?moneyText('Khách ghé thăm bình yên; người bị bắt giam tối đa 3 lượt, đổ đôi ra ngay, hết 3 lượt tự ra (hoặc trả 50₫/dùng thẻ).')
       :d[1]==='vacation'?`Kỳ nghỉ: đáp vào mất 1 lượt đi${game?.jackpot?` · nhận Quỹ xóm ${formatMoney(game.jackpot)}`:''}.`
       :d[1]==='travel'?'Du lịch: đáp vào được chọn bay tới ô bất kỳ, ô đích xử lý như đáp bình thường.'

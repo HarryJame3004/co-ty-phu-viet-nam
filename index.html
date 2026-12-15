@@ -1884,12 +1884,20 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
 /* Keep equal square cells on desktop, while filling the face with readable text. */
 @media (min-width:851px) and (hover:hover) and (pointer:fine){
   #game .board.board-regional .tile[data-kind="property"] > .nm{
-    font-size:clamp(8px,calc(var(--desk-cell) * .285),18px);
-    align-self:stretch;margin-inline:0;
+    font-size:clamp(7px,calc(var(--desk-cell) * .258),18px);
+    align-self:stretch;margin-inline:0;line-height:1;flex-shrink:0;
+    padding-inline:0;overflow-wrap:normal;
   }
   #game .board.board-regional .tile[data-kind="property"] > .price{
-    font-size:clamp(8px,calc(var(--desk-cell) * .25),16px);
-    align-self:center;
+    font-size:clamp(7px,calc(var(--desk-cell) * .228),16px);
+    align-self:center;flex-shrink:0;padding-block:0;
+  }
+  #game .board.board-regional .tile[data-kind="property"] > .stripe{
+    height:clamp(3px,15%,15px);margin-bottom:0;
+  }
+  #game .board.board-regional .tile:not([data-kind="property"]) .nm{
+    font-size:clamp(7px,calc(var(--desk-cell) * .205),15px);
+    overflow-wrap:normal;line-height:1;
   }
   #game .board.board-regional .tile[data-kind="property"] > .houses:not(:empty){
     position:absolute;bottom:1px;right:1px;z-index:3;

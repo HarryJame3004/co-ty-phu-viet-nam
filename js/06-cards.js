@@ -69,7 +69,7 @@ const nhanPhamDeck=NHAN_PHAM_EVENTS.map(([description,amount,art])=>[
 function takeNhanPhamCard(state){
   let bag=nhanPhamBags.get(state);
   if(!bag?.length){
-    bag=[...nhanPhamDeck];
+    bag=[...nhanPhamDeck,['Song ca hàng xóm: mời một người đi hát. Cả hai nhận quà nếu đồng ý.',(p,pi)=>startNeighborhoodFun('duet',pi),'karaoke',true]];
     for(let i=bag.length-1;i>0;i--){
       const j=Math.floor(Math.random()*(i+1));
       [bag[i],bag[j]]=[bag[j],bag[i]];
@@ -82,6 +82,7 @@ function takeNhanPhamCard(state){
 const decks={
   nhanpham:nhanPhamDeck,
   chance:[
+    ['Chụp ảnh đôi: mời một người tạo dáng để cả hai nhận quà từ ban tổ chức.',(p,pi)=>startNeighborhoodFun('selfie',pi),'festival'],
     ['Giao hàng bằng xe đạp: nhận 35₫; nếu chưa sở hữu đất, nhận 50₫ để tích vốn.',p=>{const n=p.properties.length?35:50;p.cash+=n;log(`🚲 ${p.name} nhận ${formatMoney(n)} tiền giao hàng.`);},'salary'],
     ['Tìm lại chìa khóa: xóa 1 lượt nghỉ đã có; nếu không phải nghỉ lượt nào thì nhận 25₫.',p=>{if(p.skipTurns>0){p.skipTurns--;log('🔑 Đã xóa một lượt nghỉ.');}else{p.cash+=25;log(`🔑 Nhận ${formatMoney(25)} tiền thưởng.`);}},'gift'],
     ['Đội thi kéo co khu phố: người rút nhận 25₫, người chơi khác ít tiền nhất nhận 15₫ từ ban tổ chức.',(p,pi)=>{p.cash+=25;const peer=funGiftTarget(pi);if(peer!==null){const partner=game.players[peer];partner.cash+=15;log(`🎏 ${partner.name} nhận ${formatMoney(15)} giải đồng đội.`);}},'festival'],
@@ -117,6 +118,7 @@ const decks={
     ['Vào tù ngay, không qua Trạm',()=>sendJail(game.turn),'jail']
   ],
   luck:[
+    ['Chung tay xách giỏ: mời một người giúp xách đồ. Đồng ý thì cả hai có quà.',(p,pi)=>startNeighborhoodFun('market',pi),'specialty'],
     ['Kẹt dép dưới chân cầu: trả 20₫ mua dép mới, rồi lùi 1 ô.',p=>{chargeCash(p,20,'Mua dép mới');moveBack(p,1);},'lost'],
     ['Quán bún đổi chủ: có khiên miễn thuê thì mất 1 khiên; nếu không có khiên, trả 25₫ tiền ăn.',p=>{if(p.rentShield>0){p.rentShield--;log('🍜 Đã mất một khiên miễn thuê.');}else chargeCash(p,25,'Trả tiền bún');},'momfood'],
     ['Ve chai cuối tuần: nhận 20₫, hoặc 40₫ nếu có ít nhất một tài sản đang cầm cố.',p=>{const n=p.properties.some(id=>game.mortgaged[id])?40:20;p.cash+=n;log(`♻️ ${p.name} nhận ${formatMoney(n)} tiền ve chai.`);},'gift'],
@@ -338,11 +340,26 @@ async function moveForwardSteps(p,steps){
   await delay(140);
 }
 
+const bonusSocialRounds=new WeakMap();
+function bonusSocialCard(state,pi){
+  if(bonusSocialRounds.get(state)===state.round||!state.players.some((p,i)=>i!==pi&&!p.out))return null;
+  if(Math.random()>=.14)return null;
+  bonusSocialRounds.set(state,state.round);
+  const hasTrade=!state.players[pi].isBot&&state.players.some((p,i)=>i!==pi&&!p.out&&tradableAssets(i).length);
+  if(hasTrade&&Math.random()<.5)return [
+    'Hội chợ đổi đất: mở mục Đổi để gửi đề nghị. Đất và tiền chỉ chuyển nếu người nhận đồng ý.',
+    p=>{state.tradeFair={playerId:p.id,round:state.round};},'swap_land',true
+  ];
+  return ['Kéo Búa Bao giao lưu: mời một người đấu vui. Thắng được 20₫; thua hoặc từ chối không mất tiền.',(p,i)=>startNeighborhoodFun('hand',i),'rps',true];
+}
+
 async function drawCard(type,pi,{quiz=false}={}){
   const state=game,deck=decks[type],p=state?.players[pi];
   if(!deck?.length||!p||p.out||state.winner!==null||state.phase==='card')return;
   let card;
-  if(type==='nhanpham'){
+  if(!quiz)card=bonusSocialCard(state,pi);
+  if(card){/* Bonus cards do not consume the normal deck. */}
+  else if(type==='nhanpham'){
     card=takeNhanPhamCard(state);
   }else if(quiz){
     const reason=type==='chance'?'Thử thách ô Cơ hội!':'Thử thách ô Khí vận!';
@@ -350,11 +367,11 @@ async function drawCard(type,pi,{quiz=false}={}){
   }else{
     card=deck[state.deck[type]++%deck.length];
   }
-  const [description,fn,art='gift']=card, priorPos=p.pos;
+  const [description,fn,art='gift',privateCard=false]=card, priorPos=p.pos;
   const txt=moneyText(description);
   state.cardSeq=(state.cardSeq||0)+1;
   const kindLabel=type==='chance'?'Cơ hội':type==='nhanpham'?'Nhân phẩm':'Khí vận';
-  const reveal={seq:state.cardSeq,title:kindLabel.toLocaleUpperCase('vi'),txt,art,playerName:p.name,drawerId:p.id,privateReveal:type==='chance'||type==='luck'};
+  const reveal={seq:state.cardSeq,title:kindLabel.toLocaleUpperCase('vi'),txt,art,playerName:p.name,drawerId:p.id,privateReveal:privateCard||type==='chance'||type==='luck'};
   state.lastCard=reveal;
   lastShownCardSeq=reveal.seq;
   state.phase='card';
@@ -405,6 +422,7 @@ function nextTurn(fromNet=false){
   }while(tries<total*4);
 
   game.round++;game.doubles=0;game.extraRoll=false;game.phase='roll';
+  updateMarketRent();
   collectDueLoans(game.turn);
   if(game.eventRounds){game.eventRounds--;if(!game.eventRounds)game.event=null}
   if(game.round>0&&game.round%8===0){

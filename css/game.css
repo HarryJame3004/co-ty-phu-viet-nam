@@ -449,6 +449,7 @@ button:disabled{opacity:.48;cursor:default;transform:none;filter:none;box-shadow
 .mini-timer-bar{height:100%;width:100%;background:linear-gradient(90deg,#16a34a,#f59e0b,#ef4444);transition:width .2s linear}
 .quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .quiz-opt{font-size:12.5px;padding:8px 7px;text-align:left;line-height:1.25}
+.rent-market-badge:not([hidden]){margin:3px 0;padding:4px 7px;border:1px solid #9b7953;border-radius:7px;background:#fff2d9;color:#58300e;font-size:clamp(10px,2.7vw,13px);font-weight:800}
 .event-banner{
   background:#eff6ff;border:2px solid #38bdf8;border-radius:10px;padding:6px 9px;
   margin:6px 0;font-size:12.5px;font-weight:800;color:#0369a1;
@@ -1508,11 +1509,11 @@ body{
 .waiting-start:has(#characterStart.hidden) #characterStartStatus{margin:0;font-weight:700}
 
 /* On the color-set board, all property bands sit across the top edge. */
-.board.board-regional:is([data-board-version="vn34-v2"],[data-board-version="vn34-v3"],[data-board-version="vn34-v4"],[data-board-version="vn63-v6"]) .tile-side[data-kind="property"]{
+.board.board-regional:is([data-board-version="vn34-v2"],[data-board-version="vn34-v3"],[data-board-version="vn34-v4"],[data-board-version="vn63-v6"],[data-board-version="vn34-v5"],[data-board-version="vn63-v7"]) .tile-side[data-kind="property"]{
   padding-inline:1px;
   justify-content:space-between;
 }
-.board.board-regional:is([data-board-version="vn34-v2"],[data-board-version="vn34-v3"],[data-board-version="vn34-v4"],[data-board-version="vn63-v6"]) .tile-side[data-kind="property"]>.stripe{
+.board.board-regional:is([data-board-version="vn34-v2"],[data-board-version="vn34-v3"],[data-board-version="vn34-v4"],[data-board-version="vn63-v6"],[data-board-version="vn34-v5"],[data-board-version="vn63-v7"]) .tile-side[data-kind="property"]>.stripe{
   position:static;
   width:auto;
   align-self:stretch;
@@ -1536,7 +1537,7 @@ body{
 [data-owner-edge="right"]>.tile-owner-avatar{left:calc(100% + 2px);top:50%;translate:0 -50%}
 [data-owner-edge="left"]>.tile-owner-avatar{right:calc(100% + 2px);top:50%;translate:0 -50%}
 
-/* An owned property shines in its set color. A gold inner rim still means a complete set. */
+/* Both the owner glow and complete-set glow use the property's band color. */
 .tile-ownership-glow{
   --owned-color:var(--color,#168e6b);
   pointer-events:none;position:absolute;inset:0;z-index:1;border-radius:inherit;
@@ -1546,9 +1547,13 @@ body{
 }
 .tile-owned:not(.mortgaged)>.tile-ownership-glow{box-shadow:inset 0 0 7px var(--owned-color),0 0 5px var(--owned-color)}
 .tile.mortgaged>.tile-ownership-glow{border-style:dashed;opacity:.64}
+.tile-owned.tile-set-complete:not(.mortgaged)>.tile-ownership-glow{
+  border-width:3px;
+  box-shadow:inset 0 0 10px var(--owned-color),0 0 9px var(--owned-color);
+}
 .tile-set-complete>.tile-ownership-glow::after{
-  content:"";position:absolute;inset:1px;pointer-events:none;border:1px solid #fff3a3;
-  border-radius:inherit;box-shadow:inset 0 0 5px #ffd14ebf,0 0 4px #ffd14e9b;
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:color-mix(in srgb,var(--owned-color) 18%,transparent);
 }
 .tile-owned .tile-lot-owned{outline:1px solid var(--color,#168e6b);outline-offset:-1px}
 .building-icon{display:block;width:1em;height:1em;flex:none}
@@ -1937,3 +1942,7 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
 .lottery-won .lottery-reveal-result{background:#e6f3e4}
 .lottery-reveal-result strong{display:block;font-size:20px;margin-bottom:4px;color:var(--lottery-accent)}
 .lottery-reveal-done:not([hidden]){min-height:44px;justify-self:start}
+
+.quiz-photo{margin:6px 0 8px;padding:0;border-radius:10px;overflow:hidden;background:#dce3d8}
+.quiz-photo img{width:100%;height:clamp(96px,22dvh,174px);display:block;object-fit:cover}
+.quiz-photo figcaption{padding:4px 7px;font-size:10px;background:#fffaf0}

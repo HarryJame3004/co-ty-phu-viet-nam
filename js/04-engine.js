@@ -24,7 +24,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
   game={
     boardMode:mode,settings:{auction:selectedAuction!==false},
     players:ps,turn:0,owners:Array(len).fill(null),houses:Array(len).fill(0),mortgaged:Array(len).fill(false),
-    subAreas:{},regionBonusClaimed:{},
+    subAreas:{},regionBonusClaimed:{},rentPhase:0,
     log:[],historyId:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),historySeq:0,round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,diceSeq:0,
     auction:null,trade:null,event:null,eventRounds:0,deck:{chance:0,luck:0},winner:null,jackpot:0,seq:0,
     lastCard:null,cardSeq:0,confettiSeq:0,confettiKind:'fest',
@@ -35,6 +35,14 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
   if(!net)beginStartingCash();
   render();
   if(net&&isHost)broadcastState();
+}
+
+function updateMarketRent(){
+  if(!usesRentPhases())return;
+  const {phase,owned,total}=marketRentProgress();
+  if(phase<=(game.rentPhase||0))return;
+  game.rentPhase=phase;
+  log(`📈 Tiền thuê đất lên ${RENT_PHASE_LABELS[phase]} · ${owned}/${total} ô đã có chủ.`);
 }
 
 function auctionOn(){return !game||!game.settings||game.settings.auction!==false}
@@ -202,6 +210,10 @@ function render(){
                    :`Lượt của ${turnCharacterName(current())}${activeHuman()&&current()?.id===myId?' (bạn)':''}`;
 
   if(turnClockPulse())return;
+  const rentBadge=$('#rentMarketBadge');
+  const market=marketRentProgress();
+  rentBadge.hidden=!game.started||!market.phase;
+  if(!rentBadge.hidden)rentBadge.textContent=`📈 Thuê đất ${RENT_PHASE_LABELS[market.phase]} · ${market.owned}/${market.total} ô có chủ`;
   let eb=$('#eventBanner');
   if(eb){
     const evText={
@@ -513,10 +525,7 @@ async function land(pi,opts={}){
         else log(`${d[0]} còn trống, giá gốc ${formatMoney(d[2])}.`);
       }
     }else if(own!==pi&&!game.mortgaged[p.pos]){
-      let rent=rentFor(p.pos,game.lastRoll);
-      if(game.event==='festival')rent=Math.ceil(rent*1.5);
-      if(game.event==='storm'&&d[1]==='property')rent=Math.ceil(rent*.5);
-      if(game.event==='traffic'&&d[1]==='station')rent=Math.max(0,rent-30);
+      const rent=rentWithCurrentEvent(rentFor(p.pos,game.lastRoll),d[1]);
       if(p.rentShield>0){
         p.rentShield--;
         log(`🛡️ ${p.name} dùng thẻ Hàng xóm tốt bụng, được miễn ${formatMoney(rent)} tiền thuê cho ${game.players[own].name}!`);
@@ -636,6 +645,7 @@ function buy(doBuy,fromNet=false,subIdx=1){
     }else{
       log(`${p.name} mua ${d[0]} với giá ${formatMoney(price)}.`);
     }
+    updateMarketRent();
     stampBuy();moneyEffect(`−${formatMoney(price)}`);sfx('buy');
     if(d[1]==='property')checkRegionComboBonus(game.turn,d[3]);
     closeModal();

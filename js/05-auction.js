@@ -93,6 +93,7 @@ function auctionContinue(){
       chargeCash(p,q.bid,'Thắng đấu giá '+assetName(q.tile));p.properties.push(q.tile);game.owners[q.tile]=q.leader;
       if(d[1]==='property'&&!usesLots()&&!usesColorSets()){game.subAreas=game.subAreas||{};game.subAreas[q.tile]=q.area??1}
       log(`${p.name} thắng đấu giá ${assetName(q.tile)} với ${formatMoney(q.bid)}${!usesLots()&&!usesColorSets()?` (${AREA_NAMES[q.area??1]})`:''}.`);sfx('buy');
+      updateMarketRent();
       if(d[1]==='property')checkRegionComboBonus(q.leader,d[3]);
     }else log('Không ai mua đất trong phiên đấu giá.');
     if(q.turnOwner!=null)game.turn=q.turnOwner;

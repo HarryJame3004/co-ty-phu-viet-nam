@@ -364,6 +364,8 @@ function makeBoard(){
   const owner=game?.owners[tile];
   const name=owner==null?'Còn trống':game.players[owner]?.name||'Đã có chủ';
   if(label.textContent!==name)label.textContent=name;
+  const rent=$('#modal:not(.hidden) [data-property-rent]');
+  if(rent)rent.textContent=colorPropertyRentText(tile);
 }
 
 function renderRegionSvg(name,colorKey){
@@ -567,7 +569,7 @@ function showTileDetail(i,isBuyPrompt=false){
       ${renderLandmarkPhoto(d,1,true)}
       <p class="purchase-region"><i style="--region-color:${COLORS[d[3]]}"></i> Bộ ${esc(REGION_NAMES[d[3]])} · Bạn có ${Math.min(owned,3)}/3 ô để xây</p>
       <p class="small">${colorSetMembers(d[3]).map(j=>esc(b[j][0])).join(' · ')}</p>
-      <p>Giá <b>${formatMoney(price)}</b> · Thuê ${game?.mortgaged[i]?'tạm ngừng':formatMoney(quoteRent(i,1,level,{set:owner!=null&&ownsSet(owner,d[3])}))}</p>
+      <p>Giá <b>${formatMoney(price)}</b> · Thuê <b data-property-rent>${colorPropertyRentText(i)}</b></p>
       <p>Chủ: <b data-property-owner="${i}">${owner==null?'Còn trống':esc(game.players[owner].name)}</b> · ${LOT_BUILD_NAMES[level]}</p>
       ${propertyEventHtml(i)}
       ${buyHere?`<button type="button" class="primary" onclick="window.buySubArea(1)" ${current().cash<price?'disabled':''}>Mua ${formatMoney(price)}</button> <button type="button" onclick="window.buyDecline()">${auctionOn()?'Đưa ra đấu giá':'Bỏ qua'}</button>`:''}

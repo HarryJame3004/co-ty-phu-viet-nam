@@ -17,7 +17,7 @@ function validateTradeOffer(from,to,give,want,cash){
 function tradeItemList(ids){
   return ids.length?ids.map(id=>esc(assetName(id))+(game.mortgaged[id]?' (đang cầm cố)':'')).join(', '):'Không có đất';
 }
-let shownTradeOffer=null,tradeDecisionTimer=null,tradeSeq=0;
+let shownTradeFair=null,shownTradeOffer=null,tradeDecisionTimer=null,tradeSeq=0;
 function renderTrade(){
   const x=$('#tradeArea');if(!x)return;
   if(!game.started){x.textContent='Trao đổi mở sau khi ván bắt đầu.';return}
@@ -37,7 +37,13 @@ function renderTrade(){
   if(!tradeTurnOpen()){x.textContent='Xử lý bước hiện tại trước khi trao đổi.';return}
   if(online&&!activeHuman()){x.textContent='Trao đổi khả dụng khi đến lượt bạn.';return}
   if(!game.players.some((p,i)=>i!==game.turn&&!p.out)){x.textContent='Cần thêm người chơi để trao đổi đất.';return}
-  x.innerHTML='<button type="button" onclick="window.openTradeForm()">🤝 Đề nghị trao đổi / mua đất</button>';
+  const fair=game.tradeFair?.playerId===myId&&game.tradeFair.round===game.round?game.tradeFair:null;
+  if(fair){
+    const key=game.historyId+':'+fair.round;
+    if(shownTradeFair!==key){shownTradeFair=key;document.querySelector('.side-tabs button[data-tab="trade"]')?.click();}
+  }
+  x.innerHTML=(fair?'<p class="small">🎪 Hội chợ đổi đất: gửi lời đề nghị nếu bạn muốn. Không có giao dịch tự động.</p>':'')+
+    '<button type="button" onclick="window.openTradeForm()">🤝 Đề nghị trao đổi / mua đất</button>';
 }
 function tradeChoices(pi,field,chosen){
   const ids=tradableAssets(pi);

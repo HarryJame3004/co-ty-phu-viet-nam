@@ -1,8 +1,10 @@
 # Giá đất trong game
 
-## Bàn hiện tại: 34 tỉnh, thành (bộ màu)
+## Bàn hiện tại: 34 và 63 tỉnh, thành (bộ màu)
 
-Một giá mỗi tỉnh, lấy mốc Trung bình của bàn trước: 85–340 triệu tiền game.
+Mỗi tỉnh có một giá. Bản cân giá mới tăng các ô thường dựa trên giá cũ và vị trí trên đường đi, làm tròn theo bội số 5 triệu và giới hạn ô thường ở 375 triệu. Ba ô đắt nhất: TP.HCM 480 triệu, Hà Nội 455 triệu, Đà Nẵng 410 triệu. Đây là giá thiết kế bằng tiền game, không phải định giá đất thật.
+
+Vốn đầu vẫn từ 500 triệu đến 1 tỷ; với 500 triệu vẫn mua được bất kỳ ô nào lúc chưa chi tiêu. Giữ hệ số tiền thuê và mức nâng cấp hiện có, tính trên giá mua mới. Chỉ ván mới dùng giá này; ván đã tạo theo mã bàn trước giữ giá cũ.
 
 ## Bàn 34 tỉnh, thành trước đây (phòng cũ)
 
@@ -28,3 +30,9 @@ Một giá mỗi tỉnh, lấy mốc Trung bình của bàn trước: 85–340 t
 Game dùng những mốc đó để lấy **tương quan**, không sao chép giá tuyệt đối và không giả định một diện tích thật cố định cho mọi ô. 57 tỉnh/địa danh còn lại dùng giá thiết kế theo quãng đường và loại đô thị, chưa có khảo sát riêng từng nơi. Bàn càng về sau, giá trung bình càng cao; Hà Nội, Đà Nẵng, TP.HCM có thể đắt hơn các ô xa hơn. Mỗi tỉnh có ba mức giá riêng; giá vùng ven 6 ô đầu ≤ 350 triệu để mốc vốn 500 triệu vẫn mua được. Giá thuê đất trống khoảng 3,5% giá mua, có giới hạn để một lần đáp không làm cạn vốn quá dễ; thuê và thế chấp tính theo khu vực đã mua. Ván đã bắt đầu giữ bộ giá cũ.
 
 Bản mới đặt TP.HCM cách Trạm 3 ô theo chiều về đích và Hà Nội tại vị trí đối xứng. Đây là hai ô đắt nhất ở cả ba cấp giá.
+
+### Tiền thuê cuối ván (chỉ phòng mới)
+- Hai bàn dùng cùng luật: có chủ từ 75% / 85% / 95% ô đất thì mức thuê lên ×2 / ×2,5 / ×3; đếm cả ô đã cầm cố vì ô vẫn có chủ, nhưng bản thân ô cầm cố không thu tiền thuê.
+- Từ 60% ô có chủ, ván kéo dài cũng lên ba mức sau tổng số lượt tương đương 12 / 16 / 20 lượt mỗi ghế ban đầu. Một khi đã lên mốc thì giữ đến hết ván, kể cả có người bán đất.
+- TP.HCM, Hà Nội và Đà Nẵng có tiền thuê tối thiểu cao hơn mọi ô thường hiện thu tiền. Khách sạn ở ba ô này có mức chuẩn ít nhất bằng giá đất trước hệ số. Tiền thuê đã hiển thị tính cả sự kiện tạm thời; ô cầm cố hoặc người có thẻ miễn thuê vẫn được xử lý theo luật cũ.
+- Không nhân giá mua, chi phí xây, thuế hoặc phí bến/tiện ích. Phòng theo phiên bản bàn cũ không bị đổi luật.

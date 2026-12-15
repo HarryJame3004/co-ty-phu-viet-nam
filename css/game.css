@@ -1911,3 +1911,29 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
   #game .center-controls{padding:0 0 2px}
   #game .center-roll{min-height:38px;font-size:clamp(12px,3.5dvh,18px)}
 }
+
+/* Private, optional lottery reveal. It only displays a settled receipt. */
+.lottery-ticket .lottery-ticket-art{margin:0}
+#modal:has(.lottery-receipt){place-items:center;padding:12px}
+#dialog:has(.lottery-receipt){
+  width:min(430px,100%);max-height:calc(100dvh - 24px);overflow:auto;
+  background:#fff9ea;border:2px solid #b6883e;border-radius:17px;color:#382b24;
+}
+.lottery-receipt{--lottery-accent:#9c2d38;display:grid;gap:9px;text-align:left}
+.lottery-receipt-stamp{--lottery-accent:#24795f}
+.lottery-receipt-box{--lottery-accent:#7a4d10}
+.lottery-receipt-top{display:flex;align-items:center;gap:11px;padding-right:38px}
+.lottery-receipt-top>span{font-size:32px}
+.lottery-receipt-top h2{margin:0;line-height:1.14;color:var(--lottery-accent);font-size:clamp(20px,5.5vw,27px)}
+.lottery-receipt-top small{font-size:10px;letter-spacing:.12em;font-weight:900}
+.lottery-receipt p{margin:0;font-size:13px;line-height:1.35}
+.lottery-reveal-choices:not([hidden]){display:flex;gap:6px;flex-wrap:wrap}
+.lottery-seal{
+  flex:1 0 82px;min-height:66px;padding:5px;color:var(--lottery-accent);font-size:13px;font-weight:800;
+  background:#fff0cc;border:1px solid #b29056;border-radius:10px;box-shadow:none;
+}
+.lottery-seal span{display:block;font-size:21px;line-height:1.35}
+.lottery-reveal-result{padding:9px;border-radius:9px;background:#f1e7d4}
+.lottery-won .lottery-reveal-result{background:#e6f3e4}
+.lottery-reveal-result strong{display:block;font-size:20px;margin-bottom:4px;color:var(--lottery-accent)}
+.lottery-reveal-done:not([hidden]){min-height:44px;justify-self:start}

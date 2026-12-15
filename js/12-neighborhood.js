@@ -6,8 +6,18 @@ function funGiftTarget(pi){
   return game.players.map((p,i)=>({p,i})).filter(({p,i})=>i!==pi&&!p.out)
     .sort((a,b)=>a.p.cash-b.p.cash||a.i-b.i)[0]?.i??null;
 }
+const FRIEND_FUN=Object.freeze({
+  hand:{title:'✊ Kéo Búa Bao giao lưu'},
+  selfie:{title:'📸 Chụp ảnh đôi',first:20,second:20},
+  market:{title:'🧺 Chung tay xách giỏ',first:14,second:26},
+  duet:{title:'🎤 Song ca hàng xóm',first:18,second:18,bonus:8}
+});
+const isFriendFun=fun=>Object.hasOwn(FRIEND_FUN,fun);
+const funActor=q=>game?.players[['invite_accept','hand_second'].includes(q?.stage)?q.friend:q?.player];
+const availableFriends=pi=>game.players.flatMap((p,i)=>i!==pi&&!p.out?[i]:[]);
 function funAllowed(q){
-  return game?.players[q?.player]?.id===myId&&!game.players[q.player].isBot;
+  const actor=funActor(q);
+  return !!actor&&!actor.isBot&&!actor.out&&actor.id===myId;
 }
 const ARCADE_FUN=Object.freeze({
   high:{title:'🎴 Cao hay thấp?',reward:24},
@@ -37,16 +47,19 @@ function seedArcade(q){
 function startNeighborhoodFun(fun,pi){
   const p=game?.players[pi];
   if(!p||p.out||game.turn!==pi||game.pending||(online&&!isHost))return;
+  const paired=isFriendFun(fun);
+  if(paired&&!availableFriends(pi).length){log('🪷 Chưa có bạn cùng chơi, bỏ qua lời mời.');return;}
   const arcade=Object.hasOwn(ARCADE_FUN,fun);
-  if(!arcade&&!['wrap','gift'].includes(fun))return;
-  const q={kind:'neighborhood',fun,player:pi,token:`${Date.now()}-${++funSerial}`,stage:arcade?'arcade':fun==='wrap'?'look':'give',step:0};
+  if(!paired&&!arcade&&!['wrap','gift'].includes(fun))return;
+  const q={kind:'neighborhood',fun,player:pi,token:`${Date.now()}-${++funSerial}`,stage:paired?'invite_pick':arcade?'arcade':fun==='wrap'?'look':'give',step:0};
   if(arcade)seedArcade(q);
   else if(fun==='wrap'){
     q.pattern=Array.from({length:3},()=>Math.floor(Math.random()*FUN_WRAP_ITEMS.length));
     funSecret={token:q.token,pattern:q.pattern.slice()};
-  }else q.friend=funGiftTarget(pi);
+  }else if(!paired)q.friend=funGiftTarget(pi);
   game.pending=q;game.phase='pending';
   if(p.isBot){
+    if(paired){chooseNeighborhoodFriend(q,availableFriends(pi)[0]);return;}
     if(arcade){
       const guess=fun==='high'?Number(q.shown<=5):fun==='ferry'?q.crates.indexOf(q.limit-q.load):arcadeRand(3);
       finishNeighborhood(q,guess===funSecret.answer?'win':'miss');
@@ -56,6 +69,28 @@ function startNeighborhoodFun(fun,pi){
     return;
   }
   armNeighborhood(q);
+}
+function chooseNeighborhoodFriend(q,friend){
+  if(!availableFriends(q.player).includes(friend))return;
+  q.friend=friend;q.stage='invite_accept';
+  if(game.players[friend].isBot)acceptNeighborhoodFriend(q);
+  else armNeighborhood(q);
+}
+function acceptNeighborhoodFriend(q){
+  if(q.fun!=='hand'){finishNeighborhood(q,'paired');return;}
+  q.stage='hand_first';
+  if(game.players[q.player].isBot)advanceHandGame(q,arcadeRand(3));else armNeighborhood(q);
+}
+function advanceHandGame(q,pick){
+  if(q.stage==='hand_first'){
+    funSecret={token:q.token,first:pick};
+    q.stage='hand_second';
+    if(game.players[q.friend].isBot)advanceHandGame(q,arcadeRand(3));else armNeighborhood(q);
+  }else if(funSecret?.token===q.token){
+    const first=funSecret.first;
+    const win=(first-pick+3)%3;
+    finishNeighborhood(q,win===0?'hand_tie':win===1?'hand_first':'hand_second');
+  }
 }
 function armNeighborhood(q){
   q.endsAt=Date.now()+FUN_WAIT_MS;q.durationMs=FUN_WAIT_MS;
@@ -69,7 +104,17 @@ function finishNeighborhood(q,result){
   clearTimeout(hostMiniTimeout);hostMiniTimeout=null;funSecret=null;
   game.pending=null;game.phase='done';
   let note;
-  if(arcade&&['win','miss'].includes(result)){
+  if(isFriendFun(q.fun)&&q.fun==='hand'&&['hand_tie','hand_first','hand_second'].includes(result)&&friend&&!friend.out){
+    const winner=result==='hand_first'?p:result==='hand_second'?friend:null;
+    if(winner)winner.cash+=20;
+    note=winner?`Kéo Búa Bao: ${winner.name} thắng và nhận ${formatMoney(20)}. Người thua không mất tiền.`:'Kéo Búa Bao hòa, không ai mất tiền.';
+  }else if(result==='paired'&&isFriendFun(q.fun)&&friend&&!friend.out){
+    const {first,second,bonus}=FRIEND_FUN[q.fun];
+    const extra=bonus&&Math.random()<.5?bonus:0;
+    p.cash+=first+extra;friend.cash+=second+extra;
+    note=`${FRIEND_FUN[q.fun].title}: ${p.name} nhận ${formatMoney(first+extra)}, ${friend.name} nhận ${formatMoney(second+extra)} từ ban tổ chức.`;
+  }else if(result==='decline')note='Bạn chơi đã từ chối. Không ai mất tiền.';
+  else if(arcade&&['win','miss'].includes(result)){
     if(result==='win')p.cash+=arcade.reward;
     const reveal=q.fun==='high'?' Lá tiếp theo: '+secret.next+'.':q.fun==='cup'?' Đồng xu ở gáo '+(secret.answer+1)+'.':' Kiện vừa chỗ: '+q.crates[secret.answer]+' kg.';
     note=(result==='win'?'Đúng! Nhận '+formatMoney(arcade.reward)+'.':'Chưa đúng, không mất tiền.')+reveal;
@@ -80,18 +125,24 @@ function finishNeighborhood(q,result){
   }else if(result==='miss')note='Gói nhầm thứ tự: không nhận thưởng, không mất tiền.';
   else note=result==='timeout'?'Hết giờ, bỏ qua trò, không mất tiền.':'Bỏ qua trò, không mất tiền.';
   log(`🪷 ${p.name}: ${note}`);
-  game.lastNeighborhood={token:q.token,playerId:p.id,note};
+  game.lastNeighborhood={token:q.token,playerId:p.id,friendId:isFriendFun(q.fun)?friend?.id:null,note};
   render();persist();
 }
 function hostNeighborhoodPending(msg){
   const q=game?.pending,d=msg.data;
   if((online&&!isHost)||q?.kind!=='neighborhood'||game.phase!=='pending'||game.turn!==q.player||
-     game.players[q.player]?.out||game.players[q.player]?.id!==msg.id||d?.token!==q.token||
+     game.players[q.player]?.out||funActor(q)?.out||funActor(q)?.id!==msg.id||d?.token!==q.token||
      d.stage!==q.stage||d.step!==q.step)return;
   if(Date.now()>=q.endsAt){finishNeighborhood(q,'timeout');return;}
   if(msg.action==='neighborhood_skip'){finishNeighborhood(q,'skip');return;}
   if(msg.action!=='neighborhood_pick')return;
-  if(q.stage==='arcade'&&Object.hasOwn(ARCADE_FUN,q.fun)){
+  if(q.stage==='invite_pick'&&isFriendFun(q.fun)&&Number.isInteger(d.pick))chooseNeighborhoodFriend(q,d.pick);
+  else if(q.stage==='invite_accept'&&isFriendFun(q.fun)){
+    if(d.pick==='accept')acceptNeighborhoodFriend(q);
+    else if(d.pick==='decline')finishNeighborhood(q,'decline');
+  }else if(q.fun==='hand'&&['hand_first','hand_second'].includes(q.stage)&&Number.isInteger(d.pick)&&d.pick>=0&&d.pick<3){
+    advanceHandGame(q,d.pick);
+  }else if(q.stage==='arcade'&&Object.hasOwn(ARCADE_FUN,q.fun)){
     if(!Number.isInteger(d.pick)||d.pick<0||d.pick>=(q.fun==='high'?2:3)||funSecret?.token!==q.token)return;
     finishNeighborhood(q,d.pick===funSecret.answer?'win':'miss');
   }else if(q.stage==='give'){
@@ -113,15 +164,20 @@ window.neighborhoodChoice=(pick=null)=>{
 };
 function renderNeighborhoodNotice(){
   const receipt=game?.lastNeighborhood;
-  if(!receipt||receipt.playerId!==myId||receipt.token===lastNeighborhoodNotice)return;
+  if(!receipt||(receipt.playerId!==myId&&receipt.friendId!==myId)||receipt.token===lastNeighborhoodNotice)return;
   lastNeighborhoodNotice=receipt.token;toast(receipt.note);
 }
-function neighborhoodTitle(q){return ARCADE_FUN[q.fun]?.title||(q.fun==='wrap'?'🍃 Gói bánh chưng':'🛶 Chợ nổi chia quà');}
+function neighborhoodTitle(q){return (isFriendFun(q.fun)?FRIEND_FUN[q.fun].title:null)||ARCADE_FUN[q.fun]?.title||(q.fun==='wrap'?'🍃 Gói bánh chưng':'🛶 Chợ nổi chia quà');}
 function renderNeighborhood(q){
   if(!funAllowed(q))return '';
   const button=(pick,label)=>`<button type="button" class="primary" style="min-height:44px" onclick="window.neighborhoodChoice(${typeof pick==='number'?pick:"'"+pick+"'"})">${label}</button>`;
   let detail;
-  if(q.stage==='arcade'){
+  if(isFriendFun(q.fun)){
+    const {first,second,bonus}=FRIEND_FUN[q.fun];
+    const rules=q.fun==='hand'?`Thắng nhận ${formatMoney(20)} từ ngân hàng; từ chối, hòa hoặc thua không mất tiền.`:`Chơi vui, không ai phải trả tiền. Bạn mời nhận ${formatMoney(first)}, bạn tham gia nhận ${formatMoney(second)}.${bonus?' Có cơ hội cả hai nhận thêm '+formatMoney(bonus)+'!':''}`;
+    if(q.fun==='hand'&&['hand_first','hand_second'].includes(q.stage))detail=`<p>Chọn bí mật. Cả hai chọn xong mới biết ai thắng.</p>${['✊ Búa','✋ Bao','✌️ Kéo'].map((label,i)=>button(i,label)).join('')}`;
+    else detail=q.stage==='invite_pick'?`<p>${rules}</p><p>Mời một người:</p>${availableFriends(q.player).map(i=>button(i,esc(game.players[i].name))).join('')}`:`<p><b>${esc(game.players[q.player].name)}</b> mời bạn chơi.</p><p>${rules}</p>${button('accept','Tham gia')}${button('decline','Từ chối')}`;
+  }else if(q.stage==='arcade'){
     const reward=formatMoney(ARCADE_FUN[q.fun].reward);
     if(q.fun==='high')detail=`<p>Lá đang mở là <b>${q.shown}</b>. Lá kế tiếp từ 1 đến 9 và không trùng. Đoán đúng được ${reward}.</p>${button(0,'⬇ Thấp hơn')}${button(1,'⬆ Cao hơn')}`;
     else if(q.fun==='ferry')detail=`<p>Phà chở tối đa <b>${q.limit} kg</b>, hiện có <b>${q.load} kg</b>. Chọn đúng kiện lấp vừa tải còn lại, nhận ${reward}.</p>${q.crates.map((kg,i)=>button(i,'📦 '+kg+' kg')).join('')}`;

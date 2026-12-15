@@ -17,7 +17,7 @@ const DIFF_LABELS={
   3:'Khó'
 };
 
-// Ngân hàng câu hỏi (248 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
+// Ngân hàng câu hỏi (296 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
 // Có thể thêm câu hỏi mới vào mảng QUIZ_BANK theo mẫu: {subject, diff, grade, q, opts:[A,B,C,D], ans:0..3}
 const QUIZ_BANK=[
   // === 1. TOÁN HỌC (16 câu: Lớp 1-5, 6-9, 10-12) ===
@@ -314,7 +314,57 @@ const QUIZ_BANK=[
   {"subject":"toan","diff":2,"grade":"Đố vui","q":"Bạn mở hộp có 12 cái bánh, ăn hết 5 cái, biếu 4 cái. Có mấy cái bánh còn trong hộp?","opts":["3 cái","7 cái","8 cái","9 cái"],"ans":0},
   {"subject":"van","diff":2,"grade":"Đố vui","q":"Câu nào là lời xin nhường đường lịch sự khi đi trong chợ đông?","opts":["Ai đứng đây thì tránh hết đi!","Cho mình xin qua một chút với ạ.","Đừng bao giờ đi chợ nữa!","Sao mọi người không chạy nhanh lên?"],"ans":1},
   {"subject":"van","diff":3,"grade":"Đố vui","q":"Câu nào có chữ “ăn” nhưng không phải hành động đưa thức ăn vào miệng?","opts":["Minh ăn một quả chuối.","Em đang ăn cơm.","Hai màu này ăn ý với nhau.","Con mèo ăn cá."],"ans":2},
-  {"subject":"van","diff":1,"grade":"Đố vui","q":"Câu đố: Phòng có bốn góc, mỗi góc một con mèo. Mỗi con nhìn thấy ba con còn lại. Trong phòng có bao nhiêu con mèo?","opts":["7 con","12 con","16 con","4 con"],"ans":3}
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Câu đố: Phòng có bốn góc, mỗi góc một con mèo. Mỗi con nhìn thấy ba con còn lại. Trong phòng có bao nhiêu con mèo?","opts":["7 con","12 con","16 con","4 con"],"ans":3},
+
+  // Đố vui bổ sung: mẹo chữ, logic và chuyện thường ngày.
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì có thể đầy chữ nhưng chẳng biết nói, dùng để ghi bài mỗi ngày?","opts":["Quyển vở","Chiếc còi","Cái tủ","Quạt máy"],"ans":0},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì lúc mở ra giúp che mưa, lúc gấp lại trông như cây gậy?","opts":["Võng","Cái ô","Chiếc quạt","Thước dây"],"ans":1},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì thấm nước trên kính khi bạn dùng nó để lau?","opts":["Tấm kính","Tay nắm cửa","Khăn lau","Khung cửa"],"ans":2},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Tôi có kim nhưng không may áo, chỉ hướng để bạn khỏi lạc. Tôi là gì?","opts":["Máy may","Đồng hồ báo thức","Cái ghim","La bàn"],"ans":3},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Cái gì có mắt nhưng không nhìn, dùng để luồn sợi chỉ qua?","opts":["Kim khâu","Cái cúc","Cái kéo","Cuộn chỉ"],"ans":0},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Cái gì nằm trong câu “mai gặp nhé” nhưng không có trong câu “hôm nay gặp nhé”?","opts":["Cuộc gặp","Ngày mai","Một lời hẹn","Từ “gặp”"],"ans":1},
+  {"subject":"van","diff":3,"grade":"Đố vui","q":"Chữ “đường” trong câu nào không chỉ lối đi?","opts":["Tôi đi bộ trên đường làng.","Bản đồ chỉ đường đến chợ.","Tôi pha chanh với một thìa đường.","Xe chạy trên đường phố."],"ans":2},
+  {"subject":"van","diff":3,"grade":"Đố vui","q":"Câu nào có “chín” mà không chỉ số lượng?","opts":["Có chín người trong phòng.","Tôi mua chín bì thư.","Đồng hồ chỉ chín giờ.","Quả xoài đã chín."],"ans":3},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Bạn ở một căn phòng kín, có thể nghe lại chính giọng mình mà không cần ai bắt chước. Âm gì đang phản xạ lại?","opts":["Tiếng vang","Tiếng thì thầm của người khác","Tiếng chuông","Tiếng gió"],"ans":0},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Đồ gì có thể mang nhiều áo cùng lúc mà không tự mặc chiếc nào?","opts":["Cái kéo","Móc treo nhiều tầng","Đồng hồ","Bàn chải"],"ans":1},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Trong bốn cụm sau, cụm nào có “bàn” mà không phải đồ nội thất?","opts":["Bàn học","Bàn ăn","Bàn bạc","Bàn làm việc"],"ans":2},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Món nào gọi là “quả” nhưng không mọc trên cây?","opts":["Quả bưởi","Quả mận","Quả ổi","Quả bóng"],"ans":3},
+  {"subject":"toan","diff":1,"grade":"Đố vui","q":"Có 4 cốc đặt úp. Bạn lật ngửa đúng một cốc. Có bao nhiêu cốc không còn úp?","opts":["1","2","3","4"],"ans":0},
+  {"subject":"toan","diff":2,"grade":"Đố vui","q":"Mai đứng sau Nam nhưng trước Lan trong hàng. Trong ba bạn, ai đứng giữa?","opts":["Nam","Mai","Lan","Không ai"],"ans":1},
+  {"subject":"toan","diff":3,"grade":"Đố vui","q":"Một cụm gạch lặp lại theo thứ tự đỏ, xanh, xanh. Nếu bắt đầu bằng đỏ, viên thứ 10 màu gì?","opts":["Xanh","Vàng","Đỏ","Không biết"],"ans":2},
+  {"subject":"toan","diff":2,"grade":"Đố vui","q":"Ba chiếc ghế thẳng hàng. An không ngồi giữa, Bình ngồi ngay bên trái An. Chi là người còn lại. Ai ở giữa?","opts":["An","Chi","Không thể biết","Bình"],"ans":3},
+  {"subject":"toan","diff":2,"grade":"Đố vui","q":"Có 12 kẹo chia đều vào 4 túi. Bạn đưa đi một túi nguyên. Còn bao nhiêu kẹo?","opts":["9","3","8","11"],"ans":0},
+  {"subject":"toan","diff":3,"grade":"Đố vui","q":"Muốn chắc chắn lấy được hai chiếc tất cùng màu từ ngăn chỉ có tất đen và trắng, ít nhất phải lấy mấy chiếc mà không nhìn?","opts":["2","3","4","5"],"ans":1},
+  {"subject":"toan","diff":3,"grade":"Đố vui","q":"Bạn tô kín 6 mặt một khối lập phương rồi chia đều thành 8 khối lập phương nhỏ. Mỗi khối nhỏ có mấy mặt được tô?","opts":["1","2","3","4"],"ans":2},
+  {"subject":"toan","diff":2,"grade":"Đố vui","q":"Đồng hồ chỉ đúng 3 giờ. Từ kim chỉ 12 sang kim chỉ 3 theo chiều kim đồng hồ là bao nhiêu độ?","opts":["45°","120°","180°","90°"],"ans":3},
+  {"subject":"toan","diff":1,"grade":"Đố vui","q":"Bạn có một tờ giấy hình chữ nhật, cắt một nhát thẳng từ giữa cạnh trên đến giữa cạnh dưới. Có bao nhiêu mảnh?","opts":["2","1","3","4"],"ans":0},
+  {"subject":"toan","diff":3,"grade":"Đố vui","q":"Một số cộng với chính nó được 14. Lấy số đó nhân với chính nó thì bằng bao nhiêu?","opts":["14","49","21","28"],"ans":1},
+  {"subject":"ly","diff":1,"grade":"Đố vui","q":"Để nhìn quanh góc tường mà vẫn đứng yên, bạn có thể mượn vật nào để phản chiếu hình ảnh?","opts":["Tấm bìa đen","Chiếc khăn","Gương","Bọt biển"],"ans":2},
+  {"subject":"ly","diff":2,"grade":"Đố vui","q":"Bạn thả một miếng xốp sạch vào cốc nước và nó nổi. Phần lớn miếng xốp ở đâu?","opts":["Ở đáy cốc","Bên ngoài cốc","Tan hết vào nước","Gần mặt nước"],"ans":3},
+  {"subject":"ly","diff":2,"grade":"Đố vui","q":"Khi xe đạp chạy nhanh hơn trên đường phẳng, gió bạn cảm thấy dù không khí đứng yên thường thế nào?","opts":["Mạnh hơn","Yếu hơn","Luôn biến mất","Đổi thành mưa"],"ans":0},
+  {"subject":"ly","diff":2,"grade":"Đố vui","q":"Bạn đặt điện thoại sát tai rồi che loa bằng tay. Vì sao âm thường nghe nhỏ hơn?","opts":["Điện thoại chuyển sang phát ánh sáng","Tay cản bớt âm từ loa","Không khí mất hết quanh phòng","Tai thay đổi vị trí bên trong"],"ans":1},
+  {"subject":"ly","diff":3,"grade":"Đố vui","q":"Đi vào phòng từ ngoài trời, kính mắt lạnh dễ mờ do điều gì?","opts":["Mặt kính bốc hơi","Trong kính xuất hiện sương từ pin","Hơi nước trong không khí ngưng tụ trên kính","Tròng kính tự đổi màu"],"ans":2},
+  {"subject":"ly","diff":3,"grade":"Đố vui","q":"Vì sao kéo căng dây thun rồi buông tay có thể làm dây bật về phía trước?","opts":["Dây sinh thêm khối lượng","Không khí kéo dây lại","Ánh sáng đẩy dây đi","Năng lượng tích trong dây khi bị kéo căng"],"ans":3},
+  {"subject":"sinh","diff":1,"grade":"Đố vui","q":"Con nào thường bò chậm và mang một vỏ xoắn trên lưng?","opts":["Ốc sên","Ếch","Thằn lằn","Cá rô"],"ans":0},
+  {"subject":"sinh","diff":1,"grade":"Đố vui","q":"Đi bộ dưới mưa, bạn thấy giun đất. Nó di chuyển chủ yếu bằng bộ phận gì?","opts":["Vây","Cơ của cơ thể","Cánh","Đôi chân có móng"],"ans":1},
+  {"subject":"sinh","diff":2,"grade":"Đố vui","q":"Bầy kiến tìm thấy bánh vụn. Chúng có thể để lại dấu vết bằng gì để kiến khác lần đường?","opts":["Ánh đèn LED","Nước sơn","Mùi hóa học","Lông vũ"],"ans":2},
+  {"subject":"sinh","diff":2,"grade":"Đố vui","q":"Vì sao cắt hành tây sống có thể làm bạn chảy nước mắt?","opts":["Hành làm phòng hết oxy","Dao hút hết nước trong mắt","Vỏ hành phát nhiệt như bếp","Chất bay lên từ hành gây kích ứng mắt"],"ans":3},
+  {"subject":"sinh","diff":2,"grade":"Đố vui","q":"Lá rau xà lách hơi héo có thể giòn lại sau khi ngâm nước mát một lúc vì sao?","opts":["Tế bào rau hút lại nước","Rau biến thành cây khác","Nước biến thành muối","Rau tự làm nóng lên"],"ans":0},
+  {"subject":"sinh","diff":1,"grade":"Đố vui","q":"Con vật nào thường nhả tơ làm mạng để bắt mồi?","opts":["Dế","Nhện","Kiến","Chuồn chuồn"],"ans":1},
+  {"subject":"dia","diff":1,"grade":"Đố vui","q":"Bạn đứng ở bờ biển ngay mặt nước. Phương tiện nào đi được từ bờ ra một hòn đảo không có cầu?","opts":["Xe đạp","Tàu điện","Tàu hoặc thuyền","Xe buýt"],"ans":2},
+  {"subject":"dia","diff":2,"grade":"Đố vui","q":"Bạn đi trên đường đèo. Biển báo nào giúp biết phía trước đường có đoạn uốn cong?","opts":["Biển cây xăng","Biển bãi đỗ","Biển tên quán ăn","Biển cảnh báo đường cong"],"ans":3},
+  {"subject":"dia","diff":2,"grade":"Đố vui","q":"Đi phà qua sông, bạn muốn biết tám phút nữa có tới bờ không. Thông tin nào hữu ích nhất?","opts":["Thời gian dự kiến sang bờ","Giá áo mưa trên phà","Màu của ghế ngồi","Số vali đã mang"],"ans":0},
+  {"subject":"dia","diff":2,"grade":"Đố vui","q":"Trên bản đồ, giữa khách sạn và bến tàu có một dải sông, không có cầu bên cạnh. Tuyến nào chắc chắn không thể đi bộ xuyên qua như đường bộ bình thường?","opts":["Vỉa hè dọc phố","Đường thẳng xuyên giữa sông","Đường vòng qua cầu xa hơn","Lối đi ven bờ"],"ans":1},
+  {"subject":"dia","diff":3,"grade":"Đố vui","q":"Một con sông chảy từ đồi xuống đồng bằng rồi ra biển. Đoạn gần biển nhất thường gọi là gì?","opts":["Đỉnh nguồn","Thượng lưu","Hạ lưu","Đỉnh đèo"],"ans":2},
+  {"subject":"anh","diff":1,"grade":"Đố vui","q":"Ở quán ăn, ai đó nói “Enjoy your meal!”. Họ đang chúc gì?","opts":["Chúc bạn ngủ ngon","Chúc mừng sinh nhật","Chúc đi đường vui vẻ","Chúc bạn ăn ngon"],"ans":3},
+  {"subject":"anh","diff":2,"grade":"Đố vui","q":"Trong một ván cờ, câu “I’ll pass this turn” có nghĩa gì?","opts":["Tôi bỏ qua lượt này","Tôi mua cả bàn","Tôi vừa thắng ván","Tôi đi thêm ba ô"],"ans":0},
+  {"subject":"anh","diff":2,"grade":"Đố vui","q":"Một bạn nói “Can I join?”. Họ muốn làm gì?","opts":["Rời khỏi nhóm","Tham gia cùng","Đổi tên bạn","Đóng cửa"],"ans":1},
+  {"subject":"anh","diff":2,"grade":"Đố vui","q":"“Wait a second” trong trò chuyện bình thường có nghĩa gần nhất với gì?","opts":["Trả lời lần hai","Tính đúng một giây","Chờ một chút","Đứng nhì"],"ans":2},
+  {"subject":"hoa","diff":1,"grade":"Đố vui","q":"Nước đá để ngoài trời nóng chuyển thành nước lỏng. Đây là quá trình gì?","opts":["Đông đặc","Ngưng tụ","Cháy","Nóng chảy"],"ans":3},
+  {"subject":"hoa","diff":2,"grade":"Đố vui","q":"Để nhặt vụn sắt lẫn trong cát khô mà không làm ướt cát, dùng gì thuận tiện?","opts":["Nam châm","Cục tẩy","Tờ giấy lọc cà phê","Thìa nhựa"],"ans":0},
+  {"subject":"hoa","diff":2,"grade":"Đố vui","q":"Bạn nặn một cục đất sét thành hình con mèo, không thêm bớt gì. Thứ gì chắc chắn đổi?","opts":["Chất liệu","Hình dạng","Số lượng đất sét","Toàn bộ màu sắc"],"ans":1},
+  {"subject":"code","diff":1,"grade":"Đố vui","q":"Bạn đánh số hàng ghế từ 0 đến 9, không bỏ số nào. Có bao nhiêu hàng?","opts":["9","8","10","11"],"ans":2},
+  {"subject":"code","diff":2,"grade":"Đố vui","q":"Lệnh “lặp 3 lần: vỗ tay hai cái” tạo tổng cộng bao nhiêu tiếng vỗ?","opts":["2","3","5","6"],"ans":3}
 ];
 
 // Riêng cho biến thể Đúng/Sai của Rung chuông vàng; không trộn vào ngân hàng ABCD.

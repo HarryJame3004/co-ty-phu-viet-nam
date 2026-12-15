@@ -17,7 +17,7 @@ const DIFF_LABELS={
   3:'Khó'
 };
 
-// Ngân hàng câu hỏi (224 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
+// Ngân hàng câu hỏi (248 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
 // Có thể thêm câu hỏi mới vào mảng QUIZ_BANK theo mẫu: {subject, diff, grade, q, opts:[A,B,C,D], ans:0..3}
 const QUIZ_BANK=[
   // === 1. TOÁN HỌC (16 câu: Lớp 1-5, 6-9, 10-12) ===
@@ -288,7 +288,33 @@ const QUIZ_BANK=[
   {subject:"toan",diff:3,grade:"Đố vui",q:"Câu đố: 3 máy giống nhau làm 3 quân cờ trong 3 phút. Nếu chạy cùng lúc, 9 máy làm 9 quân mất bao lâu?",opts:["3 phút","9 phút","1 phút","27 phút"],ans:0},
   {subject:"van",diff:1,grade:"Đố vui",q:"Câu đố chữ: Từ nào vừa là bộ phận của cơ thể, vừa chỉ phần dưới cùng của ngọn núi?",opts:["Tay","Chân","Vai","Tai"],ans:1},
   {subject:"van",diff:2,grade:"Đố vui",q:"Câu đố chữ: Từ nào vừa chỉ việc bò chậm trên mặt đất, vừa chỉ tên con thú cho sữa trong cụm “con …”?",opts:["Chạy","Nhảy","Bò","Bay"],ans:2},
-  {subject:"ly",diff:2,grade:"Đố vui",q:"Bạn đặt một quân cờ trước một gương phẳng. Gương tạo ra bao nhiêu ảnh của quân cờ?",opts:["Không có ảnh","Hai ảnh","Ba ảnh","Một ảnh"],ans:3}
+  {subject:"ly",diff:2,grade:"Đố vui",q:"Bạn đặt một quân cờ trước một gương phẳng. Gương tạo ra bao nhiêu ảnh của quân cờ?",opts:["Không có ảnh","Hai ảnh","Ba ảnh","Một ảnh"],ans:3},
+
+  // Đố vui bàn chơi: câu mẹo và tình huống đời thường.
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì càng lấy bớt đất thì càng lớn?","opts":["Cái hố","Cái túi","Cục đá","Cái chậu"],"ans":0},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì có cổ nhưng không có đầu, thường đựng nước?","opts":["Cái đĩa","Cái chai","Cái mâm","Cái rổ"],"ans":1},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì đi quanh thế giới mà vẫn nằm ở góc phong bì?","opts":["Chiếc vali","Máy bay","Con tem","Bản đồ"],"ans":2},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Có ai đang chạy bộ, bạn vượt đúng người đứng thứ hai. Bạn đang đứng thứ mấy?","opts":["Thứ nhất","Thứ ba","Cuối cùng","Thứ hai"],"ans":3},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Cái gì có nhiều phím nhưng chẳng mở được một ổ khóa nào, lại chơi được nhạc?","opts":["Đàn piano","Chùm chìa khóa","Két sắt","Cửa cuốn"],"ans":0},
+  {"subject":"toan","diff":2,"grade":"Đố vui","q":"Bác sĩ cho bạn 3 viên kẹo, dặn ăn viên đầu ngay và cứ nửa giờ ăn thêm một viên. Sau bao lâu thì hết kẹo?","opts":["1 tiếng rưỡi","1 tiếng","2 tiếng","Nửa tiếng"],"ans":1},
+  {"subject":"toan","diff":1,"grade":"Đố vui","q":"Đèn bàn đang tắt. Bạn bấm công tắc 3 lần, mỗi lần đảo trạng thái. Cuối cùng đèn thế nào?","opts":["Tắt","Chớp mãi","Sáng","Không thể biết"],"ans":2},
+  {"subject":"toan","diff":3,"grade":"Đố vui","q":"Một chiếc đồng hồ điểm 6 tiếng. Từ tiếng đầu đến tiếng cuối mất 5 giây; các tiếng cách đều. Điểm 12 tiếng thì mất bao lâu?","opts":["10 giây","12 giây","6 giây","11 giây"],"ans":3},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Có thứ gì bạn nói tên nó lên là đã phá vỡ nó?","opts":["Sự im lặng","Lời hứa","Bức tường","Cái bóng"],"ans":0},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì có răng mà không nhai, dùng để gỡ tóc rối?","opts":["Cái dao","Cái lược","Đôi đũa","Cái kéo"],"ans":1},
+  {"subject":"van","diff":3,"grade":"Đố vui","q":"Trong trò chơi chữ, nhóm nào đều có “bánh” nhưng không có món nào để ăn?","opts":["Bánh bao, bánh mì, bánh tét","Bánh xe, bánh xèo, bánh lái","Bánh xe, bánh răng, bánh lái","Bánh răng, bánh cuốn, bánh xe"],"ans":2},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Bạn đem “mặt” nào đi xem giờ, chứ không thể đem đi rửa mặt?","opts":["Mặt gối","Mặt nước","Mặt đường","Mặt đồng hồ"],"ans":3},
+  {"subject":"ly","diff":2,"grade":"Đố vui","q":"Đang ở phòng tối, bạn có một que diêm chưa cháy, một cây nến và một đèn dầu. Để thắp bằng số đồ đó, trước hết phải đốt gì?","opts":["Que diêm","Đèn dầu","Cây nến","Cả nến lẫn đèn"],"ans":0},
+  {"subject":"ly","diff":2,"grade":"Đố vui","q":"Nếu trời mưa, bạn đứng yên ngay dưới mái che kín và không có gió. Giọt mưa rơi thẳng từ trời có rơi xuống đầu bạn không?","opts":["Có, nhưng chỉ một giọt","Không","Có, vì trời mưa","Có nếu bạn đứng im"],"ans":1},
+  {"subject":"dia","diff":1,"grade":"Đố vui","q":"Muốn ăn bánh mì giòn khi đi dạo, đồ nào hữu ích nhất để cầm món ăn mà không dính tay?","opts":["Bản đồ giấy","Vé xe","Túi giấy sạch","Hóa đơn nhà hàng"],"ans":2},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Gọi một “ly đen đá, không đường” ở quán cà phê. Món nào phù hợp nhất?","opts":["Cà phê sữa đá","Trà đá pha đường","Cacao nóng","Cà phê đen với đá, không thêm đường"],"ans":3},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Nồi lẩu vừa sôi, bạn rủ cả nhóm “nhúng rau”. Hành động nào đúng ý nhất?","opts":["Cho rau vào nước lẩu nóng","Rắc rau lên nắp nồi","Đổ nước lẩu vào ly","Cho rau vào ngăn đá"],"ans":0},
+  {"subject":"dia","diff":1,"grade":"Đố vui","q":"Bạn tới trạm xe buýt và muốn biết tuyến có đi qua chợ không. Nên xem mục nào trên bảng thông tin?","opts":["Màu chữ tiêu đề","Danh sách điểm dừng","Số lượng ghế chờ","Ngày sơn mái che"],"ans":1},
+  {"subject":"dia","diff":2,"grade":"Đố vui","q":"Bạn đi đường vòng quanh một hồ: đi đủ một vòng và chưa rẽ nhánh thì đến đâu?","opts":["Bờ hồ đối diện","Giữa hồ","Điểm đã xuất phát","Một hồ khác"],"ans":2},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Câu đố: Cái gì là đồ dùng bàn ăn, có lòng nhưng không có trái tim và thường đựng cơm?","opts":["Cái quạt","Chiếc đũa","Cái khăn","Cái bát"],"ans":3},
+  {"subject":"toan","diff":2,"grade":"Đố vui","q":"Bạn mở hộp có 12 cái bánh, ăn hết 5 cái, biếu 4 cái. Có mấy cái bánh còn trong hộp?","opts":["3 cái","7 cái","8 cái","9 cái"],"ans":0},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Câu nào là lời xin nhường đường lịch sự khi đi trong chợ đông?","opts":["Ai đứng đây thì tránh hết đi!","Cho mình xin qua một chút với ạ.","Đừng bao giờ đi chợ nữa!","Sao mọi người không chạy nhanh lên?"],"ans":1},
+  {"subject":"van","diff":3,"grade":"Đố vui","q":"Câu nào có chữ “ăn” nhưng không phải hành động đưa thức ăn vào miệng?","opts":["Minh ăn một quả chuối.","Em đang ăn cơm.","Hai màu này ăn ý với nhau.","Con mèo ăn cá."],"ans":2},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Câu đố: Phòng có bốn góc, mỗi góc một con mèo. Mỗi con nhìn thấy ba con còn lại. Trong phòng có bao nhiêu con mèo?","opts":["7 con","12 con","16 con","4 con"],"ans":3}
 ];
 
 // Riêng cho biến thể Đúng/Sai của Rung chuông vàng; không trộn vào ngân hàng ABCD.

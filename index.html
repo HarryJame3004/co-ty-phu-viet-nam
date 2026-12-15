@@ -1941,6 +1941,32 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
   #game .center-controls{padding:0 0 2px}
   #game .center-roll{min-height:38px;font-size:clamp(12px,3.5dvh,18px)}
 }
+
+/* Private, optional lottery reveal. It only displays a settled receipt. */
+.lottery-ticket .lottery-ticket-art{margin:0}
+#modal:has(.lottery-receipt){place-items:center;padding:12px}
+#dialog:has(.lottery-receipt){
+  width:min(430px,100%);max-height:calc(100dvh - 24px);overflow:auto;
+  background:#fff9ea;border:2px solid #b6883e;border-radius:17px;color:#382b24;
+}
+.lottery-receipt{--lottery-accent:#9c2d38;display:grid;gap:9px;text-align:left}
+.lottery-receipt-stamp{--lottery-accent:#24795f}
+.lottery-receipt-box{--lottery-accent:#7a4d10}
+.lottery-receipt-top{display:flex;align-items:center;gap:11px;padding-right:38px}
+.lottery-receipt-top>span{font-size:32px}
+.lottery-receipt-top h2{margin:0;line-height:1.14;color:var(--lottery-accent);font-size:clamp(20px,5.5vw,27px)}
+.lottery-receipt-top small{font-size:10px;letter-spacing:.12em;font-weight:900}
+.lottery-receipt p{margin:0;font-size:13px;line-height:1.35}
+.lottery-reveal-choices:not([hidden]){display:flex;gap:6px;flex-wrap:wrap}
+.lottery-seal{
+  flex:1 0 82px;min-height:66px;padding:5px;color:var(--lottery-accent);font-size:13px;font-weight:800;
+  background:#fff0cc;border:1px solid #b29056;border-radius:10px;box-shadow:none;
+}
+.lottery-seal span{display:block;font-size:21px;line-height:1.35}
+.lottery-reveal-result{padding:9px;border-radius:9px;background:#f1e7d4}
+.lottery-won .lottery-reveal-result{background:#e6f3e4}
+.lottery-reveal-result strong{display:block;font-size:20px;margin-bottom:4px;color:var(--lottery-accent)}
+.lottery-reveal-done:not([hidden]){min-height:44px;justify-self:start}
 </style>
 </head>
 <body>
@@ -5522,6 +5548,10 @@ function takeNhanPhamCard(state){
 const decks={
   nhanpham:nhanPhamDeck,
   chance:[
+    ['Giao hàng bằng xe đạp: nhận 35₫; nếu chưa sở hữu đất, nhận 50₫ để tích vốn.',p=>{const n=p.properties.length?35:50;p.cash+=n;log(`🚲 ${p.name} nhận ${formatMoney(n)} tiền giao hàng.`);},'salary'],
+    ['Tìm lại chìa khóa: xóa 1 lượt nghỉ đã có; nếu không phải nghỉ lượt nào thì nhận 25₫.',p=>{if(p.skipTurns>0){p.skipTurns--;log('🔑 Đã xóa một lượt nghỉ.');}else{p.cash+=25;log(`🔑 Nhận ${formatMoney(25)} tiền thưởng.`);}},'gift'],
+    ['Đội thi kéo co khu phố: người rút nhận 25₫, người chơi khác ít tiền nhất nhận 15₫ từ ban tổ chức.',(p,pi)=>{p.cash+=25;const peer=funGiftTarget(pi);if(peer!==null){const partner=game.players[peer];partner.cash+=15;log(`🎏 ${partner.name} nhận ${formatMoney(15)} giải đồng đội.`);}},'festival'],
+    ['Ảnh check-in được lên bảng tin: nhận 15₫ cho mỗi nhà hoặc khách sạn, tối thiểu 20₫, tối đa 50₫.',p=>{const improved=new Set(p.properties.filter(id=>game.houses[id]>0).map(id=>lotProvince(id)));const prize=Math.min(50,Math.max(20,improved.size*15));p.cash+=prize;log(`📸 ${p.name} nhận ${formatMoney(prize)} tiền ảnh.`);},'specialty'],
     ['Sổ đỏ thần tốc: được giảm 50% tiền xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Cò đất: bán 1 đất chưa xây nhà cho ngân hàng giá 1.5×!',(p,pi)=>startBrokerSell(pi),'broker'],
     ['Vòng quay Lì xì: cả bàn cùng xem. Bạn sẽ nhận lì xì từ mọi người, hoặc lì xì lại cho mọi người!',(p,pi)=>startLixi(pi),'gift'],
@@ -5553,6 +5583,10 @@ const decks={
     ['Vào tù ngay, không qua Trạm',()=>sendJail(game.turn),'jail']
   ],
   luck:[
+    ['Kẹt dép dưới chân cầu: trả 20₫ mua dép mới, rồi lùi 1 ô.',p=>{chargeCash(p,20,'Mua dép mới');moveBack(p,1);},'lost'],
+    ['Quán bún đổi chủ: có khiên miễn thuê thì mất 1 khiên; nếu không có khiên, trả 25₫ tiền ăn.',p=>{if(p.rentShield>0){p.rentShield--;log('🍜 Đã mất một khiên miễn thuê.');}else chargeCash(p,25,'Trả tiền bún');},'momfood'],
+    ['Ve chai cuối tuần: nhận 20₫, hoặc 40₫ nếu có ít nhất một tài sản đang cầm cố.',p=>{const n=p.properties.some(id=>game.mortgaged[id])?40:20;p.cash+=n;log(`♻️ ${p.name} nhận ${formatMoney(n)} tiền ve chai.`);},'gift'],
+    ['Cửa hàng in nhầm hóa đơn: đang giữ phiếu giảm xây nhà thì được nhận thêm 15₫; nếu không thì mất 15₫ phí in lại.',p=>{if(p.buildDiscount>0){p.cash+=15;log(`🧾 Nhận ${formatMoney(15)} bồi thường.`);}else chargeCash(p,15,'In lại hóa đơn');},'tax'],
     ['Trúng vé số xóm: cả phòng mỗi người góp bạn 30₫!',p=>{game.players.forEach((x,i)=>{if(i!==game.turn&&!x.out){chargeCash(x,30,'Góp thưởng vé số xóm');p.cash+=30;resolveDebt(x)}});triggerConfettiEvent('fest')},'lottery'],
     ['Bão lũ tốc mái: trả 100₫ sửa nhà (chưa có nhà chỉ trả 25₫)',p=>{let hasHouse=p.properties.some(i=>game.houses[i]>0);chargeCash(p,hasHouse?100:25,'Sửa nhà sau bão')},'storm'],
     ['Tìm đồng xu: chọn một trong ba gáo, trúng nhận 36₫. Không mất tiền.',(p,pi)=>startNeighborhoodFun('cup',pi),'gift'],
@@ -7300,7 +7334,7 @@ const DIFF_LABELS={
   3:'Khó'
 };
 
-// Ngân hàng câu hỏi (224 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
+// Ngân hàng câu hỏi (248 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
 // Có thể thêm câu hỏi mới vào mảng QUIZ_BANK theo mẫu: {subject, diff, grade, q, opts:[A,B,C,D], ans:0..3}
 const QUIZ_BANK=[
   // === 1. TOÁN HỌC (16 câu: Lớp 1-5, 6-9, 10-12) ===
@@ -7571,7 +7605,33 @@ const QUIZ_BANK=[
   {subject:"toan",diff:3,grade:"Đố vui",q:"Câu đố: 3 máy giống nhau làm 3 quân cờ trong 3 phút. Nếu chạy cùng lúc, 9 máy làm 9 quân mất bao lâu?",opts:["3 phút","9 phút","1 phút","27 phút"],ans:0},
   {subject:"van",diff:1,grade:"Đố vui",q:"Câu đố chữ: Từ nào vừa là bộ phận của cơ thể, vừa chỉ phần dưới cùng của ngọn núi?",opts:["Tay","Chân","Vai","Tai"],ans:1},
   {subject:"van",diff:2,grade:"Đố vui",q:"Câu đố chữ: Từ nào vừa chỉ việc bò chậm trên mặt đất, vừa chỉ tên con thú cho sữa trong cụm “con …”?",opts:["Chạy","Nhảy","Bò","Bay"],ans:2},
-  {subject:"ly",diff:2,grade:"Đố vui",q:"Bạn đặt một quân cờ trước một gương phẳng. Gương tạo ra bao nhiêu ảnh của quân cờ?",opts:["Không có ảnh","Hai ảnh","Ba ảnh","Một ảnh"],ans:3}
+  {subject:"ly",diff:2,grade:"Đố vui",q:"Bạn đặt một quân cờ trước một gương phẳng. Gương tạo ra bao nhiêu ảnh của quân cờ?",opts:["Không có ảnh","Hai ảnh","Ba ảnh","Một ảnh"],ans:3},
+
+  // Đố vui bàn chơi: câu mẹo và tình huống đời thường.
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì càng lấy bớt đất thì càng lớn?","opts":["Cái hố","Cái túi","Cục đá","Cái chậu"],"ans":0},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì có cổ nhưng không có đầu, thường đựng nước?","opts":["Cái đĩa","Cái chai","Cái mâm","Cái rổ"],"ans":1},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì đi quanh thế giới mà vẫn nằm ở góc phong bì?","opts":["Chiếc vali","Máy bay","Con tem","Bản đồ"],"ans":2},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Có ai đang chạy bộ, bạn vượt đúng người đứng thứ hai. Bạn đang đứng thứ mấy?","opts":["Thứ nhất","Thứ ba","Cuối cùng","Thứ hai"],"ans":3},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Cái gì có nhiều phím nhưng chẳng mở được một ổ khóa nào, lại chơi được nhạc?","opts":["Đàn piano","Chùm chìa khóa","Két sắt","Cửa cuốn"],"ans":0},
+  {"subject":"toan","diff":2,"grade":"Đố vui","q":"Bác sĩ cho bạn 3 viên kẹo, dặn ăn viên đầu ngay và cứ nửa giờ ăn thêm một viên. Sau bao lâu thì hết kẹo?","opts":["1 tiếng rưỡi","1 tiếng","2 tiếng","Nửa tiếng"],"ans":1},
+  {"subject":"toan","diff":1,"grade":"Đố vui","q":"Đèn bàn đang tắt. Bạn bấm công tắc 3 lần, mỗi lần đảo trạng thái. Cuối cùng đèn thế nào?","opts":["Tắt","Chớp mãi","Sáng","Không thể biết"],"ans":2},
+  {"subject":"toan","diff":3,"grade":"Đố vui","q":"Một chiếc đồng hồ điểm 6 tiếng. Từ tiếng đầu đến tiếng cuối mất 5 giây; các tiếng cách đều. Điểm 12 tiếng thì mất bao lâu?","opts":["10 giây","12 giây","6 giây","11 giây"],"ans":3},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Có thứ gì bạn nói tên nó lên là đã phá vỡ nó?","opts":["Sự im lặng","Lời hứa","Bức tường","Cái bóng"],"ans":0},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Cái gì có răng mà không nhai, dùng để gỡ tóc rối?","opts":["Cái dao","Cái lược","Đôi đũa","Cái kéo"],"ans":1},
+  {"subject":"van","diff":3,"grade":"Đố vui","q":"Trong trò chơi chữ, nhóm nào đều có “bánh” nhưng không có món nào để ăn?","opts":["Bánh bao, bánh mì, bánh tét","Bánh xe, bánh xèo, bánh lái","Bánh xe, bánh răng, bánh lái","Bánh răng, bánh cuốn, bánh xe"],"ans":2},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Bạn đem “mặt” nào đi xem giờ, chứ không thể đem đi rửa mặt?","opts":["Mặt gối","Mặt nước","Mặt đường","Mặt đồng hồ"],"ans":3},
+  {"subject":"ly","diff":2,"grade":"Đố vui","q":"Đang ở phòng tối, bạn có một que diêm chưa cháy, một cây nến và một đèn dầu. Để thắp bằng số đồ đó, trước hết phải đốt gì?","opts":["Que diêm","Đèn dầu","Cây nến","Cả nến lẫn đèn"],"ans":0},
+  {"subject":"ly","diff":2,"grade":"Đố vui","q":"Nếu trời mưa, bạn đứng yên ngay dưới mái che kín và không có gió. Giọt mưa rơi thẳng từ trời có rơi xuống đầu bạn không?","opts":["Có, nhưng chỉ một giọt","Không","Có, vì trời mưa","Có nếu bạn đứng im"],"ans":1},
+  {"subject":"dia","diff":1,"grade":"Đố vui","q":"Muốn ăn bánh mì giòn khi đi dạo, đồ nào hữu ích nhất để cầm món ăn mà không dính tay?","opts":["Bản đồ giấy","Vé xe","Túi giấy sạch","Hóa đơn nhà hàng"],"ans":2},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Gọi một “ly đen đá, không đường” ở quán cà phê. Món nào phù hợp nhất?","opts":["Cà phê sữa đá","Trà đá pha đường","Cacao nóng","Cà phê đen với đá, không thêm đường"],"ans":3},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Nồi lẩu vừa sôi, bạn rủ cả nhóm “nhúng rau”. Hành động nào đúng ý nhất?","opts":["Cho rau vào nước lẩu nóng","Rắc rau lên nắp nồi","Đổ nước lẩu vào ly","Cho rau vào ngăn đá"],"ans":0},
+  {"subject":"dia","diff":1,"grade":"Đố vui","q":"Bạn tới trạm xe buýt và muốn biết tuyến có đi qua chợ không. Nên xem mục nào trên bảng thông tin?","opts":["Màu chữ tiêu đề","Danh sách điểm dừng","Số lượng ghế chờ","Ngày sơn mái che"],"ans":1},
+  {"subject":"dia","diff":2,"grade":"Đố vui","q":"Bạn đi đường vòng quanh một hồ: đi đủ một vòng và chưa rẽ nhánh thì đến đâu?","opts":["Bờ hồ đối diện","Giữa hồ","Điểm đã xuất phát","Một hồ khác"],"ans":2},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Câu đố: Cái gì là đồ dùng bàn ăn, có lòng nhưng không có trái tim và thường đựng cơm?","opts":["Cái quạt","Chiếc đũa","Cái khăn","Cái bát"],"ans":3},
+  {"subject":"toan","diff":2,"grade":"Đố vui","q":"Bạn mở hộp có 12 cái bánh, ăn hết 5 cái, biếu 4 cái. Có mấy cái bánh còn trong hộp?","opts":["3 cái","7 cái","8 cái","9 cái"],"ans":0},
+  {"subject":"van","diff":2,"grade":"Đố vui","q":"Câu nào là lời xin nhường đường lịch sự khi đi trong chợ đông?","opts":["Ai đứng đây thì tránh hết đi!","Cho mình xin qua một chút với ạ.","Đừng bao giờ đi chợ nữa!","Sao mọi người không chạy nhanh lên?"],"ans":1},
+  {"subject":"van","diff":3,"grade":"Đố vui","q":"Câu nào có chữ “ăn” nhưng không phải hành động đưa thức ăn vào miệng?","opts":["Minh ăn một quả chuối.","Em đang ăn cơm.","Hai màu này ăn ý với nhau.","Con mèo ăn cá."],"ans":2},
+  {"subject":"van","diff":1,"grade":"Đố vui","q":"Câu đố: Phòng có bốn góc, mỗi góc một con mèo. Mỗi con nhìn thấy ba con còn lại. Trong phòng có bao nhiêu con mèo?","opts":["7 con","12 con","16 con","4 con"],"ans":3}
 ];
 
 // Riêng cho biến thể Đúng/Sai của Rung chuông vàng; không trộn vào ngân hàng ABCD.
@@ -8188,9 +8248,9 @@ function syncLixiAnimation(q,content){
 }
 // Vé số chỉ dùng tiền trong ván. Người chủ phòng rút và xử lý một lần cho mỗi lần ghé.
 const LOTTERY_TICKETS=[
-  {price:1,name:'Vé rẻ'},
-  {price:2,name:'Vé vừa'},
-  {price:4,name:'Vé đắt'}
+  {price:1,name:'Vé rẻ',theme:'envelope',themeName:'Bao lì xì',art:'🧧'},
+  {price:2,name:'Vé vừa',theme:'stamp',themeName:'Tem chợ Tết',art:'🏮'},
+  {price:4,name:'Vé đắt',theme:'box',themeName:'Hộp rồng vàng',art:'🐉'}
 ];
 const LEGACY_LOTTERY_TICKETS=LOTTERY_TICKETS.map((t,i)=>i===2?{...t,price:3}:t);
 const lotteryTickets=q=>q?.ticketSchedule===2?LOTTERY_TICKETS:LEGACY_LOTTERY_TICKETS;
@@ -8250,7 +8310,7 @@ function finishLotteryVisit(q,ticket,timedOut=false){
     const payout=lotteryPayout(prize,ticket);
     chargeCash(player,ticket.price,'Mua vé số '+ticket.name);player.cash+=payout;
     const net=payout-ticket.price;
-    game.lastLottery={token:q.token,playerId:player.id,price:ticket.price,payout,label:prize.label};
+    game.lastLottery={token:q.token,playerId:player.id,price:ticket.price,payout,label:prize.label,round:game.round,theme:ticket.theme};
     log(payout
       ?`🎟️ ${player.name} trúng ${prize.label.toLowerCase()}: nhận ${formatMoney(payout)}, lãi ${formatMoney(net)} sau giá vé.`
       :`🎟️ ${player.name} không trúng, mất ${formatMoney(ticket.price)} tiền vé.`);
@@ -8276,8 +8336,9 @@ function renderLotteryShop(q){
   return `<div class="lottery-shop">
     <p class="lottery-intro">Mỗi lần ghé mua tối đa một vé. Chỉ dùng tiền trong game, không đổi ra tiền thật.</p>
     <p class="lottery-odds">Đặc biệt ${formatMoney(jackpot.fixed)} <span>(${jackpot.buckets} / ${moneyDigits.format(LOTTERY_BUCKETS)})</span><br>Nhì ${percent(second)} · Ba ${percent(third)} · Không trúng ≈ ${percent(noPrize)}</p>
-    <div class="lottery-tickets">${lotteryTickets(q).map(({price,name})=>`<section class="lottery-ticket" aria-label="${name}">
-      <div><b>${name} <span>${formatMoney(price)}</span></b>
+    <div class="lottery-tickets">${lotteryTickets(q).map(({price,name,themeName,art})=>`<section class="lottery-ticket" aria-label="${name}">
+      <div><b><span class="lottery-ticket-art" aria-hidden="true">${art}</span> ${name} <span>${formatMoney(price)}</span></b>
+      <small>${themeName}</small>
       <small>Nhì ${formatMoney(lotteryPayout(second,{price}))} · Ba ${formatMoney(lotteryPayout(third,{price}))}</small></div>
       <button class="primary" type="button" onclick="window.pickLotteryTicket(${price})" ${p.cash<price?'disabled':''} aria-label="Mua vé ${formatMoney(price)}">${p.cash<price?'Không đủ':'Mua vé'}</button>
     </section>`).join('')}</div>
@@ -8286,10 +8347,48 @@ function renderLotteryShop(q){
     <button class="lottery-skip" type="button" onclick="window.pickLotteryTicket()">Bỏ qua</button>
   </div>`;
 }
+// Opening the wrapper is local presentation only. The host already drew once
+// and settled the ticket. It cannot reroll or charge again.
+function showLotteryReceipt(result,ticket){
+  const bits=ticket.theme==='stamp'?['🌼','🏮','⭐']:
+    ticket.theme==='box'?['🐉','🪙','🎁']:[ticket.art];
+  const actions=ticket.theme==='stamp'?['Cào tem Hoa mai','Cào tem Đèn lồng','Cào tem Ngôi sao']:
+    ticket.theme==='box'?['Mở khóa Rồng','Mở khóa Đồng xu','Mở khóa Quà Tết']:['Bóc phong bao'];
+  const resultHtml=`<strong>${result.payout?'Trúng '+esc(result.label.toLowerCase())+'!':'Vé chưa trúng'}</strong>
+    <p>${result.payout?'Nhận '+formatMoney(result.payout)+' · Lãi '+formatMoney(result.payout-result.price)+' sau giá vé.':'Đã trả '+formatMoney(result.price)+' tiền vé. Không bị trừ thêm.'}</p>`;
+  showModal(`<section class="lottery-receipt lottery-receipt-${ticket.theme}">
+    <div class="lottery-receipt-top"><span aria-hidden="true">${ticket.art}</span><div><small>QUẦY VÉ TẾT</small><h2>${ticket.themeName}</h2></div></div>
+    <p>${ticket.name} · Đã trả ${formatMoney(result.price)}.</p>
+    <div class="lottery-reveal-choices">${bits.map((symbol,i)=>`<button type="button" class="lottery-seal" aria-label="${actions[i]}"><span aria-hidden="true">${symbol}</span>${actions[i]}</button>`).join('')}</div>
+    <p class="lottery-reveal-hint">${bits.length===1?'Bấm bóc để xem kết quả.':'Chọn một ô để mở. Ô nào cũng mở cùng kết quả đã quay cho vé.'}</p>
+    <div class="lottery-reveal-result" role="status" aria-live="polite" hidden></div>
+    <button type="button" class="lottery-reveal-done primary" hidden>Tiếp tục</button>
+  </section>`);
+  const receipt=$('#dialog .lottery-receipt'),choices=receipt.querySelector('.lottery-reveal-choices');
+  const status=receipt.querySelector('.lottery-reveal-result'),done=receipt.querySelector('.lottery-reveal-done');
+  receipt.classList.toggle('lottery-won',result.payout>0);
+  done.onclick=closeModal;
+  choices.addEventListener('click',e=>{
+    const select=e.target.closest('button.lottery-seal');
+    if(!select||!choices.contains(select)||!status.hidden)return;
+    choices.hidden=true;
+    receipt.querySelector('.lottery-reveal-hint').hidden=true;
+    status.hidden=false;status.innerHTML=resultHtml;
+    done.hidden=false;done.focus({preventScroll:true});
+  });
+  choices.querySelector('button')?.focus({preventScroll:true});
+}
 function renderLotteryNotice(){
   const result=game?.lastLottery;
+  const canReveal=game?.started&&result&&result.playerId===myId&&result.round===game.round&&
+    current()?.id===myId&&game.phase==='done'&&!game.pending&&game.winner===null&&!$('#pendingBox').open;
+  if(!canReveal&&$('#dialog .lottery-receipt')&&!$('#modal').classList.contains('hidden'))closeModal();
   if(!result||result.playerId!==myId||result.token===lastLotteryNotice)return;
   lastLotteryNotice=result.token;
+  const ticket=LOTTERY_TICKETS.find(t=>t.theme===result.theme);
+  if(ticket&&canReveal&&$('#modal').classList.contains('hidden')){
+    showLotteryReceipt(result,ticket);return;
+  }
   toast(result.payout
     ?`🎟️ Trúng ${result.label.toLowerCase()}: nhận ${formatMoney(result.payout)}, lãi ${formatMoney(result.payout-result.price)} sau giá vé.`
     :`🎟️ Không trúng. Mất ${formatMoney(result.price)} tiền vé.`);

@@ -82,6 +82,10 @@ function takeNhanPhamCard(state){
 const decks={
   nhanpham:nhanPhamDeck,
   chance:[
+    ['Giao hàng bằng xe đạp: nhận 35₫; nếu chưa sở hữu đất, nhận 50₫ để tích vốn.',p=>{const n=p.properties.length?35:50;p.cash+=n;log(`🚲 ${p.name} nhận ${formatMoney(n)} tiền giao hàng.`);},'salary'],
+    ['Tìm lại chìa khóa: xóa 1 lượt nghỉ đã có; nếu không phải nghỉ lượt nào thì nhận 25₫.',p=>{if(p.skipTurns>0){p.skipTurns--;log('🔑 Đã xóa một lượt nghỉ.');}else{p.cash+=25;log(`🔑 Nhận ${formatMoney(25)} tiền thưởng.`);}},'gift'],
+    ['Đội thi kéo co khu phố: người rút nhận 25₫, người chơi khác ít tiền nhất nhận 15₫ từ ban tổ chức.',(p,pi)=>{p.cash+=25;const peer=funGiftTarget(pi);if(peer!==null){const partner=game.players[peer];partner.cash+=15;log(`🎏 ${partner.name} nhận ${formatMoney(15)} giải đồng đội.`);}},'festival'],
+    ['Ảnh check-in được lên bảng tin: nhận 15₫ cho mỗi nhà hoặc khách sạn, tối thiểu 20₫, tối đa 50₫.',p=>{const improved=new Set(p.properties.filter(id=>game.houses[id]>0).map(id=>lotProvince(id)));const prize=Math.min(50,Math.max(20,improved.size*15));p.cash+=prize;log(`📸 ${p.name} nhận ${formatMoney(prize)} tiền ảnh.`);},'specialty'],
     ['Sổ đỏ thần tốc: được giảm 50% tiền xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Cò đất: bán 1 đất chưa xây nhà cho ngân hàng giá 1.5×!',(p,pi)=>startBrokerSell(pi),'broker'],
     ['Vòng quay Lì xì: cả bàn cùng xem. Bạn sẽ nhận lì xì từ mọi người, hoặc lì xì lại cho mọi người!',(p,pi)=>startLixi(pi),'gift'],
@@ -113,6 +117,10 @@ const decks={
     ['Vào tù ngay, không qua Trạm',()=>sendJail(game.turn),'jail']
   ],
   luck:[
+    ['Kẹt dép dưới chân cầu: trả 20₫ mua dép mới, rồi lùi 1 ô.',p=>{chargeCash(p,20,'Mua dép mới');moveBack(p,1);},'lost'],
+    ['Quán bún đổi chủ: có khiên miễn thuê thì mất 1 khiên; nếu không có khiên, trả 25₫ tiền ăn.',p=>{if(p.rentShield>0){p.rentShield--;log('🍜 Đã mất một khiên miễn thuê.');}else chargeCash(p,25,'Trả tiền bún');},'momfood'],
+    ['Ve chai cuối tuần: nhận 20₫, hoặc 40₫ nếu có ít nhất một tài sản đang cầm cố.',p=>{const n=p.properties.some(id=>game.mortgaged[id])?40:20;p.cash+=n;log(`♻️ ${p.name} nhận ${formatMoney(n)} tiền ve chai.`);},'gift'],
+    ['Cửa hàng in nhầm hóa đơn: đang giữ phiếu giảm xây nhà thì được nhận thêm 15₫; nếu không thì mất 15₫ phí in lại.',p=>{if(p.buildDiscount>0){p.cash+=15;log(`🧾 Nhận ${formatMoney(15)} bồi thường.`);}else chargeCash(p,15,'In lại hóa đơn');},'tax'],
     ['Trúng vé số xóm: cả phòng mỗi người góp bạn 30₫!',p=>{game.players.forEach((x,i)=>{if(i!==game.turn&&!x.out){chargeCash(x,30,'Góp thưởng vé số xóm');p.cash+=30;resolveDebt(x)}});triggerConfettiEvent('fest')},'lottery'],
     ['Bão lũ tốc mái: trả 100₫ sửa nhà (chưa có nhà chỉ trả 25₫)',p=>{let hasHouse=p.properties.some(i=>game.houses[i]>0);chargeCash(p,hasHouse?100:25,'Sửa nhà sau bão')},'storm'],
     ['Tìm đồng xu: chọn một trong ba gáo, trúng nhận 36₫. Không mất tiền.',(p,pi)=>startNeighborhoodFun('cup',pi),'gift'],

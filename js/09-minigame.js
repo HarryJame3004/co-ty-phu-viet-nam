@@ -22,7 +22,7 @@ function quizRoleMessage(q,pi){
   return `Người trả lời: <b>${esc(label.character||label.name)}</b>. ${pi===responder?'Đến lượt bạn chọn đáp án.':'Bạn chỉ xem, không thể chọn đáp án.'}`;
 }
 function quizAttempt(pi,q,choice,ok,timedOut=false,cashDelta=0,skipped=false){
-  return {...quizIdentity(pi),choice:timedOut?null:q.opts[choice],choiceIndex:timedOut?null:choice,ok,timedOut,cashDelta,skipped};
+  return {...quizIdentity(pi),showChoiceLetter:!q.format||q.format==='abcd',choice:timedOut?null:q.opts[choice],choiceIndex:timedOut?null:choice,ok,timedOut,cashDelta,skipped};
 }
 function publishQuizResult(q,secret,answers,reason=''){
   game.quizPublicResult={id:q.questionId,kind:q.kind,question:q.q,correct:secret.correctText,answers,reason,until:Date.now()+8000};
@@ -31,7 +31,7 @@ function quizAnswerLines(answers){
   return answers.map(a=>{
     const effect=a.skipped?'Mất 1 lượt':Number.isFinite(a.cashDelta)&&a.cashDelta
       ?(a.cashDelta>0?'Thưởng +':'Phạt −')+formatMoney(Math.abs(a.cashDelta)):'';
-    return `<div class="quiz-answer-row ${a.ok?'quiz-correct':'quiz-wrong'}"><b>${esc(a.character||a.name)}</b>: ${a.timedOut?'⏰ Hết giờ':`${a.ok?'✅ Đúng':'❌ Sai'} · Chọn: ${Number.isInteger(a.choiceIndex)?String.fromCharCode(65+a.choiceIndex)+'. ':''}${esc(a.choice)}`}${effect?`<strong class="quiz-effect">${effect}</strong>`:''}</div>`;
+    return `<div class="quiz-answer-row ${a.ok?'quiz-correct':'quiz-wrong'}"><b>${esc(a.character||a.name)}</b>: ${a.timedOut?'⏰ Hết giờ':`${a.ok?'✅ Đúng':'❌ Sai'} · Chọn: ${a.showChoiceLetter!==false&&Number.isInteger(a.choiceIndex)?String.fromCharCode(65+a.choiceIndex)+'. ':''}${esc(a.choice)}`}${effect?`<strong class="quiz-effect">${effect}</strong>`:''}</div>`;
   }).join('');
 }
 let dismissedQuizResult=null,quizResultClock=null,quizResultTimer=null;
@@ -68,9 +68,12 @@ window.submitQuizChoice=(action,choice,questionId)=>{
   }
   submitPending(action,questionId===null?{choice}:{choice,questionId});
 };
+function quizChoiceName(q,i){
+  return !q.format||q.format==='abcd'?String.fromCharCode(65+i):q.opts[i];
+}
 function quizOptionButtons(q,action,disabled){
   const id=/^[a-z0-9]+-[a-z0-9]+$/.test(q.questionId||'')?"'"+q.questionId+"'":'null';
-  return q.opts.map((opt,i)=>`<button type="button" data-choice="${i}" class="quiz-opt" ${disabled?'disabled':''} onclick="window.submitQuizChoice('${action}',${i},${id})"><b>${['A','B','C','D'][i]}.</b> ${esc(opt)}</button>`).join('');
+  return q.opts.map((opt,i)=>`<button type="button" data-choice="${i}" class="quiz-opt" ${disabled?'disabled':''} onclick="window.submitQuizChoice('${action}',${i},${id})">${!q.format||q.format==='abcd'?'<b>'+quizChoiceName(q,i)+'.</b> ':''}${esc(opt)}</button>`).join('');
 }
 
 function renderSpeedQuizStatus(q,content){
@@ -80,8 +83,8 @@ function renderSpeedQuizStatus(q,content){
   const selected=mine?.choiceIndex??sent?.choice??null;
   const disabled=!canAnswerQuiz(q,pi)||!!sent;
   const summary=content.querySelector('.quiz-speed-status');
-  const msg=mine?`Bạn chọn ${String.fromCharCode(65+mine.choiceIndex)}. Sai, trừ ${formatMoney(SPEED_QUIZ_PENALTY)}; hết quyền trả lời câu này.`
-    :sent?`Đã chọn ${String.fromCharCode(65+sent.choice)}. Đang chờ xác nhận…`:
+  const msg=mine?`Bạn chọn ${quizChoiceName(q,mine.choiceIndex)}. Sai, trừ ${formatMoney(SPEED_QUIZ_PENALTY)}; hết quyền trả lời câu này.`
+    :sent?`Đã chọn ${quizChoiceName(q,sent.choice)}. Đang chờ xác nhận…`:
     single?(pi===q.player?'Đến lượt bạn chọn đáp án.':'Bạn chỉ xem, không thể chọn đáp án.'):'Bạn có một lần trả lời.';
   if(summary.textContent!==msg)summary.textContent=msg;
   const attempts=content.querySelector('.quiz-speed-attempts');
@@ -259,10 +262,49 @@ function resolveQuizDuel(choice,timedOut=false){
   render();persist();
 }
 
+// Rotate formats across the room. Correct answers never enter shared pending state.
+const BELL_FORMAT_LABELS={abcd:'Đố nhanh ABCD',true_false:'Đúng hay sai?',odd:'Tìm thứ lạc nhóm'};
+const BELL_ODD_ROWS=[
+  ['trái cây','Cam','Ổi','Chuối','Cà rốt'],['nhạc cụ','Đàn bầu','Sáo','Trống','Cái kéo'],
+  ['phương tiện đường bộ','Xe đạp','Xe buýt','Ô tô','Tàu thủy'],['đồ dùng để viết','Bút mực','Bút chì','Bút bi','Thước kẻ'],
+  ['con vật có cánh','Chim sẻ','Dơi','Bướm','Cá chép'],['số chẵn','4','12','26','17'],
+  ['món thường dùng để uống','Nước dừa','Trà đá','Nước mía','Bánh cuốn'],['đồ vật có thể mang ở chân','Dép','Tất','Giày','Khăn quàng'],
+  ['trò chơi có dùng quân cờ','Cờ vua','Cờ tướng','Cờ vây','Nhảy dây'],['thứ đo được thời gian','Đồng hồ cát','Đồng hồ đeo tay','Đồng hồ bấm giờ','Nhiệt kế']
+];
+function shuffleBell(arr){
+  const out=arr.slice();
+  for(let i=out.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [out[i],out[j]]=[out[j],out[i]];
+  }
+  return out;
+}
+function pickSharedBell(){
+  const available=Object.keys(BELL_FORMAT_LABELS).filter(k=>k!==game.lastSharedBellFormat);
+  const format=available[Math.floor(Math.random()*available.length)];
+  if(format==='abcd')return {...pickQuizQuestion(null,game.round),format};
+  const pool=format==='true_false'?BELL_TRUE_FALSE_RAW:BELL_ODD_ROWS;
+  const last=game.lastSharedBellRow?.[format];
+  const choices=pool.map((q,i)=>i).filter(i=>i!==last);
+  const rowIndex=choices[Math.floor(Math.random()*choices.length)],row=pool[rowIndex];
+  if(format==='true_false')return {q:row.q,opts:['Đúng','Sai'],ans:row.correct?0:1,format,rowIndex};
+  const [group,a,b,c,odd]=row;
+  const opts=shuffleBell([a,b,c]).slice(0,2).concat(odd);
+  const displayed=shuffleBell(opts);
+  return {q:'Lựa chọn nào KHÔNG thuộc nhóm '+group+'?',opts:displayed,ans:displayed.indexOf(odd),format,rowIndex};
+}
+
 function startSpeedQuiz({player=game?.turn,single=false,returnPhase=game?.phase}={}){
   if(!game||(online&&!isHost)||game.pending||game.winner!==null||!game.players[player]||game.players[player].out)return false;
-  let picked=pickQuizQuestion(null,game.round);
-  if(!picked)return;
+  const picked=single?pickQuizQuestion(null,game.round):pickSharedBell();
+  if(!picked?.opts?.length)return false;
+  if(!single){
+    game.lastBellRound=game.round;
+    game.lastSharedBellFormat=picked.format;
+    if(Number.isInteger(picked.rowIndex)){
+      game.lastSharedBellRow={...game.lastSharedBellRow,[picked.format]:picked.rowIndex};
+    }
+  }
   const questionId=quizQuestionId();
   let durationMs=12000;
   hostQuizSecret={questionId,ans:picked.ans,correctText:picked.opts[picked.ans]};
@@ -270,7 +312,8 @@ function startSpeedQuiz({player=game?.turn,single=false,returnPhase=game?.phase}
     kind:'speed_quiz',questionId,singleResponder:single,
     player,
     subject:picked.subject,
-    subjectLabel:SUBJECT_LABELS[picked.subject]||picked.subject,
+    subjectLabel:picked.format?BELL_FORMAT_LABELS[picked.format]:(SUBJECT_LABELS[picked.subject]||picked.subject),
+    format:picked.format||'abcd',
     grade:picked.grade||(DIFF_LABELS[picked.diff]||''),
     q:picked.q,
     opts:picked.opts,
@@ -424,7 +467,7 @@ function hostMinigamePending(q){
       x.locked.push(idx);
       log(`❌ ${p.name} bấm sai trong Rung chuông vàng, mất ${formatMoney(SPEED_QUIZ_PENALTY)}.`);
       resolveDebt(p);
-      if(quizResponder(x)!==null||x.locked.length>=game.players.filter(p=>!p.out).length){
+      if(quizResponder(x)!==null||!game.players.some((p,i)=>canAnswerQuiz(x,i))){
         clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
         const ct=sec.correctText;hostQuizSecret=null;
         const reason=quizResponder(x)!==null?'Người được chỉ định trả lời sai.':'Cả phòng đều trả lời sai.';

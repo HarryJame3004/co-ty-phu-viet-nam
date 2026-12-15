@@ -54,6 +54,12 @@
       ['Thẻ Khí vận',()=>drawCard('luck',0)],
       ['Thẻ Nhân phẩm',()=>drawCard('nhanpham',0)],
     ]],
+    ['Mini game mới',[
+      ['Rung chuông cuối lượt',()=>startSpeedQuiz({player:0,single:false,returnPhase:'done'})],
+      ['Cao hay thấp?',()=>startNeighborhoodFun('high',0)],
+      ['Xếp hàng lên phà',()=>startNeighborhoodFun('ferry',0)],
+      ['Tìm đồng xu',()=>startNeighborhoodFun('cup',0)],
+    ]],
     ['Ô đặc biệt',[
       ['Vé số',()=>place(find('lottery'))],
       ['Quay Lì xì',()=>startLixi(0)],

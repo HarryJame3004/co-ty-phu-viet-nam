@@ -1818,6 +1818,109 @@ body{
 
 /* Leave the test menu open, but never let it cover an active purchase/details panel. */
 body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
+
+/* The playable rim reads like a printed board: big tile faces, clear bands
+   and high-contrast labels; the landmark image stays behind the text. */
+.board.board-regional .tile[data-kind="property"] > .nm,
+.board.board-regional .tile[data-kind="property"] > .price{
+  position:relative;z-index:2;
+  color:#182a22;background:#fffaf1ef;text-shadow:none;
+  font-weight:900;
+}
+.board.board-regional .tile[data-kind="property"][data-prestige] > .price{background:#ffe498;color:#392b0d}
+.board.board-regional .tile[data-kind="property"] > .price{
+  padding:1px 2px;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.board.board-regional .tile[data-kind="property"] > .stripe{min-height:3px}
+.board.board-regional .tile[data-kind="property"] > .nm{line-height:1.08}
+
+@media (max-width:850px) and (orientation:portrait){
+  #game .board-wrap{
+    height:min(155vw,max(200px,calc(100dvh - 132px)),800px);
+  }
+  #game .board.board-regional{
+    --rim-width:clamp(38px,21cqw,126px);
+    --rim-height:25%;
+    gap:.5px;
+  }
+  #game .board.board-regional[data-board-length="84"]{
+    --rim-width:clamp(38px,20cqw,120px);
+  }
+  #game .board.board-regional .tile:not(.tile-side)>:is(.nm,.price){
+    font-size:clamp(9px,2.32cqw,14px);
+  }
+  #game .board.board-regional .tile:not(.tile-side)[data-kind="property"] > .price{
+    font-size:clamp(8px,2.12cqw,12px);
+  }
+  #game .board.board-regional .tile-side[data-kind="property"]{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto minmax(0,1fr);
+    column-gap:1px;align-items:center;align-content:stretch;
+  }
+  #game .board.board-regional .tile-side[data-kind="property"] > .stripe{
+    grid-column:1/-1;height:3px;min-height:3px;margin:0 -1px;
+  }
+  #game .board.board-regional .tile-side[data-kind="property"] > .nm{
+    font-size:clamp(8px,2.15cqw,12px);line-height:1;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  #game .board.board-regional .tile-side[data-kind="property"] > .price{
+    padding:0 1px;font-size:clamp(7px,1.9cqw,10px);
+  }
+  #game .board.board-regional .tile-side[data-kind="property"] > .tokens{
+    position:absolute;top:50%;left:auto;right:0;bottom:auto;translate:45% -50%;width:max-content;
+  }
+  #game .board.board-regional .tile-right[data-kind="property"] > .tokens{
+    left:0;right:auto;translate:-45% -50%;
+  }
+  #game .board.board-regional .tile-side[data-kind="property"] > .tokens .char-token{
+    width:clamp(9px,2.9cqw,18px);height:clamp(9px,2.9cqw,18px);border-width:1px;
+  }
+  #game .board.board-regional .tile:not(.tile-side)[data-kind="property"] > .tokens{bottom:14px}
+  #game .board.board-regional .tile:is([data-kind="chance"],[data-kind="luck"],[data-kind="fate"]) > .nm{font-weight:900}
+  #game .center-content{width:100%;max-width:100%}
+}
+
+/* Keep equal square cells on desktop, while filling the face with readable text. */
+@media (min-width:851px) and (hover:hover) and (pointer:fine){
+  #game .board.board-regional .tile[data-kind="property"] > .nm{
+    font-size:clamp(8px,calc(var(--desk-cell) * .285),18px);
+    align-self:stretch;margin-inline:0;
+  }
+  #game .board.board-regional .tile[data-kind="property"] > .price{
+    font-size:clamp(8px,calc(var(--desk-cell) * .25),16px);
+    align-self:center;
+  }
+  #game .board.board-regional .tile[data-kind="property"] > .houses:not(:empty){
+    position:absolute;bottom:1px;right:1px;z-index:3;
+    font-size:clamp(8px,calc(var(--desk-cell) * .28),16px);
+  }
+}
+
+/* Give horizontal phones the available left pane instead of fitting a small square. */
+@media (max-width:850px) and (max-height:540px) and (min-width:560px) and (orientation:landscape){
+  #game .board-wrap{
+    width:100%;height:calc(100dvh - 62px);aspect-ratio:auto;max-width:none;
+  }
+  #game .board.board-regional{
+    --rim-width:20%;--rim-height:22%;gap:.5px;
+  }
+  #game .board.board-regional .tile[data-kind="property"] > .nm{font-size:clamp(7px,1.8cqw,11px)}
+  #game .board.board-regional .tile[data-kind="property"] > .price{display:block;font-size:clamp(6px,1.6cqw,9px)}
+  #game .board.board-regional[data-board-length="84"] .tile-side[data-kind="property"]{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:2px minmax(0,1fr);gap:0 1px;align-items:center;
+  }
+  #game .board.board-regional[data-board-length="84"] .tile-side[data-kind="property"]>.stripe{height:2px;min-height:2px;grid-column:1/-1;margin:0 -1px}
+  #game .board.board-regional[data-board-length="84"] .tile-side[data-kind="property"]>.nm{
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(6px,1.55cqw,9px);
+  }
+  #game .board.board-regional[data-board-length="84"] .tile:not(.tile-side):not(.corner)[data-kind="property"]>.nm{
+    writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0;
+  }
+  #game .board.board-regional[data-board-length="84"] .tile:not(.tile-side):not(.corner)[data-kind="property"]>.price{
+    writing-mode:vertical-rl;flex-shrink:0;
+  }
+}
 </style>
 </head>
 <body>
@@ -5402,6 +5505,8 @@ const decks={
     ['Sổ đỏ thần tốc: được giảm 50% tiền xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Cò đất: bán 1 đất chưa xây nhà cho ngân hàng giá 1.5×!',(p,pi)=>startBrokerSell(pi),'broker'],
     ['Vòng quay Lì xì: cả bàn cùng xem. Bạn sẽ nhận lì xì từ mọi người, hoặc lì xì lại cho mọi người!',(p,pi)=>startLixi(pi),'gift'],
+    ['Cao hay thấp? Đoán lá tiếp theo, trúng nhận 24₫. Không mất tiền.',(p,pi)=>startNeighborhoodFun('high',pi),'gift'],
+    ['Xếp hàng lên phà: chọn kiện hàng vừa tải trọng còn lại, nhận 25₫.',(p,pi)=>startNeighborhoodFun('ferry',pi),'specialty'],
     ['Gói bánh chưng: ghi nhớ 3 món rồi xếp lại đúng thứ tự. Chơi miễn phí, đúng nhận 28₫.',(p,pi)=>startNeighborhoodFun('wrap',pi),'momfood'],
     ['Hàng xóm tốt bụng: nhận 1 khiên miễn tiền thuê 1 lần',p=>{p.rentShield=(p.rentShield||0)+1},'shield'],
     ['Đặc sản quê nhà: nhận 25₫ cho mỗi bất động sản đang giữ (tối thiểu 50₫)',p=>{let bonus=Math.max(50,p.properties.length*25);p.cash+=bonus;log(`🎁 ${p.name} nhận ${formatMoney(bonus)} tiền đặc sản quê nhà.`)},'specialty'],
@@ -5430,6 +5535,7 @@ const decks={
   luck:[
     ['Trúng vé số xóm: cả phòng mỗi người góp bạn 30₫!',p=>{game.players.forEach((x,i)=>{if(i!==game.turn&&!x.out){chargeCash(x,30,'Góp thưởng vé số xóm');p.cash+=30;resolveDebt(x)}});triggerConfettiEvent('fest')},'lottery'],
     ['Bão lũ tốc mái: trả 100₫ sửa nhà (chưa có nhà chỉ trả 25₫)',p=>{let hasHouse=p.properties.some(i=>game.houses[i]>0);chargeCash(p,hasHouse?100:25,'Sửa nhà sau bão')},'storm'],
+    ['Tìm đồng xu: chọn một trong ba gáo, trúng nhận 36₫. Không mất tiền.',(p,pi)=>startNeighborhoodFun('cup',pi),'gift'],
     ['Chợ nổi chia quà: bán hết giỏ hàng hoặc chia phần với người còn ít tiền nhất. Không mất tiền.',(p,pi)=>startNeighborhoodFun('gift',pi),'specialty'],
     ['Hít bụi viêm phổi nhập viện: mất 1 lượt + viện phí 80₫',p=>{p.skipTurns=(p.skipTurns||0)+1;chargeCash(p,80,'Viện phí')},'hospital'],
     ['Ngộ độc trà sữa trân châu: mất 50₫ và đi lùi 2 ô',p=>{chargeCash(p,50,'Ngộ độc trà sữa');moveBack(p,2)},'milktea'],
@@ -5732,8 +5838,8 @@ function nextTurn(fromNet=false){
     if(ev==='tet')triggerConfettiEvent('tet');
     game.eventRounds=1;
   }
-  if(completed&&game.round>=3&&game.round-(game.lastBellRound??-4)>=4&&game.players.filter(p=>!p.out).length>=2&&Math.random()<.15){
-    game.lastBellRound=game.round;
+  if(completed&&game.round>=3&&game.round-(game.lastBellRound??-3)>=3&&
+    !hasQueuedDebt()&&game.players.filter(p=>!p.out).length>=2&&Math.random()<.30){
     if(startSpeedQuiz({single:false,returnPhase:'roll'}))return;
   }
   render();persist();
@@ -6491,7 +6597,7 @@ function quizRoleMessage(q,pi){
   return `Người trả lời: <b>${esc(label.character||label.name)}</b>. ${pi===responder?'Đến lượt bạn chọn đáp án.':'Bạn chỉ xem, không thể chọn đáp án.'}`;
 }
 function quizAttempt(pi,q,choice,ok,timedOut=false,cashDelta=0,skipped=false){
-  return {...quizIdentity(pi),choice:timedOut?null:q.opts[choice],choiceIndex:timedOut?null:choice,ok,timedOut,cashDelta,skipped};
+  return {...quizIdentity(pi),showChoiceLetter:!q.format||q.format==='abcd',choice:timedOut?null:q.opts[choice],choiceIndex:timedOut?null:choice,ok,timedOut,cashDelta,skipped};
 }
 function publishQuizResult(q,secret,answers,reason=''){
   game.quizPublicResult={id:q.questionId,kind:q.kind,question:q.q,correct:secret.correctText,answers,reason,until:Date.now()+8000};
@@ -6500,7 +6606,7 @@ function quizAnswerLines(answers){
   return answers.map(a=>{
     const effect=a.skipped?'Mất 1 lượt':Number.isFinite(a.cashDelta)&&a.cashDelta
       ?(a.cashDelta>0?'Thưởng +':'Phạt −')+formatMoney(Math.abs(a.cashDelta)):'';
-    return `<div class="quiz-answer-row ${a.ok?'quiz-correct':'quiz-wrong'}"><b>${esc(a.character||a.name)}</b>: ${a.timedOut?'⏰ Hết giờ':`${a.ok?'✅ Đúng':'❌ Sai'} · Chọn: ${Number.isInteger(a.choiceIndex)?String.fromCharCode(65+a.choiceIndex)+'. ':''}${esc(a.choice)}`}${effect?`<strong class="quiz-effect">${effect}</strong>`:''}</div>`;
+    return `<div class="quiz-answer-row ${a.ok?'quiz-correct':'quiz-wrong'}"><b>${esc(a.character||a.name)}</b>: ${a.timedOut?'⏰ Hết giờ':`${a.ok?'✅ Đúng':'❌ Sai'} · Chọn: ${a.showChoiceLetter!==false&&Number.isInteger(a.choiceIndex)?String.fromCharCode(65+a.choiceIndex)+'. ':''}${esc(a.choice)}`}${effect?`<strong class="quiz-effect">${effect}</strong>`:''}</div>`;
   }).join('');
 }
 let dismissedQuizResult=null,quizResultClock=null,quizResultTimer=null;
@@ -6537,9 +6643,12 @@ window.submitQuizChoice=(action,choice,questionId)=>{
   }
   submitPending(action,questionId===null?{choice}:{choice,questionId});
 };
+function quizChoiceName(q,i){
+  return !q.format||q.format==='abcd'?String.fromCharCode(65+i):q.opts[i];
+}
 function quizOptionButtons(q,action,disabled){
   const id=/^[a-z0-9]+-[a-z0-9]+$/.test(q.questionId||'')?"'"+q.questionId+"'":'null';
-  return q.opts.map((opt,i)=>`<button type="button" data-choice="${i}" class="quiz-opt" ${disabled?'disabled':''} onclick="window.submitQuizChoice('${action}',${i},${id})"><b>${['A','B','C','D'][i]}.</b> ${esc(opt)}</button>`).join('');
+  return q.opts.map((opt,i)=>`<button type="button" data-choice="${i}" class="quiz-opt" ${disabled?'disabled':''} onclick="window.submitQuizChoice('${action}',${i},${id})">${!q.format||q.format==='abcd'?'<b>'+quizChoiceName(q,i)+'.</b> ':''}${esc(opt)}</button>`).join('');
 }
 
 function renderSpeedQuizStatus(q,content){
@@ -6549,8 +6658,8 @@ function renderSpeedQuizStatus(q,content){
   const selected=mine?.choiceIndex??sent?.choice??null;
   const disabled=!canAnswerQuiz(q,pi)||!!sent;
   const summary=content.querySelector('.quiz-speed-status');
-  const msg=mine?`Bạn chọn ${String.fromCharCode(65+mine.choiceIndex)}. Sai, trừ ${formatMoney(SPEED_QUIZ_PENALTY)}; hết quyền trả lời câu này.`
-    :sent?`Đã chọn ${String.fromCharCode(65+sent.choice)}. Đang chờ xác nhận…`:
+  const msg=mine?`Bạn chọn ${quizChoiceName(q,mine.choiceIndex)}. Sai, trừ ${formatMoney(SPEED_QUIZ_PENALTY)}; hết quyền trả lời câu này.`
+    :sent?`Đã chọn ${quizChoiceName(q,sent.choice)}. Đang chờ xác nhận…`:
     single?(pi===q.player?'Đến lượt bạn chọn đáp án.':'Bạn chỉ xem, không thể chọn đáp án.'):'Bạn có một lần trả lời.';
   if(summary.textContent!==msg)summary.textContent=msg;
   const attempts=content.querySelector('.quiz-speed-attempts');
@@ -6728,10 +6837,49 @@ function resolveQuizDuel(choice,timedOut=false){
   render();persist();
 }
 
+// Rotate formats across the room. Correct answers never enter shared pending state.
+const BELL_FORMAT_LABELS={abcd:'Đố nhanh ABCD',true_false:'Đúng hay sai?',odd:'Tìm thứ lạc nhóm'};
+const BELL_ODD_ROWS=[
+  ['trái cây','Cam','Ổi','Chuối','Cà rốt'],['nhạc cụ','Đàn bầu','Sáo','Trống','Cái kéo'],
+  ['phương tiện đường bộ','Xe đạp','Xe buýt','Ô tô','Tàu thủy'],['đồ dùng để viết','Bút mực','Bút chì','Bút bi','Thước kẻ'],
+  ['con vật có cánh','Chim sẻ','Dơi','Bướm','Cá chép'],['số chẵn','4','12','26','17'],
+  ['món thường dùng để uống','Nước dừa','Trà đá','Nước mía','Bánh cuốn'],['đồ vật có thể mang ở chân','Dép','Tất','Giày','Khăn quàng'],
+  ['trò chơi có dùng quân cờ','Cờ vua','Cờ tướng','Cờ vây','Nhảy dây'],['thứ đo được thời gian','Đồng hồ cát','Đồng hồ đeo tay','Đồng hồ bấm giờ','Nhiệt kế']
+];
+function shuffleBell(arr){
+  const out=arr.slice();
+  for(let i=out.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [out[i],out[j]]=[out[j],out[i]];
+  }
+  return out;
+}
+function pickSharedBell(){
+  const available=Object.keys(BELL_FORMAT_LABELS).filter(k=>k!==game.lastSharedBellFormat);
+  const format=available[Math.floor(Math.random()*available.length)];
+  if(format==='abcd')return {...pickQuizQuestion(null,game.round),format};
+  const pool=format==='true_false'?BELL_TRUE_FALSE_RAW:BELL_ODD_ROWS;
+  const last=game.lastSharedBellRow?.[format];
+  const choices=pool.map((q,i)=>i).filter(i=>i!==last);
+  const rowIndex=choices[Math.floor(Math.random()*choices.length)],row=pool[rowIndex];
+  if(format==='true_false')return {q:row.q,opts:['Đúng','Sai'],ans:row.correct?0:1,format,rowIndex};
+  const [group,a,b,c,odd]=row;
+  const opts=shuffleBell([a,b,c]).slice(0,2).concat(odd);
+  const displayed=shuffleBell(opts);
+  return {q:'Lựa chọn nào KHÔNG thuộc nhóm '+group+'?',opts:displayed,ans:displayed.indexOf(odd),format,rowIndex};
+}
+
 function startSpeedQuiz({player=game?.turn,single=false,returnPhase=game?.phase}={}){
   if(!game||(online&&!isHost)||game.pending||game.winner!==null||!game.players[player]||game.players[player].out)return false;
-  let picked=pickQuizQuestion(null,game.round);
-  if(!picked)return;
+  const picked=single?pickQuizQuestion(null,game.round):pickSharedBell();
+  if(!picked?.opts?.length)return false;
+  if(!single){
+    game.lastBellRound=game.round;
+    game.lastSharedBellFormat=picked.format;
+    if(Number.isInteger(picked.rowIndex)){
+      game.lastSharedBellRow={...game.lastSharedBellRow,[picked.format]:picked.rowIndex};
+    }
+  }
   const questionId=quizQuestionId();
   let durationMs=12000;
   hostQuizSecret={questionId,ans:picked.ans,correctText:picked.opts[picked.ans]};
@@ -6739,7 +6887,8 @@ function startSpeedQuiz({player=game?.turn,single=false,returnPhase=game?.phase}
     kind:'speed_quiz',questionId,singleResponder:single,
     player,
     subject:picked.subject,
-    subjectLabel:SUBJECT_LABELS[picked.subject]||picked.subject,
+    subjectLabel:picked.format?BELL_FORMAT_LABELS[picked.format]:(SUBJECT_LABELS[picked.subject]||picked.subject),
+    format:picked.format||'abcd',
     grade:picked.grade||(DIFF_LABELS[picked.diff]||''),
     q:picked.q,
     opts:picked.opts,
@@ -6893,7 +7042,7 @@ function hostMinigamePending(q){
       x.locked.push(idx);
       log(`❌ ${p.name} bấm sai trong Rung chuông vàng, mất ${formatMoney(SPEED_QUIZ_PENALTY)}.`);
       resolveDebt(p);
-      if(quizResponder(x)!==null||x.locked.length>=game.players.filter(p=>!p.out).length){
+      if(quizResponder(x)!==null||!game.players.some((p,i)=>canAnswerQuiz(x,i))){
         clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
         const ct=sec.correctText;hostQuizSecret=null;
         const reason=quizResponder(x)!==null?'Người được chỉ định trả lời sai.':'Cả phòng đều trả lời sai.';
@@ -7131,7 +7280,7 @@ const DIFF_LABELS={
   3:'Khó'
 };
 
-// Ngân hàng câu hỏi (184 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
+// Ngân hàng câu hỏi (224 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
 // Có thể thêm câu hỏi mới vào mảng QUIZ_BANK theo mẫu: {subject, diff, grade, q, opts:[A,B,C,D], ans:0..3}
 const QUIZ_BANK=[
   // === 1. TOÁN HỌC (16 câu: Lớp 1-5, 6-9, 10-12) ===
@@ -7364,7 +7513,73 @@ const QUIZ_BANK=[
   {subject:'duc',diff:3,grade:'Nâng cao',q:'Hoàn thành câu ở thì quá khứ Perfekt: "Gestern ___ ich ein Buch gelesen."',opts:['bin','habe','hat','seid'],ans:1},
   {subject:'duc',diff:3,grade:'Nâng cao',q:'Dịch cụm từ "Herzlichen Glückwunsch!" sang tiếng Việt:',opts:['Chúc mừng!','Xin lỗi nhé!','Hẹn gặp lại!','Chúc ngon miệng!'],ans:0},
   {subject:'duc',diff:3,grade:'Nâng cao',q:'Giới từ nào luôn đi với cách 3 (Dativ)?',opts:['für','ohne','mit','durch'],ans:2},
-  {subject:'duc',diff:3,grade:'Nâng cao',q:'Trong mệnh đề phụ bắt đầu bằng "weil" (bởi vì), động từ chia đứng ở đâu?',opts:['Đầu câu','Vị trí thứ hai','Cuối mệnh đề phụ','Sau giới từ'],ans:2}
+  {subject:'duc',diff:3,grade:'Nâng cao',q:'Trong mệnh đề phụ bắt đầu bằng "weil" (bởi vì), động từ chia đứng ở đâu?',opts:['Đầu câu','Vị trí thứ hai','Cuối mệnh đề phụ','Sau giới từ'],ans:2},
+
+  // Đố vui: chơi nhanh, giữ cùng chủ đề để chọn được trong quiz, thách đấu và Rung chuông vàng.
+  {subject:"toan",diff:1,grade:"Đố vui",q:"Bạn đổ hai viên xúc xắc và được 3 với 4. Quân cờ đi mấy ô?",opts:["7 ô","6 ô","8 ô","12 ô"],ans:0},
+  {subject:"toan",diff:2,grade:"Đố vui",q:"Có 4 người, mỗi người bắt tay với mỗi người khác đúng một lần. Có bao nhiêu cái bắt tay?",opts:["4","6","8","12"],ans:1},
+  {subject:"toan",diff:3,grade:"Đố vui",q:"Đổ hai xúc xắc sáu mặt cân bằng. Có bao nhiêu cặp kết quả có thứ tự cho tổng bằng 7?",opts:["4","5","6","7"],ans:2},
+  {subject:"ly",diff:1,grade:"Đố vui",q:"Tắt đèn rồi kéo rèm, vì sao bạn khó nhìn thấy quân cờ màu đỏ?",opts:["Quân cờ đổi thành màu đen","Mắt không nhìn được màu đỏ vào ban đêm","Quân cờ hấp thụ hết ánh sáng","Có quá ít ánh sáng phản xạ vào mắt"],ans:3},
+  {subject:"ly",diff:2,grade:"Đố vui",q:"Muốn bóng của chiếc cốc trên tường to hơn, nếu giữ nguyên đèn pin và tường, nên đưa cốc về phía nào?",opts:["Về gần đèn pin","Về sát tường","Sang sau tường","Ra sau đèn pin"],ans:0},
+  {subject:"ly",diff:3,grade:"Đố vui",q:"Trong cùng một phòng, thìa kim loại và thìa gỗ có cùng nhiệt độ. Vì sao thìa kim loại chạm tay thấy lạnh hơn?",opts:["Luôn có nhiệt độ thấp hơn gỗ","Dẫn nhiệt khỏi tay nhanh hơn","Có nhiều không khí bên trong","Tỏa ra ánh sáng lạnh"],ans:1},
+  {subject:"van",diff:1,grade:"Đố vui",q:"Trong truyện Thạch Sanh, ai lừa cướp công của Thạch Sanh?",opts:["Sọ Dừa","Sơn Tinh","Lý Thông","Chử Đồng Tử"],ans:2},
+  {subject:"van",diff:2,grade:"Đố vui",q:"Câu “Bầu ơi thương lấy bí cùng” khuyên mọi người điều gì?",opts:["Chỉ giúp người cùng họ","Tránh trồng cây leo","Giữ của riêng cho mình","Thương yêu và đùm bọc nhau"],ans:3},
+  {subject:"van",diff:3,grade:"Đố vui",q:"Trong câu “Mặt hồ là tấm gương của bầu trời”, tấm gương được dùng theo biện pháp nào?",opts:["Ẩn dụ","Nói giảm nói tránh","Điệp âm","Liệt kê"],ans:0},
+  {subject:"dia",diff:1,grade:"Đố vui",q:"Bản đồ dùng mũi tên có chữ N. Theo quy ước phổ biến, N chỉ hướng nào?",opts:["Nam","Bắc","Đông","Tây"],ans:1},
+  {subject:"dia",diff:1,grade:"Đố vui",q:"Trên bản đồ Việt Nam, từ Hà Nội đi về phía nào để tới TP.HCM?",opts:["Về phía Bắc","Thẳng về phía Đông","Về phía Nam","Thẳng về phía Tây"],ans:2},
+  {subject:"dia",diff:2,grade:"Đố vui",q:"Muốn tìm vùng đồi núi cao trên bản đồ địa hình, thông tin nào trực tiếp nhất?",opts:["Số nhà hàng","Mã bưu điện","Tên tuyến xe buýt","Độ cao ghi trên bản đồ"],ans:3},
+  {subject:"dia",diff:2,grade:"Đố vui",q:"Đang đứng trên bờ biển Đà Nẵng nhìn ra phía đông không vướng vật cản. Bạn có thể ngắm hiện tượng nào trên đường chân trời ngoài biển?",opts:["Mặt trời mọc","Mặt trời lặn","Mặt trời đứng yên cả ngày","Mặt trời chỉ xuất hiện lúc nửa đêm"],ans:0},
+  {subject:"dia",diff:3,grade:"Đố vui",q:"Hai điểm trên bản đồ tỉ lệ 1:100.000 cách nhau 3 cm. Khoảng cách theo đường thẳng ngoài thực địa là bao nhiêu?",opts:["300 m","3 km","30 km","300 km"],ans:1},
+  {subject:"dia",diff:3,grade:"Đố vui",q:"Vì sao cùng một buổi, đồng hồ ở Việt Nam đi trước đồng hồ UTC?",opts:["Vì phút ở Việt Nam ngắn hơn","Vì Việt Nam ở Nam bán cầu","Vì Việt Nam dùng múi giờ UTC+7","Vì đồng hồ UTC luôn chạy chậm"],ans:2},
+  {subject:"hoa",diff:1,grade:"Đố vui",q:"Bạn làm đổ nước vào đường. Đường tan đi, nhưng nếm vẫn ngọt. Đường đã đi đâu?",opts:["Biến mất khỏi cốc","Biến thành hơi nước","Biến thành cát","Hòa tan vào nước"],ans:3},
+  {subject:"hoa",diff:2,grade:"Đố vui",q:"Tách cát không tan khỏi hỗn hợp cát và nước bằng vật gì hợp lý nhất?",opts:["Giấy lọc","Nam châm","Ống hút kín","Kính lúp"],ans:0},
+  {subject:"hoa",diff:3,grade:"Đố vui",q:"Cân cả lon nước có ga đóng kín trước và sau khi lắc. Nếu lon không rò rỉ, khối lượng thay đổi thế nào?",opts:["Tăng vì có thêm bọt","Không đổi","Giảm vì khí tan ra","Giảm một nửa"],ans:1},
+  {subject:"sinh",diff:1,grade:"Đố vui",q:"Con gì khi trưởng thành hô hấp bằng phổi, không phải mang: cá chép, tôm, cua hay cá heo?",opts:["Cá chép","Tôm","Cá heo","Cua"],ans:2},
+  {subject:"sinh",diff:2,grade:"Đố vui",q:"Vì sao đeo tai nghe âm lượng lớn kéo dài có thể làm giảm thính lực?",opts:["Làm mắt không nhận được ánh sáng","Làm móng tay mọc chậm","Làm răng đổi màu","Có thể làm tổn thương tế bào cảm nhận âm thanh trong tai"],ans:3},
+  {subject:"sinh",diff:3,grade:"Đố vui",q:"Vì sao bánh mì có men nở xốp khi ủ đúng cách?",opts:["Nấm men tạo khí CO₂ trong bột","Nấm men làm nước biến thành dầu","Bột tự tạo kim loại","Muối tạo ra oxy nguyên chất"],ans:0},
+  {subject:"code",diff:1,grade:"Đố vui",q:"Một danh sách việc làm cho phép thêm việc dưới cùng. Để làm theo thứ tự ghi, bạn nên lấy việc ở đâu?",opts:["Dưới cùng","Trên cùng","Ngẫu nhiên","Chỉ lấy dòng cuối"],ans:1},
+  {subject:"code",diff:2,grade:"Đố vui",q:"Trong Python, kết quả của 17 % 5 là gì?",opts:["3","5","2","12"],ans:2},
+  {subject:"code",diff:3,grade:"Đố vui",q:"Một trò chơi chỉ đọc ô bàn nếu chỉ số i thỏa 0 ≤ i < 84. Giá trị nào nằm ngoài bàn?",opts:["83","42","0","84"],ans:3},
+  {subject:"anh",diff:1,grade:"Đố vui",q:"Bạn muốn nói “Đến lượt bạn!” trong một ván cờ. Câu nào đúng?",opts:["It’s your turn!","It’s your town!","Turn off!","It’s my turn!"],ans:0},
+  {subject:"anh",diff:2,grade:"Đố vui",q:"Trong trò chơi, “roll the dice” nghĩa là gì?",opts:["Mua một thửa đất","Đổ xúc xắc","Chọn màu quân cờ","Đếm tiền thuê"],ans:1},
+  {subject:"anh",diff:3,grade:"Đố vui",q:"Điền vào câu “If I had more money, I ___ buy this lot.”",opts:["will","am","would","had"],ans:2},
+  {subject:"duc",diff:1,grade:"Đố vui",q:"“Gute Nacht!” là lời chúc gì?",opts:["Chúc buổi sáng tốt lành","Chúc ngon miệng","Chúc sinh nhật vui vẻ","Chúc ngủ ngon"],ans:3},
+  {subject:"duc",diff:2,grade:"Đố vui",q:"“Ich bin dran” trong lúc chơi cờ nghĩa là gì?",opts:["Đến lượt tôi","Tôi đang ở nhà","Tôi quên mất rồi","Tôi không biết chơi"],ans:0},
+  {subject:"duc",diff:3,grade:"Đố vui",q:"Câu nào đặt động từ nguyên mẫu đúng với “möchte”?",opts:["Ich möchte spielen das Spiel.","Ich möchte das Spiel spielen.","Ich spielen möchte das Spiel.","Ich möchte das Spiel spiele."],ans:1},
+  {subject:"toan",diff:1,grade:"Đố vui",q:"Câu đố: Có 5 quả táo, bạn lấy đi 2 quả. Hỏi bạn đang cầm bao nhiêu quả?",opts:["3 quả","5 quả","2 quả","7 quả"],ans:2},
+  {subject:"toan",diff:2,grade:"Đố vui",q:"Câu đố: Hai cha và hai con đi ăn. Mỗi người ăn đúng một bát, cả nhóm ăn 3 bát. Họ có thể là ai?",opts:["Hai người cha và hai người con riêng biệt","Bốn anh em","Một cha và ba người con","Ông, cha và con"],ans:3},
+  {subject:"toan",diff:3,grade:"Đố vui",q:"Câu đố: 3 máy giống nhau làm 3 quân cờ trong 3 phút. Nếu chạy cùng lúc, 9 máy làm 9 quân mất bao lâu?",opts:["3 phút","9 phút","1 phút","27 phút"],ans:0},
+  {subject:"van",diff:1,grade:"Đố vui",q:"Câu đố chữ: Từ nào vừa là bộ phận của cơ thể, vừa chỉ phần dưới cùng của ngọn núi?",opts:["Tay","Chân","Vai","Tai"],ans:1},
+  {subject:"van",diff:2,grade:"Đố vui",q:"Câu đố chữ: Từ nào vừa chỉ việc bò chậm trên mặt đất, vừa chỉ tên con thú cho sữa trong cụm “con …”?",opts:["Chạy","Nhảy","Bò","Bay"],ans:2},
+  {subject:"ly",diff:2,grade:"Đố vui",q:"Bạn đặt một quân cờ trước một gương phẳng. Gương tạo ra bao nhiêu ảnh của quân cờ?",opts:["Không có ảnh","Hai ảnh","Ba ảnh","Một ảnh"],ans:3}
+];
+
+// Riêng cho biến thể Đúng/Sai của Rung chuông vàng; không trộn vào ngân hàng ABCD.
+const BELL_TRUE_FALSE_RAW=[
+  {q:"Hai xúc xắc sáu mặt có thể cho tổng bằng 13.",correct:false},
+  {q:"Tung hai xúc xắc, được 4 và 4 là một lần đổ đôi.",correct:true},
+  {q:"Ba phút có 180 giây.",correct:true},
+  {q:"Số 1 là số nguyên tố.",correct:false},
+  {q:"Hai đội có 3 người mỗi đội thì có tổng cộng 9 người.",correct:false},
+  {q:"Một quân cờ đi 4 ô rồi lùi 4 ô sẽ trở về ô ban đầu nếu không có hiệu ứng khác.",correct:true},
+  {q:"Kim phút quay đủ một vòng trong 60 phút.",correct:true},
+  {q:"Đường kính hình tròn bằng một nửa bán kính.",correct:false},
+  {q:"Một hình lập phương có 8 đỉnh.",correct:true},
+  {q:"Một tam giác có thể có hai góc vuông trong hình học phẳng.",correct:false},
+  {q:"Trên bản đồ tiêu chuẩn hướng bắc ở phía trên, hướng đông ở bên trái.",correct:false},
+  {q:"Hồ Hoàn Kiếm nằm ở Hà Nội.",correct:true},
+  {q:"Từ Hà Nội, TP.HCM nằm về phía bắc.",correct:false},
+  {q:"Việt Nam có biên giới trên đất liền với Lào.",correct:true},
+  {q:"Cá heo là động vật có vú.",correct:true},
+  {q:"Cá voi thở bằng mang như cá chép.",correct:false},
+  {q:"Ánh sáng Mặt Trời truyền được qua chân không.",correct:true},
+  {q:"Âm thanh truyền được trong chân không như trong không khí.",correct:false},
+  {q:"Muối ăn không thể hòa tan trong nước.",correct:false},
+  {q:"Ở cùng một phòng đủ lâu, thìa gỗ và thìa kim loại có thể có cùng nhiệt độ dù cầm thấy khác nhau.",correct:true},
+  {q:"Trong Python, biểu thức 5 // 2 có giá trị bằng 2.",correct:true},
+  {q:"Trong tiếng Anh, “your turn” nghĩa là “đến lượt tôi”.",correct:false},
+  {q:"Trong tiếng Đức, “Danke” là lời cảm ơn.",correct:true},
+  {q:"Trong tiếng Anh, “buy” nghĩa là “bán”.",correct:false}
 ];
 // Vay tự nguyện giữa người chơi, chỉ bằng tiền trong game.
 const DEBT_LOAN_TERM=3,DEBT_LOAN_STAGE_MS=20000,DEBT_LOAN_MAX_MS=60000;
@@ -8205,7 +8420,7 @@ function botPendingAction(){
     if(q.stage==='pick'&&q.player===bi){ submit('duel_pick',{target:hi,penalty:'cash'}); return true; }
     if(q.stage==='answer'&&q.target===bi){ submit('duel_answer',{choice:rnd(4)}); return true; }
   }
-  if(q.kind==='speed_quiz'){ if(canAnswerQuiz(q,bi)){ submit('speed_answer',{choice:rnd(4)}); return true; } return false; }
+  if(q.kind==='speed_quiz'){ if(canAnswerQuiz(q,bi)){ submit('speed_answer',{choice:rnd(q.opts.length)}); return true; } return false; }
   if(q.kind==='rps'){
     if(q.stage==='pick'&&q.player===bi){ submit('rps_pick',{target:hi,bet:50}); return true; }
     if(q.stage==='play'&&(q.player===bi||q.target===bi)&&!(q.submitted||[]).includes(bi)){
@@ -8315,7 +8530,7 @@ $('#practiceBot').onclick=()=>openPracticeCharacterRoom(()=>{
 const renderGame=render;
 render=function(){renderGame();scheduleBot();};
 })();
-/* Two optional neighborhood activities. No entry cost or loss; money stays in the game. */
+/* Optional neighborhood activities. No entry cost or loss; money stays in the game. */
 const FUN_WRAP_ITEMS=['🍃 Lá dong','🍚 Gạo nếp','🫘 Nhân đậu'];
 const FUN_WAIT_MS=18000;
 let funSerial=0,funSecret=null,lastNeighborhoodNotice='';
@@ -8326,16 +8541,49 @@ function funGiftTarget(pi){
 function funAllowed(q){
   return game?.players[q?.player]?.id===myId&&!game.players[q.player].isBot;
 }
+const ARCADE_FUN=Object.freeze({
+  high:{title:'🎴 Cao hay thấp?',reward:24},
+  ferry:{title:'⛴️ Xếp hàng lên phà',reward:25},
+  cup:{title:'🥥 Tìm đồng xu',reward:36}
+});
+const arcadeRand=n=>Math.floor(Math.random()*n);
+function seedArcade(q){
+  let answer;
+  if(q.fun==='high'){
+    q.shown=2+arcadeRand(6);
+    const pool=[1,2,3,4,5,6,7,8,9].filter(n=>n!==q.shown);
+    const next=pool[arcadeRand(pool.length)];
+    answer=Number(next>q.shown);
+    funSecret={token:q.token,answer,next};
+    return;
+  }
+  if(q.fun==='ferry'){
+    q.load=2+arcadeRand(5);q.limit=q.load+3+arcadeRand(5);
+    q.crates=[q.limit-q.load-1,q.limit-q.load,q.limit-q.load+1];
+    const shift=arcadeRand(3);
+    q.crates=q.crates.slice(shift).concat(q.crates.slice(0,shift));
+    answer=q.crates.indexOf(q.limit-q.load);
+  }else answer=arcadeRand(3);
+  funSecret={token:q.token,answer};
+}
 function startNeighborhoodFun(fun,pi){
   const p=game?.players[pi];
   if(!p||p.out||game.turn!==pi||game.pending||(online&&!isHost))return;
-  const q={kind:'neighborhood',fun,player:pi,token:`${Date.now()}-${++funSerial}`,stage:fun==='wrap'?'look':'give',step:0};
-  if(fun==='wrap'){
+  const arcade=Object.hasOwn(ARCADE_FUN,fun);
+  if(!arcade&&!['wrap','gift'].includes(fun))return;
+  const q={kind:'neighborhood',fun,player:pi,token:`${Date.now()}-${++funSerial}`,stage:arcade?'arcade':fun==='wrap'?'look':'give',step:0};
+  if(arcade)seedArcade(q);
+  else if(fun==='wrap'){
     q.pattern=Array.from({length:3},()=>Math.floor(Math.random()*FUN_WRAP_ITEMS.length));
     funSecret={token:q.token,pattern:q.pattern.slice()};
   }else q.friend=funGiftTarget(pi);
   game.pending=q;game.phase='pending';
   if(p.isBot){
+    if(arcade){
+      const guess=fun==='high'?Number(q.shown<=5):fun==='ferry'?q.crates.indexOf(q.limit-q.load):arcadeRand(3);
+      finishNeighborhood(q,guess===funSecret.answer?'win':'miss');
+      return;
+    }
     finishNeighborhood(q,fun==='wrap'?(Math.random()<.75?'win':'miss'):(q.friend===null?'keep':'share'));
     return;
   }
@@ -8349,10 +8597,15 @@ function armNeighborhood(q){
 function finishNeighborhood(q,result){
   if((online&&!isHost)||game?.pending!==q||game.turn!==q.player||q.kind!=='neighborhood')return;
   const p=game.players[q.player],friend=game.players[q.friend];
+  const arcade=ARCADE_FUN[q.fun],secret=funSecret;
   clearTimeout(hostMiniTimeout);hostMiniTimeout=null;funSecret=null;
   game.pending=null;game.phase='done';
   let note;
-  if(result==='win'){p.cash+=28;note=`Gói bánh đúng thứ tự, nhận ${formatMoney(28)}.`;}
+  if(arcade&&['win','miss'].includes(result)){
+    if(result==='win')p.cash+=arcade.reward;
+    const reveal=q.fun==='high'?' Lá tiếp theo: '+secret.next+'.':q.fun==='cup'?' Đồng xu ở gáo '+(secret.answer+1)+'.':' Kiện vừa chỗ: '+q.crates[secret.answer]+' kg.';
+    note=(result==='win'?'Đúng! Nhận '+formatMoney(arcade.reward)+'.':'Chưa đúng, không mất tiền.')+reveal;
+  }else if(result==='win'){p.cash+=28;note=`Gói bánh đúng thứ tự, nhận ${formatMoney(28)}.`;}
   else if(result==='keep'){p.cash+=24;note=`Nhận ${formatMoney(24)} tiền bán hàng.`;}
   else if(result==='share'&&friend&&!friend.out){
     p.cash+=18;friend.cash+=12;note=`Chia quà chợ nổi: nhận ${formatMoney(18)}, ${friend.name} nhận ${formatMoney(12)}.`;
@@ -8370,7 +8623,10 @@ function hostNeighborhoodPending(msg){
   if(Date.now()>=q.endsAt){finishNeighborhood(q,'timeout');return;}
   if(msg.action==='neighborhood_skip'){finishNeighborhood(q,'skip');return;}
   if(msg.action!=='neighborhood_pick')return;
-  if(q.stage==='give'){
+  if(q.stage==='arcade'&&Object.hasOwn(ARCADE_FUN,q.fun)){
+    if(!Number.isInteger(d.pick)||d.pick<0||d.pick>=(q.fun==='high'?2:3)||funSecret?.token!==q.token)return;
+    finishNeighborhood(q,d.pick===funSecret.answer?'win':'miss');
+  }else if(q.stage==='give'){
     if(d.pick==='keep'||(d.pick==='share'&&q.friend!==null&&!game.players[q.friend]?.out))finishNeighborhood(q,d.pick);
   }else if(q.stage==='look'&&d.pick==='ready'){
     delete q.pattern;q.stage='wrap';armNeighborhood(q);
@@ -8392,12 +8648,17 @@ function renderNeighborhoodNotice(){
   if(!receipt||receipt.playerId!==myId||receipt.token===lastNeighborhoodNotice)return;
   lastNeighborhoodNotice=receipt.token;toast(receipt.note);
 }
-function neighborhoodTitle(q){return q.fun==='wrap'?'🍃 Gói bánh chưng':'🛶 Chợ nổi chia quà';}
+function neighborhoodTitle(q){return ARCADE_FUN[q.fun]?.title||(q.fun==='wrap'?'🍃 Gói bánh chưng':'🛶 Chợ nổi chia quà');}
 function renderNeighborhood(q){
   if(!funAllowed(q))return '';
   const button=(pick,label)=>`<button type="button" class="primary" style="min-height:44px" onclick="window.neighborhoodChoice(${typeof pick==='number'?pick:"'"+pick+"'"})">${label}</button>`;
   let detail;
-  if(q.stage==='look'){
+  if(q.stage==='arcade'){
+    const reward=formatMoney(ARCADE_FUN[q.fun].reward);
+    if(q.fun==='high')detail=`<p>Lá đang mở là <b>${q.shown}</b>. Lá kế tiếp từ 1 đến 9 và không trùng. Đoán đúng được ${reward}.</p>${button(0,'⬇ Thấp hơn')}${button(1,'⬆ Cao hơn')}`;
+    else if(q.fun==='ferry')detail=`<p>Phà chở tối đa <b>${q.limit} kg</b>, hiện có <b>${q.load} kg</b>. Chọn đúng kiện lấp vừa tải còn lại, nhận ${reward}.</p>${q.crates.map((kg,i)=>button(i,'📦 '+kg+' kg')).join('')}`;
+    else detail=`<p>Một trong ba gáo có đồng xu. Chọn đúng nhận ${reward}.</p>${[0,1,2].map(i=>button(i,'🥥 Gáo '+(i+1))).join('')}`;
+  }else if(q.stage==='look'){
     detail=`<p>Nhìn thứ tự 3 món. Bấm Sẵn sàng để che mẫu rồi chọn lại đúng thứ tự. Làm đúng nhận ${formatMoney(28)}; làm sai không mất tiền.</p>
       <p><b>${q.pattern.map(i=>FUN_WRAP_ITEMS[i]).join(' → ')}</b></p>${button('ready','Sẵn sàng')}`;
   }else if(q.stage==='wrap'){
@@ -8735,6 +8996,12 @@ function advanceCharacter(delta){
       ['Thẻ Cơ hội',()=>drawCard('chance',0)],
       ['Thẻ Khí vận',()=>drawCard('luck',0)],
       ['Thẻ Nhân phẩm',()=>drawCard('nhanpham',0)],
+    ]],
+    ['Mini game mới',[
+      ['Rung chuông cuối lượt',()=>startSpeedQuiz({player:0,single:false,returnPhase:'done'})],
+      ['Cao hay thấp?',()=>startNeighborhoodFun('high',0)],
+      ['Xếp hàng lên phà',()=>startNeighborhoodFun('ferry',0)],
+      ['Tìm đồng xu',()=>startNeighborhoodFun('cup',0)],
     ]],
     ['Ô đặc biệt',[
       ['Vé số',()=>place(find('lottery'))],

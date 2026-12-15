@@ -85,6 +85,8 @@ const decks={
     ['Sổ đỏ thần tốc: được giảm 50% tiền xây nhà 1 lần',p=>{p.buildDiscount=(p.buildDiscount||0)+1},'redbook'],
     ['Cò đất: bán 1 đất chưa xây nhà cho ngân hàng giá 1.5×!',(p,pi)=>startBrokerSell(pi),'broker'],
     ['Vòng quay Lì xì: cả bàn cùng xem. Bạn sẽ nhận lì xì từ mọi người, hoặc lì xì lại cho mọi người!',(p,pi)=>startLixi(pi),'gift'],
+    ['Cao hay thấp? Đoán lá tiếp theo, trúng nhận 24₫. Không mất tiền.',(p,pi)=>startNeighborhoodFun('high',pi),'gift'],
+    ['Xếp hàng lên phà: chọn kiện hàng vừa tải trọng còn lại, nhận 25₫.',(p,pi)=>startNeighborhoodFun('ferry',pi),'specialty'],
     ['Gói bánh chưng: ghi nhớ 3 món rồi xếp lại đúng thứ tự. Chơi miễn phí, đúng nhận 28₫.',(p,pi)=>startNeighborhoodFun('wrap',pi),'momfood'],
     ['Hàng xóm tốt bụng: nhận 1 khiên miễn tiền thuê 1 lần',p=>{p.rentShield=(p.rentShield||0)+1},'shield'],
     ['Đặc sản quê nhà: nhận 25₫ cho mỗi bất động sản đang giữ (tối thiểu 50₫)',p=>{let bonus=Math.max(50,p.properties.length*25);p.cash+=bonus;log(`🎁 ${p.name} nhận ${formatMoney(bonus)} tiền đặc sản quê nhà.`)},'specialty'],
@@ -113,6 +115,7 @@ const decks={
   luck:[
     ['Trúng vé số xóm: cả phòng mỗi người góp bạn 30₫!',p=>{game.players.forEach((x,i)=>{if(i!==game.turn&&!x.out){chargeCash(x,30,'Góp thưởng vé số xóm');p.cash+=30;resolveDebt(x)}});triggerConfettiEvent('fest')},'lottery'],
     ['Bão lũ tốc mái: trả 100₫ sửa nhà (chưa có nhà chỉ trả 25₫)',p=>{let hasHouse=p.properties.some(i=>game.houses[i]>0);chargeCash(p,hasHouse?100:25,'Sửa nhà sau bão')},'storm'],
+    ['Tìm đồng xu: chọn một trong ba gáo, trúng nhận 36₫. Không mất tiền.',(p,pi)=>startNeighborhoodFun('cup',pi),'gift'],
     ['Chợ nổi chia quà: bán hết giỏ hàng hoặc chia phần với người còn ít tiền nhất. Không mất tiền.',(p,pi)=>startNeighborhoodFun('gift',pi),'specialty'],
     ['Hít bụi viêm phổi nhập viện: mất 1 lượt + viện phí 80₫',p=>{p.skipTurns=(p.skipTurns||0)+1;chargeCash(p,80,'Viện phí')},'hospital'],
     ['Ngộ độc trà sữa trân châu: mất 50₫ và đi lùi 2 ô',p=>{chargeCash(p,50,'Ngộ độc trà sữa');moveBack(p,2)},'milktea'],
@@ -415,8 +418,8 @@ function nextTurn(fromNet=false){
     if(ev==='tet')triggerConfettiEvent('tet');
     game.eventRounds=1;
   }
-  if(completed&&game.round>=3&&game.round-(game.lastBellRound??-4)>=4&&game.players.filter(p=>!p.out).length>=2&&Math.random()<.15){
-    game.lastBellRound=game.round;
+  if(completed&&game.round>=3&&game.round-(game.lastBellRound??-3)>=3&&
+    !hasQueuedDebt()&&game.players.filter(p=>!p.out).length>=2&&Math.random()<.30){
     if(startSpeedQuiz({single:false,returnPhase:'roll'}))return;
   }
   render();persist();

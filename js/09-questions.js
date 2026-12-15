@@ -17,7 +17,7 @@ const DIFF_LABELS={
   3:'Khó'
 };
 
-// Ngân hàng câu hỏi (184 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
+// Ngân hàng câu hỏi (224 câu, 10 môn; diff 1: dễ, 2: trung bình, 3: khó)
 // Có thể thêm câu hỏi mới vào mảng QUIZ_BANK theo mẫu: {subject, diff, grade, q, opts:[A,B,C,D], ans:0..3}
 const QUIZ_BANK=[
   // === 1. TOÁN HỌC (16 câu: Lớp 1-5, 6-9, 10-12) ===
@@ -250,5 +250,71 @@ const QUIZ_BANK=[
   {subject:'duc',diff:3,grade:'Nâng cao',q:'Hoàn thành câu ở thì quá khứ Perfekt: "Gestern ___ ich ein Buch gelesen."',opts:['bin','habe','hat','seid'],ans:1},
   {subject:'duc',diff:3,grade:'Nâng cao',q:'Dịch cụm từ "Herzlichen Glückwunsch!" sang tiếng Việt:',opts:['Chúc mừng!','Xin lỗi nhé!','Hẹn gặp lại!','Chúc ngon miệng!'],ans:0},
   {subject:'duc',diff:3,grade:'Nâng cao',q:'Giới từ nào luôn đi với cách 3 (Dativ)?',opts:['für','ohne','mit','durch'],ans:2},
-  {subject:'duc',diff:3,grade:'Nâng cao',q:'Trong mệnh đề phụ bắt đầu bằng "weil" (bởi vì), động từ chia đứng ở đâu?',opts:['Đầu câu','Vị trí thứ hai','Cuối mệnh đề phụ','Sau giới từ'],ans:2}
+  {subject:'duc',diff:3,grade:'Nâng cao',q:'Trong mệnh đề phụ bắt đầu bằng "weil" (bởi vì), động từ chia đứng ở đâu?',opts:['Đầu câu','Vị trí thứ hai','Cuối mệnh đề phụ','Sau giới từ'],ans:2},
+
+  // Đố vui: chơi nhanh, giữ cùng chủ đề để chọn được trong quiz, thách đấu và Rung chuông vàng.
+  {subject:"toan",diff:1,grade:"Đố vui",q:"Bạn đổ hai viên xúc xắc và được 3 với 4. Quân cờ đi mấy ô?",opts:["7 ô","6 ô","8 ô","12 ô"],ans:0},
+  {subject:"toan",diff:2,grade:"Đố vui",q:"Có 4 người, mỗi người bắt tay với mỗi người khác đúng một lần. Có bao nhiêu cái bắt tay?",opts:["4","6","8","12"],ans:1},
+  {subject:"toan",diff:3,grade:"Đố vui",q:"Đổ hai xúc xắc sáu mặt cân bằng. Có bao nhiêu cặp kết quả có thứ tự cho tổng bằng 7?",opts:["4","5","6","7"],ans:2},
+  {subject:"ly",diff:1,grade:"Đố vui",q:"Tắt đèn rồi kéo rèm, vì sao bạn khó nhìn thấy quân cờ màu đỏ?",opts:["Quân cờ đổi thành màu đen","Mắt không nhìn được màu đỏ vào ban đêm","Quân cờ hấp thụ hết ánh sáng","Có quá ít ánh sáng phản xạ vào mắt"],ans:3},
+  {subject:"ly",diff:2,grade:"Đố vui",q:"Muốn bóng của chiếc cốc trên tường to hơn, nếu giữ nguyên đèn pin và tường, nên đưa cốc về phía nào?",opts:["Về gần đèn pin","Về sát tường","Sang sau tường","Ra sau đèn pin"],ans:0},
+  {subject:"ly",diff:3,grade:"Đố vui",q:"Trong cùng một phòng, thìa kim loại và thìa gỗ có cùng nhiệt độ. Vì sao thìa kim loại chạm tay thấy lạnh hơn?",opts:["Luôn có nhiệt độ thấp hơn gỗ","Dẫn nhiệt khỏi tay nhanh hơn","Có nhiều không khí bên trong","Tỏa ra ánh sáng lạnh"],ans:1},
+  {subject:"van",diff:1,grade:"Đố vui",q:"Trong truyện Thạch Sanh, ai lừa cướp công của Thạch Sanh?",opts:["Sọ Dừa","Sơn Tinh","Lý Thông","Chử Đồng Tử"],ans:2},
+  {subject:"van",diff:2,grade:"Đố vui",q:"Câu “Bầu ơi thương lấy bí cùng” khuyên mọi người điều gì?",opts:["Chỉ giúp người cùng họ","Tránh trồng cây leo","Giữ của riêng cho mình","Thương yêu và đùm bọc nhau"],ans:3},
+  {subject:"van",diff:3,grade:"Đố vui",q:"Trong câu “Mặt hồ là tấm gương của bầu trời”, tấm gương được dùng theo biện pháp nào?",opts:["Ẩn dụ","Nói giảm nói tránh","Điệp âm","Liệt kê"],ans:0},
+  {subject:"dia",diff:1,grade:"Đố vui",q:"Bản đồ dùng mũi tên có chữ N. Theo quy ước phổ biến, N chỉ hướng nào?",opts:["Nam","Bắc","Đông","Tây"],ans:1},
+  {subject:"dia",diff:1,grade:"Đố vui",q:"Trên bản đồ Việt Nam, từ Hà Nội đi về phía nào để tới TP.HCM?",opts:["Về phía Bắc","Thẳng về phía Đông","Về phía Nam","Thẳng về phía Tây"],ans:2},
+  {subject:"dia",diff:2,grade:"Đố vui",q:"Muốn tìm vùng đồi núi cao trên bản đồ địa hình, thông tin nào trực tiếp nhất?",opts:["Số nhà hàng","Mã bưu điện","Tên tuyến xe buýt","Độ cao ghi trên bản đồ"],ans:3},
+  {subject:"dia",diff:2,grade:"Đố vui",q:"Đang đứng trên bờ biển Đà Nẵng nhìn ra phía đông không vướng vật cản. Bạn có thể ngắm hiện tượng nào trên đường chân trời ngoài biển?",opts:["Mặt trời mọc","Mặt trời lặn","Mặt trời đứng yên cả ngày","Mặt trời chỉ xuất hiện lúc nửa đêm"],ans:0},
+  {subject:"dia",diff:3,grade:"Đố vui",q:"Hai điểm trên bản đồ tỉ lệ 1:100.000 cách nhau 3 cm. Khoảng cách theo đường thẳng ngoài thực địa là bao nhiêu?",opts:["300 m","3 km","30 km","300 km"],ans:1},
+  {subject:"dia",diff:3,grade:"Đố vui",q:"Vì sao cùng một buổi, đồng hồ ở Việt Nam đi trước đồng hồ UTC?",opts:["Vì phút ở Việt Nam ngắn hơn","Vì Việt Nam ở Nam bán cầu","Vì Việt Nam dùng múi giờ UTC+7","Vì đồng hồ UTC luôn chạy chậm"],ans:2},
+  {subject:"hoa",diff:1,grade:"Đố vui",q:"Bạn làm đổ nước vào đường. Đường tan đi, nhưng nếm vẫn ngọt. Đường đã đi đâu?",opts:["Biến mất khỏi cốc","Biến thành hơi nước","Biến thành cát","Hòa tan vào nước"],ans:3},
+  {subject:"hoa",diff:2,grade:"Đố vui",q:"Tách cát không tan khỏi hỗn hợp cát và nước bằng vật gì hợp lý nhất?",opts:["Giấy lọc","Nam châm","Ống hút kín","Kính lúp"],ans:0},
+  {subject:"hoa",diff:3,grade:"Đố vui",q:"Cân cả lon nước có ga đóng kín trước và sau khi lắc. Nếu lon không rò rỉ, khối lượng thay đổi thế nào?",opts:["Tăng vì có thêm bọt","Không đổi","Giảm vì khí tan ra","Giảm một nửa"],ans:1},
+  {subject:"sinh",diff:1,grade:"Đố vui",q:"Con gì khi trưởng thành hô hấp bằng phổi, không phải mang: cá chép, tôm, cua hay cá heo?",opts:["Cá chép","Tôm","Cá heo","Cua"],ans:2},
+  {subject:"sinh",diff:2,grade:"Đố vui",q:"Vì sao đeo tai nghe âm lượng lớn kéo dài có thể làm giảm thính lực?",opts:["Làm mắt không nhận được ánh sáng","Làm móng tay mọc chậm","Làm răng đổi màu","Có thể làm tổn thương tế bào cảm nhận âm thanh trong tai"],ans:3},
+  {subject:"sinh",diff:3,grade:"Đố vui",q:"Vì sao bánh mì có men nở xốp khi ủ đúng cách?",opts:["Nấm men tạo khí CO₂ trong bột","Nấm men làm nước biến thành dầu","Bột tự tạo kim loại","Muối tạo ra oxy nguyên chất"],ans:0},
+  {subject:"code",diff:1,grade:"Đố vui",q:"Một danh sách việc làm cho phép thêm việc dưới cùng. Để làm theo thứ tự ghi, bạn nên lấy việc ở đâu?",opts:["Dưới cùng","Trên cùng","Ngẫu nhiên","Chỉ lấy dòng cuối"],ans:1},
+  {subject:"code",diff:2,grade:"Đố vui",q:"Trong Python, kết quả của 17 % 5 là gì?",opts:["3","5","2","12"],ans:2},
+  {subject:"code",diff:3,grade:"Đố vui",q:"Một trò chơi chỉ đọc ô bàn nếu chỉ số i thỏa 0 ≤ i < 84. Giá trị nào nằm ngoài bàn?",opts:["83","42","0","84"],ans:3},
+  {subject:"anh",diff:1,grade:"Đố vui",q:"Bạn muốn nói “Đến lượt bạn!” trong một ván cờ. Câu nào đúng?",opts:["It’s your turn!","It’s your town!","Turn off!","It’s my turn!"],ans:0},
+  {subject:"anh",diff:2,grade:"Đố vui",q:"Trong trò chơi, “roll the dice” nghĩa là gì?",opts:["Mua một thửa đất","Đổ xúc xắc","Chọn màu quân cờ","Đếm tiền thuê"],ans:1},
+  {subject:"anh",diff:3,grade:"Đố vui",q:"Điền vào câu “If I had more money, I ___ buy this lot.”",opts:["will","am","would","had"],ans:2},
+  {subject:"duc",diff:1,grade:"Đố vui",q:"“Gute Nacht!” là lời chúc gì?",opts:["Chúc buổi sáng tốt lành","Chúc ngon miệng","Chúc sinh nhật vui vẻ","Chúc ngủ ngon"],ans:3},
+  {subject:"duc",diff:2,grade:"Đố vui",q:"“Ich bin dran” trong lúc chơi cờ nghĩa là gì?",opts:["Đến lượt tôi","Tôi đang ở nhà","Tôi quên mất rồi","Tôi không biết chơi"],ans:0},
+  {subject:"duc",diff:3,grade:"Đố vui",q:"Câu nào đặt động từ nguyên mẫu đúng với “möchte”?",opts:["Ich möchte spielen das Spiel.","Ich möchte das Spiel spielen.","Ich spielen möchte das Spiel.","Ich möchte das Spiel spiele."],ans:1},
+  {subject:"toan",diff:1,grade:"Đố vui",q:"Câu đố: Có 5 quả táo, bạn lấy đi 2 quả. Hỏi bạn đang cầm bao nhiêu quả?",opts:["3 quả","5 quả","2 quả","7 quả"],ans:2},
+  {subject:"toan",diff:2,grade:"Đố vui",q:"Câu đố: Hai cha và hai con đi ăn. Mỗi người ăn đúng một bát, cả nhóm ăn 3 bát. Họ có thể là ai?",opts:["Hai người cha và hai người con riêng biệt","Bốn anh em","Một cha và ba người con","Ông, cha và con"],ans:3},
+  {subject:"toan",diff:3,grade:"Đố vui",q:"Câu đố: 3 máy giống nhau làm 3 quân cờ trong 3 phút. Nếu chạy cùng lúc, 9 máy làm 9 quân mất bao lâu?",opts:["3 phút","9 phút","1 phút","27 phút"],ans:0},
+  {subject:"van",diff:1,grade:"Đố vui",q:"Câu đố chữ: Từ nào vừa là bộ phận của cơ thể, vừa chỉ phần dưới cùng của ngọn núi?",opts:["Tay","Chân","Vai","Tai"],ans:1},
+  {subject:"van",diff:2,grade:"Đố vui",q:"Câu đố chữ: Từ nào vừa chỉ việc bò chậm trên mặt đất, vừa chỉ tên con thú cho sữa trong cụm “con …”?",opts:["Chạy","Nhảy","Bò","Bay"],ans:2},
+  {subject:"ly",diff:2,grade:"Đố vui",q:"Bạn đặt một quân cờ trước một gương phẳng. Gương tạo ra bao nhiêu ảnh của quân cờ?",opts:["Không có ảnh","Hai ảnh","Ba ảnh","Một ảnh"],ans:3}
+];
+
+// Riêng cho biến thể Đúng/Sai của Rung chuông vàng; không trộn vào ngân hàng ABCD.
+const BELL_TRUE_FALSE_RAW=[
+  {q:"Hai xúc xắc sáu mặt có thể cho tổng bằng 13.",correct:false},
+  {q:"Tung hai xúc xắc, được 4 và 4 là một lần đổ đôi.",correct:true},
+  {q:"Ba phút có 180 giây.",correct:true},
+  {q:"Số 1 là số nguyên tố.",correct:false},
+  {q:"Hai đội có 3 người mỗi đội thì có tổng cộng 9 người.",correct:false},
+  {q:"Một quân cờ đi 4 ô rồi lùi 4 ô sẽ trở về ô ban đầu nếu không có hiệu ứng khác.",correct:true},
+  {q:"Kim phút quay đủ một vòng trong 60 phút.",correct:true},
+  {q:"Đường kính hình tròn bằng một nửa bán kính.",correct:false},
+  {q:"Một hình lập phương có 8 đỉnh.",correct:true},
+  {q:"Một tam giác có thể có hai góc vuông trong hình học phẳng.",correct:false},
+  {q:"Trên bản đồ tiêu chuẩn hướng bắc ở phía trên, hướng đông ở bên trái.",correct:false},
+  {q:"Hồ Hoàn Kiếm nằm ở Hà Nội.",correct:true},
+  {q:"Từ Hà Nội, TP.HCM nằm về phía bắc.",correct:false},
+  {q:"Việt Nam có biên giới trên đất liền với Lào.",correct:true},
+  {q:"Cá heo là động vật có vú.",correct:true},
+  {q:"Cá voi thở bằng mang như cá chép.",correct:false},
+  {q:"Ánh sáng Mặt Trời truyền được qua chân không.",correct:true},
+  {q:"Âm thanh truyền được trong chân không như trong không khí.",correct:false},
+  {q:"Muối ăn không thể hòa tan trong nước.",correct:false},
+  {q:"Ở cùng một phòng đủ lâu, thìa gỗ và thìa kim loại có thể có cùng nhiệt độ dù cầm thấy khác nhau.",correct:true},
+  {q:"Trong Python, biểu thức 5 // 2 có giá trị bằng 2.",correct:true},
+  {q:"Trong tiếng Anh, “your turn” nghĩa là “đến lượt tôi”.",correct:false},
+  {q:"Trong tiếng Đức, “Danke” là lời cảm ơn.",correct:true},
+  {q:"Trong tiếng Anh, “buy” nghĩa là “bán”.",correct:false}
 ];

@@ -13,7 +13,7 @@ function botPendingAction(){
     if(q.stage==='pick'&&q.player===bi){ submit('duel_pick',{target:hi,penalty:'cash'}); return true; }
     if(q.stage==='answer'&&q.target===bi){ submit('duel_answer',{choice:rnd(4)}); return true; }
   }
-  if(q.kind==='speed_quiz'){ if(canAnswerQuiz(q,bi)){ submit('speed_answer',{choice:rnd(4)}); return true; } return false; }
+  if(q.kind==='speed_quiz'){ if(canAnswerQuiz(q,bi)){ submit('speed_answer',{choice:rnd(q.opts.length)}); return true; } return false; }
   if(q.kind==='rps'){
     if(q.stage==='pick'&&q.player===bi){ submit('rps_pick',{target:hi,bet:50}); return true; }
     if(q.stage==='play'&&(q.player===bi||q.target===bi)&&!(q.submitted||[]).includes(bi)){

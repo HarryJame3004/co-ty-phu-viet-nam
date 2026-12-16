@@ -149,6 +149,7 @@ function renderBoard(b,state=null){
   board.forEach((d,i)=>{
     let x=el('div','tile'+(corners.includes(i)?' corner':'')+((i>side&&i<side*2)?' tile-side tile-left':(i>side*3)?' tile-side tile-right':''));
     x.dataset.kind=d[1];
+    x.dataset.boardTile=String(i);
     if((usesColorSets(state)||board===VN63_DATA||board===VN34_DATA)&&['Hà Nội','TP. Hồ Chí Minh'].includes(d[0]))x.dataset.prestige='true';
     if(photoTiles.has(i))x.dataset.landmarkPhoto=String(i);
     x.style.cssText=posStyle(i,len);

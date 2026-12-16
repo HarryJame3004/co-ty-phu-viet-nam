@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const templatePath = path.join(__dirname, 'index.template.html');
-const cssPath = path.join(__dirname, 'css', 'game.css');
+const cssPaths = ['game.css','board-3d.css','combat-fx.css'].map(file => path.join(__dirname, 'css', file));
 const jsDir = path.join(__dirname, 'js');
 const charsDir = path.join(__dirname, 'characters');
 const charsJsonPath = path.join(charsDir, 'characters.json');
@@ -139,7 +139,7 @@ if (!template.includes('{{CSS}}') || !template.includes('{{JS}}')) {
   throw new Error('Template missing {{CSS}} or {{JS}} placeholder.');
 }
 
-const css = normalize(fs.readFileSync(cssPath, 'utf8')).replace(/\n$/, '');
+const css = cssPaths.map(file => normalize(fs.readFileSync(file, 'utf8')).replace(/\n$/, '')).join('\n');
 
 const jsFiles = fs
   .readdirSync(jsDir)

@@ -195,6 +195,7 @@ function tsv2AddLock(g,p,op,c={}) {
   return tsv2ApplyStateOp(g,p,{...op,kind:'lock',attackContext:op.attackContext||c.attack,eventHouse:op.eventHouse??c.house},c);
 }
 async function tsv2Attack(g,p,op,c={}) {
+  if(g.characterSkills===3)return tsv3Attack(g,p,op,c);
   let attack=tsv2MakeAttack(g,p,op,c);
   if(!attack)return {landed:false,message:'đòn không còn mục tiêu hợp lệ.'};
   const victim=tsv2Player(g,attack.targetId);

@@ -1,0 +1,115 @@
+/* Optional 3D finish. Face gradients and a 3D scene do not move playable tiles,
+   resize either map, or change pointer geometry. No WebGL or assets to load. */
+#boardViewMode {
+  min-inline-size: 38px; min-block-size: 34px;
+  padding: 4px 7px; white-space: nowrap; font: 850 12px/1 system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#boardViewMode[hidden]{display:none!important}
+#boardViewMode[aria-pressed="true"]{
+  color:#f1fff7;background:linear-gradient(180deg,#386755,#214638);
+  box-shadow:inset 0 1px 0 #ffffff56,0 2px 0 #173124;
+}
+.board-relief,.building-icon .building-depth{display:none}
+:root[data-board-view="depth"] {
+  --depth-paper:#fff5dc;--depth-rim:#815839;--depth-light:#fffbed;
+  --depth-jade:#0e4036;--depth-jade-edge:#082a27;
+  --depth-tile-bevel:clamp(1px,.32cqw,3px);
+}
+:root[data-board-view="depth"] #game .board-wrap{
+  border-color:#684833;
+  background:#674d38;
+  box-shadow:inset 0 1px 0 #fff6d1bd,inset 0 -4px 0 #432b21,0 2px 0 #442a22,0 6px 14px #2a211840;
+}
+:root[data-board-view="depth"] #game .board.board-regional{
+  background:radial-gradient(ellipse at 47% 32%,#6f9e83,#264a41 78%);
+  border-color:#503325;
+}
+:root[data-board-view="depth"] #game .board.board-regional .tile{
+  border-radius:clamp(2px,.44cqw,5px);
+  border-color:#504035a8;
+  background-image:linear-gradient(153deg,#fff9ec4f 0,transparent 54%,#14191415 100%);
+  box-shadow:inset 0 1px 0 #fffcefbc,inset 1px 0 0 #fffcef74,
+    inset 0 calc(-1 * var(--depth-tile-bevel)) 0 #59392362,inset -1px 0 0 #291e1f4a,
+    0 1px 1px #152f2a4f;
+}
+:root[data-board-view="depth"] #game .board.board-regional .tile .stripe{
+  box-shadow:inset 0 1px 0 #ffffff72,inset 0 -1px 0 #31262155;
+}
+:root[data-board-view="depth"] #game .board.board-regional .tile.current{
+  outline:1px solid #fff3af;outline-offset:-1px;
+  box-shadow:inset 0 0 0 1px #efad42,inset 0 -3px 0 #694829,0 0 6px #ffc35da6;
+}
+:root[data-board-view="depth"] #game .board.board-regional .tile.corner{
+  box-shadow:inset 0 1px 0 #ffffef,inset 0 -3px 0 #6139297f,0 0 0 1px #ebc68980;
+}
+:root[data-board-view="depth"] #game .board .char-token{
+  box-shadow:inset 0 1px 0 #ffffffb3,0 1px 0 #70472e,0 2px 3px #052928a8;
+}
+:root[data-board-view="depth"] .building-icon .building-flat{display:none}
+:root[data-board-view="depth"] .building-icon .building-depth{display:inline}
+:root[data-board-view="depth"] #game .board .tile .houses:not(:empty){
+  background:linear-gradient(170deg,#fff8df,#c9b192);
+  box-shadow:inset 0 1px 0 #fffaf0,0 2px 0 #916749,0 3px 4px #20211550;
+}
+:root[data-board-view="depth"] #game .board .center{
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 50% 25%,#f5e9ca 0,#deebd9 58%,#b4ccad 86%,#94b29c 100%);
+  box-shadow:inset 0 0 0 1px #596e4f85,inset 0 0 22px #385f3c54;
+}
+:root[data-board-view="depth"] #game .board .center::before{
+  inset:9% 12% 10%;border:1px solid #eaf5dca6;
+  background:none;transform:perspective(500px) rotateX(17deg);
+}
+:root[data-board-view="depth"] #game .board .center-scene{opacity:.09}
+:root[data-board-view="depth"] .board-relief{
+  display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1;
+  pointer-events:none;overflow:hidden;
+}
+:root[data-board-view="depth"] .board-relief .relief-terrain{
+  transform-origin:center center;transform:perspective(550px) rotateX(10deg);
+}
+:root[data-board-view="depth"] #game .center-content{z-index:2}
+:root[data-board-view="depth"] #game .center-turn-img{
+  box-shadow:0 2px 0 #f7e7b8,0 5px 0 #946946,0 8px 15px #2849387a,
+    inset 0 2px 2px #fff3d9;
+}
+:root[data-board-view="depth"] #game .center-turn-label{
+  box-shadow:0 2px 0 #794a2d,0 3px 7px #233d2b6b;
+}
+:root[data-board-view="depth"] #game .deck-stack{
+  box-shadow:0 3px 0 #6f3d2e,0 5px 0 #d6b992,0 7px 0 #70483e,0 9px 13px #214c3c44;
+}
+:root[data-board-view="depth"] #game .center-roll{
+  box-shadow:inset 0 1px 0 #fff7dd97,0 4px 0 #733b2c,0 8px 10px #19362b5e;
+}
+@media (min-width:851px) and (hover:hover) and (pointer:fine){
+  body:has(>#game:not(.hidden))>.top #boardViewMode{
+    flex:0 0 auto;min-inline-size:30px;font-size:11px;padding-inline:4px;
+  }
+  :root[data-board-view="depth"] #game .board .tile.clickable:hover{
+    outline:1px solid #ffe491;outline-offset:-1px;
+    box-shadow:inset 0 1px 0 #fffef4,inset 0 -3px 0 #4e382c91,0 0 7px #ffda6a6e;
+  }
+}
+@media(max-width:850px){
+  :root[data-board-view="depth"]{
+    --depth-tile-bevel:1px;
+  }
+  :root[data-board-view="depth"] .board-relief{opacity:.79}
+  :root[data-board-view="depth"] .board-relief .relief-terrain{
+    transform:none;
+  }
+  :root[data-board-view="depth"] #game .center-turn-img{
+    box-shadow:0 1px 0 #f7e7b8,0 3px 0 #946946,0 5px 7px #28493868;
+  }
+  :root[data-board-view="depth"] #game .deck-stack{
+    box-shadow:0 2px 0 #6f3d2e,0 4px 0 #d6b992,0 5px 0 #70483e;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  :root[data-board-view="depth"] :is(.board-relief,.board-relief *,#boardViewMode){
+    animation:none!important;transition:none!important;
+  }
+}

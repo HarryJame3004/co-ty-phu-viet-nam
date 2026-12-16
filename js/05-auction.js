@@ -109,7 +109,7 @@ function sendJail(pi){
   log(`${p.name} bị đưa vào tù tối đa 3 lượt: đổ đôi thì ra ngay, hết 3 lượt tự ra.`);
   toast('Áo sọc lên đồ. Kiến trong sân đang chờ bạn đếm.');sfx('jail');
   activeCharacterSkill(p,'jail');
-  if(game.characterSkills===2)game.skillJustJailed=p.id;
+  if(usesModernCharacterSkills(game))game.skillJustJailed=p.id;
 }
 function payJail(fromNet=false){
   if(!game||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;

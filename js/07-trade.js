@@ -74,8 +74,8 @@ function openOwnerTrade(id){
 }
 function startTradeOffer(from,to,give,want,cash){
   if(!tradeTurnOpen()||!validateTradeOffer(from,to,give,want,cash))return false;
-  if(game.characterSkills===2&&!tsv2TradeAllowed(game,game.players[from],game.players[to]?.id))return false;
-  if(game.characterSkills===2)tsv2TradeAllowed(game,game.players[from],game.players[to]?.id,true);
+  if(usesModernCharacterSkills(game)&&!tsv2TradeAllowed(game,game.players[from],game.players[to]?.id))return false;
+  if(usesModernCharacterSkills(game))tsv2TradeAllowed(game,game.players[from],game.players[to]?.id,true);
   const state=game,t={id:`${Date.now().toString(36)}-${++tradeSeq}`,from,to,give:[...give],want:[...want],cash,resumePhase:game.phase};
   game.trade=t;game.phase='trade';
   log(`${game.players[from].name} gửi đề nghị trao đổi cho ${game.players[to].name}.`);
@@ -130,7 +130,7 @@ async function answerTrade(ok,fromNetId=null){
   }else log(ok?'Đề nghị không còn hợp lệ.':'Đề nghị trao đổi bị từ chối.');
   clearTimeout(tradeDecisionTimer);tradeDecisionTimer=null;
   game.trade=null;game.phase=['roll','buy','done'].includes(t.resumePhase)?t.resumePhase:'done';
-  if(traded&&game.characterSkills===2)await skillV2Event('trade',game.players[t.from],{other:t.to});
+  if(traded&&usesModernCharacterSkills(game))await skillV2Event('trade',game.players[t.from],{other:t.to});
   render();persist();
 }
 

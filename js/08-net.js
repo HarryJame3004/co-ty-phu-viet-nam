@@ -96,7 +96,7 @@ function connect(code,host){
       sendNet({type:'hello',id:myId,name:myName,host:true,charId:selectedCharId});
     }else{
       setConnectingInfo(`Đã vào kênh phòng ${room}, đang chờ chủ phòng phản hồi…`);
-      const sendHello=()=>sendNet({type:'hello',id:myId,name:myName,host:false,charId:selectedCharId});
+      const sendHello=()=>sendNet({type:'hello',id:myId,name:myName,host:false,charId:selectedCharId,characterSkills:1});
       sendHello();
       helloRetryTimer=setInterval(()=>{
         if(gotState||!isConnecting||ws!==sock||sock.readyState!==1){
@@ -181,6 +181,7 @@ function broadcastState(){
 function handleNet(q){
   if(q.type==='hello'){
     if(!isHost||!game||q.id===myId)return;
+    if(game.characterSkills===1&&q.characterSkills!==1){sendNet({type:'join_rejected',to:q.id,reason:'Bạn cần tải lại trang để dùng kỹ năng nhân vật trong phòng này.'});return;}
     let existing=game.players.find(p=>p.id===q.id);
     if(!existing){
       if(game.started){sendNet({type:'join_rejected',to:q.id,reason:'Ván đấu đã bắt đầu.'});return}

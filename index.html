@@ -1976,6 +1976,19 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
 .quiz-photo{margin:6px 0 8px;padding:0;border-radius:10px;overflow:hidden;background:#dce3d8}
 .quiz-photo img{width:100%;height:clamp(96px,22dvh,174px);display:block;object-fit:cover}
 .quiz-photo figcaption{padding:4px 7px;font-size:10px;background:#fffaf0}
+
+.character-skill-card:not([hidden]){
+  display:grid;gap:3px;margin:5px auto 8px;padding:8px 10px;width:min(100%,440px);
+  background:#fff3d6;color:#542e17;border:1px solid #c29b63;border-radius:10px;font-size:13px;line-height:1.4
+}
+.character-skill-card b{font-size:15px}
+.my-character-skill:not([hidden]){
+  display:block;width:100%;text-align:left;margin:3px 0;padding:4px 8px;min-height:30px;background:#fff3d6;color:#542e17;border-color:#c29b63;font-size:12px
+}
+.character-skill-notice:not([hidden]){
+  padding:5px 8px;margin:2px 0;background:#e6f4de;color:#204824;border-radius:7px;font-size:12px;font-weight:750
+}
+.tile .rocket-skill-marker{position:absolute;left:3px;top:3px;z-index:5;font-size:clamp(10px,3cqh,22px);line-height:1;pointer-events:none;filter:drop-shadow(0 1px 2px #461408)}
 </style>
 </head>
 <body>
@@ -2049,6 +2062,7 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
       <button type="button" id="characterNext" class="character-arrow" aria-label="Nhân vật tiếp theo">›</button>
     </div>
     <div class="character-caption" aria-live="polite"><strong id="characterName"></strong><span id="characterIndex"></span><span id="characterAvailability"></span></div>
+    <p class="character-skill-card" id="characterPower" hidden><b id="characterPowerName"></b><span id="characterPowerText"></span></p>
     <button type="button" id="characterConfirm" class="primary lobby-big">Xác nhận nhân vật</button>
     <div id="characterReady" class="small waiting-ready" aria-live="polite"></div>
     <ul id="characterRoster" class="waiting-roster"></ul>
@@ -2067,6 +2081,8 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
     <section class="card control-card">
       <div id="roomBar" class="room-bar hidden"></div>
       <div id="myBar" class="my-bar"></div>
+      <button type="button" id="myCharacterSkill" class="my-character-skill" hidden></button>
+      <div id="characterSkillNotice" class="character-skill-notice" role="status" hidden></div>
       <div id="myDebit" class="my-debit" role="status" hidden></div>
       <div id="bankruptcyNotice" class="bankruptcy-notice" role="status" hidden></div>
       <div class="status-row"><div class="status" id="status"></div><div class="dice" id="dice" aria-label="Kết quả xúc xắc"></div></div>
@@ -3402,7 +3418,7 @@ function colorPropertyRentText(i,state=game){
   const set=owner!=null&&colorSetOwned(tile[3],owner,state).length>=3;
   let quote=quoteRent(i,1,state?.houses?.[i]||0,{set,state});
   if(usesRentPhases(state))quote=rentWithCurrentEvent(quote,tile[1],state);
-  return formatMoney(quote,{state});
+  return formatMoney(quote-rocketRentReduction(i,quote,state),{state});
 }
 function quoteRent(i,area=1,level=0,{set=false,full=false,state=game}={}){
   if(usesColorSets(state)){
@@ -4254,6 +4270,10 @@ function renderBoard(b,state=null){
     }
     let turnId=state&&state.started?state.players[state.turn]?.id:null;
     x.innerHTML=`${d[1]==='start'?'<div class="tileinner">':''}${!splits&&d[3]?'<div class="stripe"></div>':''}${d[1]==='gotojail'?'<svg viewBox="0 0 40 38" width="28" height="25" aria-label="Cảnh sát"><path d="M7 35V18a13 13 0 0 1 26 0v17" fill="#a94f35" stroke="#292d25" stroke-width="2"/><circle cx="20" cy="13" r="7" fill="#d7a77a" stroke="#292d25"/><path d="M10 10h20l-3-6H13z" fill="#53684a" stroke="#292d25"/><path d="M15 21v14m10-14v14" stroke="#f2dfbd" stroke-width="3"/></svg>':''}<div class="nm">${esc(label)}</div>${ownerBadge}<div class="price">${d[2]&&d[1]!=='tax'?formatMoney(d[2],{compact:true,state}):''}</div>${splits?`<div class="tile-lot-row" role="group" aria-label="Ba lô đất">${provinceLotPreview(i,state)}</div>` :owner?'':`<div class="owner">${own!=null?esc(state.players[own]?.name||'')+subTag:''}</div>`}<div class="houses">${buildingIcon(level)}</div>${glow}${(()=>{let here=state?state.players.filter(q=>!q.out&&q.pos===i):[];return `<div class="tokens" data-count="${here.length}">${here.map(q=>renderCharToken(q,q.id===turnId)).join('')}</div>`})()}${d[1]==='start'?'</div>':''}`;
+    if(state?.rocketHit?.i===i&&state.rocketHit.owner===own&&!state.mortgaged[i]){
+      const mark=el('span','rocket-skill-marker','🚀');mark.setAttribute('aria-hidden','true');x.append(mark);
+      x.title+=' · Tiền thuê giảm trong lần tới';
+    }
     if(state&&state.started&&state.players[state.turn]?.pos===i)x.classList.add('current');
     x.onclick=()=>showTileDetail(i,false);
     b.append(x);
@@ -4799,7 +4819,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     }
   }
   game={
-    boardMode:mode,settings:{auction:selectedAuction!==false},
+    boardMode:mode,characterSkills:usesRentPhases({boardMode:mode})?1:0,settings:{auction:selectedAuction!==false},
     players:ps,turn:0,owners:Array(len).fill(null),houses:Array(len).fill(0),mortgaged:Array(len).fill(false),
     subAreas:{},regionBonusClaimed:{},rentPhase:0,
     log:[],historyId:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),historySeq:0,round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,diceSeq:0,
@@ -4947,6 +4967,7 @@ function render(){
     myBar.innerHTML=`${renderCharAvatar(meNow,'sm')}<span class="my-bar-main"><b>${esc(meNow.name)} (bạn)</b><small>📍 ${esc(board[meNow.pos]?.[0]||'')} · 🏠 ${meNow.properties.length} đất</small></span><span class="my-cash">${startingCashLabel(meNow)}</span>`;
   }
   renderDebitUi(meNow);
+  renderCharacterSkillStatus(meNow);
   renderBankruptcyNotice();
   let tabPlayers=document.querySelector('.side-tabs [data-tab="players"]');
   if(tabPlayers)tabPlayers.textContent=`👥 Người ${game.players.length}`;
@@ -5238,6 +5259,7 @@ async function roll(fromNet=false){
     game.extraRoll=true;
     log(`${p.name} đổ xúc xắc đôi (${game.doubles}/3) — xử lý xong ô này được đổ tiếp một lượt.`);
   }
+  if(a===b)activeCharacterSkill(p,'doubles');
   await moveSteps(game.turn,a+b);
   if(game!==rollingGame)return;
   if(p.jail||p.out)game.extraRoll=false;
@@ -5258,6 +5280,7 @@ async function moveSteps(pi,count){
       let tetBonus=game.event==='tet'?50:0;
       let passAmt=game.pass+tetBonus;
       p.cash+=passAmt;
+      activeCharacterSkill(p,'start');
       log(`${p.name} qua Trạm khởi hành, nhận ${formatMoney(game.pass)}${tetBonus?` + ${formatMoney(tetBonus)} lì xì Tết`:''}.`);
       let living=game.players.filter(x=>!x.out),min=Math.min(...living.map(x=>x.cash));
       if(p.cash-passAmt===min){p.cash+=100;log(`Lội ngược dòng công khai: ${p.name} nhận trợ cấp ${formatMoney(100)}.`)}
@@ -5311,9 +5334,12 @@ async function land(pi,opts={}){
       }else{
         payRent(pi,own,rent,`${p.name} trả ${formatMoney(rent)} tiền thuê cho ${game.players[own].name}.`);
       }
-    }else log(`${p.name} ghé thăm ${d[0]}.`);
+    }else{
+      if(own===pi&&d[1]==='property'&&!game.mortgaged[p.pos])activeCharacterSkill(p,'own');
+      log(`${p.name} ghé thăm ${d[0]}.`);
+    }
   }else if(d[1]==='tax'){
-    chargeCash(p,d[2],'Thuế tài sản');game.jackpot=(game.jackpot||0)+d[2];
+    chargeCash(p,d[2],'Thuế tài sản');activeCharacterSkill(p,'tax',d[2]);game.jackpot=(game.jackpot||0)+d[2];
     log(`${p.name} nộp ${formatMoney(d[2])} vào Quỹ xóm (đang có ${formatMoney(game.jackpot)}).`);
     if(p.cash<0)resolveDebt(p);
   }else if(d[1]==='bell'){
@@ -5337,6 +5363,7 @@ async function land(pi,opts={}){
     if(prize)triggerConfettiEvent('fest');
     sfx('bonus');
   }else if(d[1]==='travel'){
+    activeCharacterSkill(p,'travel');
     game.phase='travel';
     log(`✈️ ${p.name} đáp ô Du lịch — được chọn bay tới ô bất kỳ trên bàn.`);
     toast('Ô Du lịch: chọn ô muốn tới!');
@@ -5362,7 +5389,17 @@ function rentFor(i,rollv){
 function payRent(from,to,amount,msg){
   const payer=game.players[from],owner=game.players[to];
   if(!payer||!owner||payer===owner||!Number.isFinite(amount)||amount<0)return;
+  const tile=payer.pos, kind=activeBoard()[tile]?.[1];
+  const cut=kind==='property'?rocketRentReduction(tile,amount):0;
+  if(cut){
+    delete game.rocketHit;
+    amount-=cut;
+    log(`🚀 ${assetName(tile)}: tiền thuê giảm ${formatMoney(cut)} trong lần này.`);
+    msg=`${payer.name} trả ${formatMoney(amount)} tiền thuê cho ${owner.name}.`;
+  }
   chargeCash(payer,amount,'Trả tiền thuê cho '+owner.name);owner.cash+=amount;
+  if(kind==='property')activeCharacterSkill(payer,'rent',amount);
+  activeCharacterSkill(owner,'collect',amount);
   sfx('cash');log(msg);
   if(payer.cash<0)resolveDebt(payer);
 }
@@ -5422,6 +5459,7 @@ function buy(doBuy,fromNet=false,subIdx=1){
     }else{
       log(`${p.name} mua ${d[0]} với giá ${formatMoney(price)}.`);
     }
+    if(d[1]==='property')activeCharacterSkill(p,'buy');
     updateMarketRent();
     stampBuy();moneyEffect(`−${formatMoney(price)}`);sfx('buy');
     if(d[1]==='property')checkRegionComboBonus(game.turn,d[3]);
@@ -5528,6 +5566,7 @@ function auctionContinue(){
       chargeCash(p,q.bid,'Thắng đấu giá '+assetName(q.tile));p.properties.push(q.tile);game.owners[q.tile]=q.leader;
       if(d[1]==='property'&&!usesLots()&&!usesColorSets()){game.subAreas=game.subAreas||{};game.subAreas[q.tile]=q.area??1}
       log(`${p.name} thắng đấu giá ${assetName(q.tile)} với ${formatMoney(q.bid)}${!usesLots()&&!usesColorSets()?` (${AREA_NAMES[q.area??1]})`:''}.`);sfx('buy');
+      if(d[1]==='property')activeCharacterSkill(p,'auction');
       updateMarketRent();
       if(d[1]==='property')checkRegionComboBonus(q.leader,d[3]);
     }else log('Không ai mua đất trong phiên đấu giá.');
@@ -5542,6 +5581,7 @@ function sendJail(pi){
   let p=game.players[pi];p.pos=boardSpecial('jail');p.jail=3;game.doubles=0;game.extraRoll=false;
   log(`${p.name} bị đưa vào tù tối đa 3 lượt: đổ đôi thì ra ngay, hết 3 lượt tự ra.`);
   toast('Áo sọc lên đồ. Kiến trong sân đang chờ bạn đếm.');sfx('jail');
+  activeCharacterSkill(p,'jail');
 }
 function payJail(fromNet=false){
   if(!game||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
@@ -5883,6 +5923,7 @@ async function moveTo(p,target){
   target=((target%len)+len)%len;
   if(target<p.pos){
     p.cash+=game.pass;
+    activeCharacterSkill(p,'start');
     log(`${p.name} đi qua Trạm, nhận ${formatMoney(game.pass)}.`);
     triggerConfettiEvent('fest');
   }
@@ -5897,6 +5938,7 @@ async function moveForwardSteps(p,steps){
   let len=boardLen();
   if(p.pos+steps>=len){
     p.cash+=game.pass;
+    activeCharacterSkill(p,'start');
     log(`${p.name} chạy qua Trạm, nhận ${formatMoney(game.pass)}.`);
     triggerConfettiEvent('fest');
   }
@@ -5946,6 +5988,7 @@ async function drawCard(type,pi,{quiz=false}={}){
     await delay(3400);
   }else await cardFlip(reveal.title,txt,art,p.name);
   if(game!==state||state.lastCard!==reveal||state.winner!==null)return;
+  if(!quiz)activeCharacterSkill(p,type);
   await fn(p,pi);
   if(game!==state)return;
   if(p.cash<0)resolveDebt(p);
@@ -5971,6 +6014,7 @@ function nextTurn(fromNet=false){
   if(!game||!game.started||game.pending||game.phase==='defeat'||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
   if(game.winner!==null){rankGame();return}
   const completed=game.phase==='done'&&!game.extraRoll;
+  if(completed)activeCharacterSkill(current(),'turn_end');
   if(current())current().noBuyTurn=false;
   let total=game.players.length,tries=0;
   do{
@@ -6068,6 +6112,7 @@ function build(i,fromNet=false){
     if(p.cash<cost)return toast('Không đủ tiền xây nhà.');
     chargeCash(p,cost,'Nâng nhà '+assetName(i));if(p.buildDiscount>0)p.buildDiscount--;
     game.houses[i]=next;
+    activeCharacterSkill(p,'build');
     log(`${p.name} nâng ${d[0]} lên ${LOT_BUILD_NAMES[next]} (${formatMoney(cost)}).`);
     sfx('buy');render();persist();return;
   }
@@ -6444,7 +6489,7 @@ function connect(code,host){
       sendNet({type:'hello',id:myId,name:myName,host:true,charId:selectedCharId});
     }else{
       setConnectingInfo(`Đã vào kênh phòng ${room}, đang chờ chủ phòng phản hồi…`);
-      const sendHello=()=>sendNet({type:'hello',id:myId,name:myName,host:false,charId:selectedCharId});
+      const sendHello=()=>sendNet({type:'hello',id:myId,name:myName,host:false,charId:selectedCharId,characterSkills:1});
       sendHello();
       helloRetryTimer=setInterval(()=>{
         if(gotState||!isConnecting||ws!==sock||sock.readyState!==1){
@@ -6529,6 +6574,7 @@ function broadcastState(){
 function handleNet(q){
   if(q.type==='hello'){
     if(!isHost||!game||q.id===myId)return;
+    if(game.characterSkills===1&&q.characterSkills!==1){sendNet({type:'join_rejected',to:q.id,reason:'Bạn cần tải lại trang để dùng kỹ năng nhân vật trong phòng này.'});return;}
     let existing=game.players.find(p=>p.id===q.id);
     if(!existing){
       if(game.started){sendNet({type:'join_rejected',to:q.id,reason:'Ván đấu đã bắt đầu.'});return}
@@ -6958,6 +7004,7 @@ function resolveQuizAnswer(pi,choice,timedOut=false){
   publishQuizResult(x,sec,[quizAttempt(pi,x,choice,ok,timedOut,ok?sec.reward:-sec.penalty)]);
   if(ok){
     p.cash+=sec.reward;
+    activeCharacterSkill(p,'quiz');
     p.quizWins=(p.quizWins||0)+1;
     let extra=(sec.diff===3);
     log(`✅ ${p.name} trả lời ĐÚNG (${sec.correctText})! Nhận +${formatMoney(sec.reward)}${extra?' + được thêm lượt đổ!':'.'}`);
@@ -7261,7 +7308,7 @@ function hostMinigamePending(q){
     x.attempts=x.attempts||[];
     const delta=ok?SPEED_QUIZ_REWARD:-SPEED_QUIZ_PENALTY;
     const p=game.players[idx];
-    if(delta<0)chargeCash(p,-delta,'Trả lời sai Rung chuông vàng');else p.cash+=delta;
+    if(delta<0)chargeCash(p,-delta,'Trả lời sai Rung chuông vàng');else{p.cash+=delta;activeCharacterSkill(p,'quiz');}
     x.attempts.push({...quizAttempt(idx,x,choice,ok,false,delta),playerId:p.id});
     if(ok){
       clearTimeout(hostMiniTimeout);hostMiniTimeout=null;
@@ -8200,6 +8247,7 @@ function bankSaleValue(i){return game.mortgaged[i]?0:Math.floor(landValue(i)/2);
 function removeBankLot(pi,i){
   const p=game.players[pi];
   p.properties=p.properties.filter(n=>n!==i);
+  if(game.rocketHit?.i===i)delete game.rocketHit;
   game.owners[i]=null;game.mortgaged[i]=false;game.houses[i]=0;
   if(game.subAreas)delete game.subAreas[i];
 }
@@ -9311,6 +9359,9 @@ function renderCharacterRoom(){
     portrait.style.setProperty('--character-color',charColor(ch));
   }
   set('characterName',ch?.name||'Không có nhân vật');
+  const power=characterSkill({charId:ch?.id});
+  $('#characterPower').hidden=!power;
+  if(power){set('characterPowerName',power[0]);set('characterPowerText',characterSkillDescription(power));}
   set('characterIndex',ch?(list.indexOf(ch)+1)+' / '+list.length:'');
   set('characterAvailability',owner?'Đã được '+owner.name+' chọn':ch&&pick===ch.id?'Đã xác nhận':ch?'Còn trống':'');
   $('#characterPrev').disabled=list.length<2;
@@ -9399,6 +9450,166 @@ function advanceCharacter(delta){
     event.stopImmediatePropagation();leaveCharacterRoom();
   },true);
 })();
+// Powers are game-only, automatic, and limited to one payout per game unless noted.
+const CHARACTER_SKILLS=Object.freeze({
+  'bac-si-tu':['🩺 Bắt bệnh tại chỗ','quiz',24,'tax',18],
+  'co-gai-ao-dai':['🌸 Duyên dáng đầu xuân','chance',22,'start',17],
+  'anh-nong-dan':['🌾 Vụ mùa đầu tiên','buy',22,'own',18],
+  'chi-ban-hang':['🛍️ Mở hàng lấy vía','collect',22,'luck',15],
+  'chu-cong-an':['⚡ Kiểm tra 500K','levy'],
+  'em-hoc-sinh':['📒 Điểm mười bất ngờ','quiz',25,'doubles',16],
+  'ba-ban-tra-da':['🫖 Trà đá cả xóm','share'],
+  'anh-shipper':['🛵 Giao nhanh đúng hẹn','start',27,'travel',22],
+  'son-tung-m-tp':['🎤 Encore','doubles',26,'chance',17],
+  'jack-j97':['🎵 Bắt nhịp','luck',22,'doubles',20],
+  'k-icm':['🎹 Quẩy nhịp','doubles',23,'quiz',23],
+  'ronaldo':['⚽ Cú đúp SIUU','doubles',30],
+  'messi':['⚽ Kiến tạo chuẩn xác','share','quiz'],
+  'donald-trump':['🏢 Chốt thương vụ','auction',31,'buy',20],
+  'vladimir-putin':['🚀 Nóng mặt trong tù','rocket'],
+  'elon-musk':['🛰️ Hạ cánh đúng trạm','travel',34,'start',21],
+  'mark-zuckerberg':['👥 Kết nối hàng xóm','share','chance'],
+  'jeff-bezos':['📦 Giao hàng tận nhà','start',20,'build',29],
+  'jensen-huang':['🎮 Bật tăng tốc','build',30,'doubles',19],
+  'max-verstappen':['🏎️ Vòng đua nhanh nhất','doubles',27,'travel',19],
+  'enzo-fernandez':['⚽ Chuyền bóng mở biên','own',26,'travel',18],
+  'lewis-hamilton':['🏁 Tăng tốc ở vạch đích','start',29],
+  'quang-linh-vlogs':['🌱 Góp một luống rau','share','buy'],
+  'lam-vlog':['🧭 Chuyến đi bất ngờ','travel',20,'chance',23],
+  'hang-du-muc':['🏕️ Chợ dọc đường','travel',24,'luck',20],
+  'binh-gold':['🎙️ Lên beat bất ngờ','chance',24,'doubles',21],
+  'kylian-mbappe':['💨 Bứt tốc bên cánh','doubles',25,'start',20],
+  'luka-modric':['🧠 Nhãn quan tuyến giữa','quiz',27,'own',20],
+  'neymar':['✨ Động tác đánh lừa','rent',30,'doubles',17],
+  'haaland':['💥 Dứt điểm một chạm','collect',30,'doubles',18],
+  'lamine-yamal':['🌟 Sao trẻ bứt phá','buy',24,'doubles',21],
+  'taylor-swift':['🎸 Vé diễn cháy hàng','collect',24,'chance',24],
+  'mrbeast':['🎁 Quà cho người ít tiền','share','nhanpham'],
+  'bill-gates':['💻 Quỹ khởi nghiệp','buy',26,'build',23],
+  'steve-jobs':['📱 One more thing','build',28,'chance',18],
+  'albert-einstein':['💡 Chớp sáng thiên tài','quiz',34],
+  'michael-jackson':['🕺 Moonwalk về Trạm','start',26,'doubles',22],
+  'jackie-chan':['🥋 Thoát thân ngoạn mục','escape'],
+  'chau-tinh-tri':['🎬 Cú lật kịch bản','nhanpham',24,'tax',21],
+  'den-vau':['🎒 Đi về nhà','own',28,'start',18],
+  'hieuthuhai':['🎧 Bắt flow về đích','start',22,'quiz',23],
+  'do-mixi':['🎮 Anh em hỗ trợ','share','doubles'],
+  'pewpew':['🥖 Bánh mì tiếp sức','buy',20,'chance',21],
+  'viruss':['🎹 Bản phối phút chót','luck',23,'build',26],
+  'lamborghini':['🏎️ Đạp ga khỏi Trạm','doubles',28,'own',15],
+  'ferrari':['🏁 Về đích sắc đỏ','start',28,'collect',21],
+  'bugatti':['💨 Bứt tốc đường dài','travel',29,'doubles',23],
+  'mclaren':['🔧 Pit stop gọn lẹ','build',27,'rent',19],
+  'porsche':['🛞 Ôm cua mượt','rent',24,'travel',21],
+  'koenigsegg':['⚙️ Tăng áp chuẩn nhịp','doubles',29,'build',21],
+  'pagani':['🛠️ Bản độ thủ công','build',31,'own',16],
+  'aston-martin':['🕶️ Hành trình bí mật','escape',null,'travel',26],
+  'rolls-royce':['👑 Đón khách VIP','collect',27,'travel',20],
+  'bentley':['🚘 Lướt êm phố cổ','own',23,'rent',25],
+  'vgu':['📐 Thiết kế chính xác','build',28,'quiz',24],
+  'bach-khoa-tphcm':['🧰 Kỹ sư công trường','build',32],
+  'bach-khoa-ha-noi':['⚡ Mạch điện chạy thật','build',29,'nhanpham',21],
+  'kinh-te-tphcm':['📈 Bài toán lợi nhuận','collect',28,'tax',24],
+  'ngoai-thuong':['🤝 Mở cửa giao thương','auction',28,'travel',20],
+  'y-duoc-tphcm':['💊 Túi sơ cứu','rent',32,'quiz',22],
+  'quoc-gia-ha-noi':['📚 Giải nhanh đề khó','quiz',31,'chance',19],
+  'quoc-gia-tphcm':['🏫 Qua cổng làng đại học','own',22,'quiz',26],
+  'dh-can-tho':['🛶 Xuôi dòng Cửu Long','travel',30,'luck',19],
+  'dh-hue':['🏯 Dạo phố kinh thành','own',25,'nhanpham',21],
+  'dh-da-nang':['🌉 Qua cầu Rồng','travel',28,'start',18],
+  'fpt':['⌨️ Chạy bản build xanh','build',25,'luck',24],
+  'rmit':['🌏 Hộ chiếu toàn cầu','travel',29,'quiz',22],
+  'ton-duc-thang':['🏟️ Cú nước rút sân nhà','own',24,'doubles',22],
+  'su-pham-tphcm':['📝 Phấn trắng điểm mười','quiz',29,'tax',19],
+});
+const SKILL_CONDITIONS={
+  quiz:'trả lời đúng câu hỏi Cơ hội/Khí vận hoặc Rung chuông',
+  tax:'nộp thuế',chance:'rút thẻ Cơ hội',luck:'rút thẻ Khí vận',nhanpham:'rút thẻ Nhân phẩm',
+  start:'đi qua Trạm khởi hành',buy:'mua đất trống',own:'đáp ô đất của mình',
+  collect:'nhận tiền thuê',rent:'trả tiền thuê đất',travel:'dùng ô Du lịch',
+  doubles:'đổ xúc xắc đôi hợp lệ',build:'nâng nhà',auction:'thắng đấu giá đất trống'
+};
+function characterSkill(p){return Object.hasOwn(CHARACTER_SKILLS,p?.charId)?CHARACTER_SKILLS[p.charId]:null;}
+function skillPrizeText(v){return formatMoney(v,{state:{boardMode:BOARD_MODE}});}
+function characterSkillDescription(skill){
+  if(!skill)return '';
+  const [name,main,a,alt,b]=skill;
+  if(main==='levy')return 'Từ lượt thứ ba của bạn, mỗi lần kết thúc lượt có 20% cơ hội thu đúng 500.000₫ tiền game từ mỗi đối thủ có ít nhất 50 triệu. Tối đa 2 lần/ván.';
+  if(main==='rocket')return 'Lần vào tù đầu tiên khi có nhà đối thủ: nhắm ngẫu nhiên một ô có nhà. Lần thu thuê kế tiếp trên ô đó giảm 25%, tối đa 45 triệu. Không phá nhà. Tối đa một lần/ván.';
+  if(main==='escape')return alt?`Vào tù: thoát ngay, vẫn kết thúc lượt. Hoặc ${SKILL_CONDITIONS[alt]}: +${skillPrizeText(b)}. Chỉ tính điều kiện xảy ra trước, một lần/ván.`:'Vào tù: thoát ngay, vẫn kết thúc lượt. Một lần/ván.';
+  if(main==='share')return `${a?SKILL_CONDITIONS[a]:'Đi qua Trạm khởi hành'}: bạn và đối thủ ít tiền nhất mỗi người nhận 15 triệu. Một lần/ván.`;
+  return `${SKILL_CONDITIONS[main]}: +${skillPrizeText(a)}${alt?` hoặc ${SKILL_CONDITIONS[alt]}: +${skillPrizeText(b)} (điều kiện nào tới trước)`:''}. Một lần/ván.`;
+}
+function activeCharacterSkill(p,event,amount=Infinity){
+  if(game?.characterSkills!==1||game.winner!==null||!p||p.out)return false;
+  const s=characterSkill(p);if(!s||(['tax','rent','collect'].includes(event)&&!(amount>0)))return false;
+  const [name,main,a,alt,b]=s;
+  const used=p.skillUses||0;
+  if(used>=(main==='levy'?2:1))return false;
+  if(main==='rocket'||main==='levy'||(main==='escape'&&event==='jail')){
+    if(main==='escape'){p.jail=0;recordSkillUse(p,name,'thoát tù, không đi thêm lượt.');return true;}
+    if(main==='levy'){
+      if(event!=='turn_end')return false;
+      p.skillTurns=(p.skillTurns||0)+1;
+      const targets=game.players.filter(x=>x!==p&&!x.out&&x.cash>=50);
+      if(p.skillTurns<3||!targets.length||Math.random()>=.2)return false;
+      for(const x of targets)chargeCash(x,.5,'Phí vui Pikachu 500K');
+      p.cash+=.5*targets.length;
+      recordSkillUse(p,name,`thu 500.000₫ từ mỗi người trong ${targets.length} đối thủ.`);
+      return true;
+    }
+    if(event!=='jail')return false;
+    const targets=activeBoard().flatMap((t,i)=>t[1]==='property'&&game.houses[i]>0&&!game.mortgaged[i]&&game.owners[i]!=null&&game.players[game.owners[i]]!==p&&!game.players[game.owners[i]]?.out?[i]:[]);
+    if(!targets.length)return false;
+    const i=targets[Math.floor(Math.random()*targets.length)];
+    game.rocketHit={i,owner:game.owners[i]};
+    recordSkillUse(p,name,`nhắm ${assetName(i)}; lượt thu thuê kế tiếp giảm 25%, tối đa 45 triệu.`);
+    return true;
+  }
+  if(main==='share'){
+    if(event!==(a||'start'))return false;
+    const guest=game.players.filter(x=>x!==p&&!x.out).sort((x,y)=>x.cash-y.cash)[0];
+    if(!guest)return false;
+    p.cash+=15;guest.cash+=15;
+    recordSkillUse(p,name,`chia quà 15 triệu/người với ${guest.name}.`);
+    return true;
+  }
+  const bonus=event===main?a:event===alt?b:0;
+  if(!(bonus>0))return false;
+  const paid=['tax','rent'].includes(event)?Math.min(bonus,amount):bonus;
+  p.cash+=paid;
+  recordSkillUse(p,name,`nhận +${formatMoney(paid)}.`);
+  return true;
+}
+function recordSkillUse(p,name,result){
+  p.skillUses=(p.skillUses||0)+1;
+  game.lastCharacterSkill={seq:(game.lastCharacterSkill?.seq||0)+1,name,text:`${p.name} · ${name}: ${result}`};
+  log(game.lastCharacterSkill.text);
+}
+function rocketRentReduction(i,amount,state=game){
+  const hit=state?.rocketHit;
+  return hit?.i===i&&hit.owner===state?.owners[i]?Math.min(45,Math.floor(amount*.25)):0;
+}
+let lastCharacterSkillSeen=null;
+function renderCharacterSkillStatus(p){
+  const preview=$('#myCharacterSkill'),s=game.characterSkills===1&&characterSkill(p),notice=$('#characterSkillNotice');
+  preview.hidden=!s;
+  if(s){
+    const status=(p.skillUses||0)+'/'+(s[1]==='levy'?2:1);
+    const label=s[0]+' · '+status;
+    if(preview.textContent!==label)preview.textContent=label;
+    preview.onclick=()=>showModal(`<h2>${esc(s[0])}</h2><p>${esc(characterSkillDescription(s))}</p><p>Đã kích hoạt: ${status}</p>`);
+  }
+  const last=game.lastCharacterSkill,key=last&&game.historyId+':'+last.seq;
+  if(!key){notice.hidden=true;lastCharacterSkillSeen=null;return;}
+  if(key===lastCharacterSkillSeen)return;
+  lastCharacterSkillSeen=key;
+  notice.textContent=last.text;
+  notice.hidden=false;
+  clearTimeout(characterSkillNoticeTimer);
+  characterSkillNoticeTimer=setTimeout(()=>{notice.hidden=true;},6500);
+}
+let characterSkillNoticeTimer;
 /* Test fixtures are available only in started local games against a bot. */
 (function(){
   let panel=null,keyBuf='',lastKey=0,running=false;

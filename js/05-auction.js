@@ -93,6 +93,7 @@ function auctionContinue(){
       chargeCash(p,q.bid,'Thắng đấu giá '+assetName(q.tile));p.properties.push(q.tile);game.owners[q.tile]=q.leader;
       if(d[1]==='property'&&!usesLots()&&!usesColorSets()){game.subAreas=game.subAreas||{};game.subAreas[q.tile]=q.area??1}
       log(`${p.name} thắng đấu giá ${assetName(q.tile)} với ${formatMoney(q.bid)}${!usesLots()&&!usesColorSets()?` (${AREA_NAMES[q.area??1]})`:''}.`);sfx('buy');
+      if(d[1]==='property')activeCharacterSkill(p,'auction');
       updateMarketRent();
       if(d[1]==='property')checkRegionComboBonus(q.leader,d[3]);
     }else log('Không ai mua đất trong phiên đấu giá.');
@@ -107,6 +108,7 @@ function sendJail(pi){
   let p=game.players[pi];p.pos=boardSpecial('jail');p.jail=3;game.doubles=0;game.extraRoll=false;
   log(`${p.name} bị đưa vào tù tối đa 3 lượt: đổ đôi thì ra ngay, hết 3 lượt tự ra.`);
   toast('Áo sọc lên đồ. Kiến trong sân đang chờ bạn đếm.');sfx('jail');
+  activeCharacterSkill(p,'jail');
 }
 function payJail(fromNet=false){
   if(!game||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;

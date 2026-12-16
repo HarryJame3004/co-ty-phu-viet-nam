@@ -505,7 +505,7 @@ function colorPropertyRentText(i,state=game){
   const set=owner!=null&&colorSetOwned(tile[3],owner,state).length>=3;
   let quote=quoteRent(i,1,state?.houses?.[i]||0,{set,state});
   if(usesRentPhases(state))quote=rentWithCurrentEvent(quote,tile[1],state);
-  return formatMoney(quote,{state});
+  return formatMoney(quote-rocketRentReduction(i,quote,state),{state});
 }
 function quoteRent(i,area=1,level=0,{set=false,full=false,state=game}={}){
   if(usesColorSets(state)){

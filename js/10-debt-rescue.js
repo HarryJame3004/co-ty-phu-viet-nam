@@ -33,6 +33,7 @@ function bankSaleValue(i){return game.mortgaged[i]?0:Math.floor(landValue(i)/2);
 function removeBankLot(pi,i){
   const p=game.players[pi];
   p.properties=p.properties.filter(n=>n!==i);
+  if(game.rocketHit?.i===i)delete game.rocketHit;
   game.owners[i]=null;game.mortgaged[i]=false;game.houses[i]=0;
   if(game.subAreas)delete game.subAreas[i];
 }

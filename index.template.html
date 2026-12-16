@@ -102,6 +102,7 @@
       <button type="button" id="characterNext" class="character-arrow" aria-label="Nhân vật tiếp theo">›</button>
     </div>
     <div class="character-caption" aria-live="polite"><strong id="characterName"></strong><span id="characterIndex"></span><span id="characterAvailability"></span></div>
+    <p class="character-skill-card" id="characterPower" hidden><b id="characterPowerName"></b><span id="characterPowerText"></span></p>
     <button type="button" id="characterConfirm" class="primary lobby-big">Xác nhận nhân vật</button>
     <div id="characterReady" class="small waiting-ready" aria-live="polite"></div>
     <ul id="characterRoster" class="waiting-roster"></ul>
@@ -120,6 +121,8 @@
     <section class="card control-card">
       <div id="roomBar" class="room-bar hidden"></div>
       <div id="myBar" class="my-bar"></div>
+      <button type="button" id="myCharacterSkill" class="my-character-skill" hidden></button>
+      <div id="characterSkillNotice" class="character-skill-notice" role="status" hidden></div>
       <div id="myDebit" class="my-debit" role="status" hidden></div>
       <div id="bankruptcyNotice" class="bankruptcy-notice" role="status" hidden></div>
       <div class="status-row"><div class="status" id="status"></div><div class="dice" id="dice" aria-label="Kết quả xúc xắc"></div></div>

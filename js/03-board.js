@@ -184,6 +184,10 @@ function renderBoard(b,state=null){
     }
     let turnId=state&&state.started?state.players[state.turn]?.id:null;
     x.innerHTML=`${d[1]==='start'?'<div class="tileinner">':''}${!splits&&d[3]?'<div class="stripe"></div>':''}${d[1]==='gotojail'?'<svg viewBox="0 0 40 38" width="28" height="25" aria-label="Cảnh sát"><path d="M7 35V18a13 13 0 0 1 26 0v17" fill="#a94f35" stroke="#292d25" stroke-width="2"/><circle cx="20" cy="13" r="7" fill="#d7a77a" stroke="#292d25"/><path d="M10 10h20l-3-6H13z" fill="#53684a" stroke="#292d25"/><path d="M15 21v14m10-14v14" stroke="#f2dfbd" stroke-width="3"/></svg>':''}<div class="nm">${esc(label)}</div>${ownerBadge}<div class="price">${d[2]&&d[1]!=='tax'?formatMoney(d[2],{compact:true,state}):''}</div>${splits?`<div class="tile-lot-row" role="group" aria-label="Ba lô đất">${provinceLotPreview(i,state)}</div>` :owner?'':`<div class="owner">${own!=null?esc(state.players[own]?.name||'')+subTag:''}</div>`}<div class="houses">${buildingIcon(level)}</div>${glow}${(()=>{let here=state?state.players.filter(q=>!q.out&&q.pos===i):[];return `<div class="tokens" data-count="${here.length}">${here.map(q=>renderCharToken(q,q.id===turnId)).join('')}</div>`})()}${d[1]==='start'?'</div>':''}`;
+    if(state?.rocketHit?.i===i&&state.rocketHit.owner===own&&!state.mortgaged[i]){
+      const mark=el('span','rocket-skill-marker','🚀');mark.setAttribute('aria-hidden','true');x.append(mark);
+      x.title+=' · Tiền thuê giảm trong lần tới';
+    }
     if(state&&state.started&&state.players[state.turn]?.pos===i)x.classList.add('current');
     x.onclick=()=>showTileDetail(i,false);
     b.append(x);

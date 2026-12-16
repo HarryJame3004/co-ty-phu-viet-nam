@@ -1946,3 +1946,16 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
 .quiz-photo{margin:6px 0 8px;padding:0;border-radius:10px;overflow:hidden;background:#dce3d8}
 .quiz-photo img{width:100%;height:clamp(96px,22dvh,174px);display:block;object-fit:cover}
 .quiz-photo figcaption{padding:4px 7px;font-size:10px;background:#fffaf0}
+
+.character-skill-card:not([hidden]){
+  display:grid;gap:3px;margin:5px auto 8px;padding:8px 10px;width:min(100%,440px);
+  background:#fff3d6;color:#542e17;border:1px solid #c29b63;border-radius:10px;font-size:13px;line-height:1.4
+}
+.character-skill-card b{font-size:15px}
+.my-character-skill:not([hidden]){
+  display:block;width:100%;text-align:left;margin:3px 0;padding:4px 8px;min-height:30px;background:#fff3d6;color:#542e17;border-color:#c29b63;font-size:12px
+}
+.character-skill-notice:not([hidden]){
+  padding:5px 8px;margin:2px 0;background:#e6f4de;color:#204824;border-radius:7px;font-size:12px;font-weight:750
+}
+.tile .rocket-skill-marker{position:absolute;left:3px;top:3px;z-index:5;font-size:clamp(10px,3cqh,22px);line-height:1;pointer-events:none;filter:drop-shadow(0 1px 2px #461408)}

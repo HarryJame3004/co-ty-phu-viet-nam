@@ -22,7 +22,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     }
   }
   game={
-    boardMode:mode,settings:{auction:selectedAuction!==false},
+    boardMode:mode,characterSkills:usesRentPhases({boardMode:mode})?1:0,settings:{auction:selectedAuction!==false},
     players:ps,turn:0,owners:Array(len).fill(null),houses:Array(len).fill(0),mortgaged:Array(len).fill(false),
     subAreas:{},regionBonusClaimed:{},rentPhase:0,
     log:[],historyId:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),historySeq:0,round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,diceSeq:0,
@@ -170,6 +170,7 @@ function render(){
     myBar.innerHTML=`${renderCharAvatar(meNow,'sm')}<span class="my-bar-main"><b>${esc(meNow.name)} (bạn)</b><small>📍 ${esc(board[meNow.pos]?.[0]||'')} · 🏠 ${meNow.properties.length} đất</small></span><span class="my-cash">${startingCashLabel(meNow)}</span>`;
   }
   renderDebitUi(meNow);
+  renderCharacterSkillStatus(meNow);
   renderBankruptcyNotice();
   let tabPlayers=document.querySelector('.side-tabs [data-tab="players"]');
   if(tabPlayers)tabPlayers.textContent=`👥 Người ${game.players.length}`;
@@ -461,6 +462,7 @@ async function roll(fromNet=false){
     game.extraRoll=true;
     log(`${p.name} đổ xúc xắc đôi (${game.doubles}/3) — xử lý xong ô này được đổ tiếp một lượt.`);
   }
+  if(a===b)activeCharacterSkill(p,'doubles');
   await moveSteps(game.turn,a+b);
   if(game!==rollingGame)return;
   if(p.jail||p.out)game.extraRoll=false;
@@ -481,6 +483,7 @@ async function moveSteps(pi,count){
       let tetBonus=game.event==='tet'?50:0;
       let passAmt=game.pass+tetBonus;
       p.cash+=passAmt;
+      activeCharacterSkill(p,'start');
       log(`${p.name} qua Trạm khởi hành, nhận ${formatMoney(game.pass)}${tetBonus?` + ${formatMoney(tetBonus)} lì xì Tết`:''}.`);
       let living=game.players.filter(x=>!x.out),min=Math.min(...living.map(x=>x.cash));
       if(p.cash-passAmt===min){p.cash+=100;log(`Lội ngược dòng công khai: ${p.name} nhận trợ cấp ${formatMoney(100)}.`)}
@@ -534,9 +537,12 @@ async function land(pi,opts={}){
       }else{
         payRent(pi,own,rent,`${p.name} trả ${formatMoney(rent)} tiền thuê cho ${game.players[own].name}.`);
       }
-    }else log(`${p.name} ghé thăm ${d[0]}.`);
+    }else{
+      if(own===pi&&d[1]==='property'&&!game.mortgaged[p.pos])activeCharacterSkill(p,'own');
+      log(`${p.name} ghé thăm ${d[0]}.`);
+    }
   }else if(d[1]==='tax'){
-    chargeCash(p,d[2],'Thuế tài sản');game.jackpot=(game.jackpot||0)+d[2];
+    chargeCash(p,d[2],'Thuế tài sản');activeCharacterSkill(p,'tax',d[2]);game.jackpot=(game.jackpot||0)+d[2];
     log(`${p.name} nộp ${formatMoney(d[2])} vào Quỹ xóm (đang có ${formatMoney(game.jackpot)}).`);
     if(p.cash<0)resolveDebt(p);
   }else if(d[1]==='bell'){
@@ -560,6 +566,7 @@ async function land(pi,opts={}){
     if(prize)triggerConfettiEvent('fest');
     sfx('bonus');
   }else if(d[1]==='travel'){
+    activeCharacterSkill(p,'travel');
     game.phase='travel';
     log(`✈️ ${p.name} đáp ô Du lịch — được chọn bay tới ô bất kỳ trên bàn.`);
     toast('Ô Du lịch: chọn ô muốn tới!');
@@ -585,7 +592,17 @@ function rentFor(i,rollv){
 function payRent(from,to,amount,msg){
   const payer=game.players[from],owner=game.players[to];
   if(!payer||!owner||payer===owner||!Number.isFinite(amount)||amount<0)return;
+  const tile=payer.pos, kind=activeBoard()[tile]?.[1];
+  const cut=kind==='property'?rocketRentReduction(tile,amount):0;
+  if(cut){
+    delete game.rocketHit;
+    amount-=cut;
+    log(`🚀 ${assetName(tile)}: tiền thuê giảm ${formatMoney(cut)} trong lần này.`);
+    msg=`${payer.name} trả ${formatMoney(amount)} tiền thuê cho ${owner.name}.`;
+  }
   chargeCash(payer,amount,'Trả tiền thuê cho '+owner.name);owner.cash+=amount;
+  if(kind==='property')activeCharacterSkill(payer,'rent',amount);
+  activeCharacterSkill(owner,'collect',amount);
   sfx('cash');log(msg);
   if(payer.cash<0)resolveDebt(payer);
 }
@@ -645,6 +662,7 @@ function buy(doBuy,fromNet=false,subIdx=1){
     }else{
       log(`${p.name} mua ${d[0]} với giá ${formatMoney(price)}.`);
     }
+    if(d[1]==='property')activeCharacterSkill(p,'buy');
     updateMarketRent();
     stampBuy();moneyEffect(`−${formatMoney(price)}`);sfx('buy');
     if(d[1]==='property')checkRegionComboBonus(game.turn,d[3]);

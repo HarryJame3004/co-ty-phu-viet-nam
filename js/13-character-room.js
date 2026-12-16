@@ -117,6 +117,9 @@ function renderCharacterRoom(){
     portrait.style.setProperty('--character-color',charColor(ch));
   }
   set('characterName',ch?.name||'Không có nhân vật');
+  const power=characterSkill({charId:ch?.id});
+  $('#characterPower').hidden=!power;
+  if(power){set('characterPowerName',power[0]);set('characterPowerText',characterSkillDescription(power));}
   set('characterIndex',ch?(list.indexOf(ch)+1)+' / '+list.length:'');
   set('characterAvailability',owner?'Đã được '+owner.name+' chọn':ch&&pick===ch.id?'Đã xác nhận':ch?'Còn trống':'');
   $('#characterPrev').disabled=list.length<2;

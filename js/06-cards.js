@@ -319,6 +319,7 @@ async function moveTo(p,target){
   target=((target%len)+len)%len;
   if(target<p.pos){
     p.cash+=game.pass;
+    activeCharacterSkill(p,'start');
     log(`${p.name} đi qua Trạm, nhận ${formatMoney(game.pass)}.`);
     triggerConfettiEvent('fest');
   }
@@ -333,6 +334,7 @@ async function moveForwardSteps(p,steps){
   let len=boardLen();
   if(p.pos+steps>=len){
     p.cash+=game.pass;
+    activeCharacterSkill(p,'start');
     log(`${p.name} chạy qua Trạm, nhận ${formatMoney(game.pass)}.`);
     triggerConfettiEvent('fest');
   }
@@ -382,6 +384,7 @@ async function drawCard(type,pi,{quiz=false}={}){
     await delay(3400);
   }else await cardFlip(reveal.title,txt,art,p.name);
   if(game!==state||state.lastCard!==reveal||state.winner!==null)return;
+  if(!quiz)activeCharacterSkill(p,type);
   await fn(p,pi);
   if(game!==state)return;
   if(p.cash<0)resolveDebt(p);
@@ -407,6 +410,7 @@ function nextTurn(fromNet=false){
   if(!game||!game.started||game.pending||game.phase==='defeat'||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
   if(game.winner!==null){rankGame();return}
   const completed=game.phase==='done'&&!game.extraRoll;
+  if(completed)activeCharacterSkill(current(),'turn_end');
   if(current())current().noBuyTurn=false;
   let total=game.players.length,tries=0;
   do{
@@ -504,6 +508,7 @@ function build(i,fromNet=false){
     if(p.cash<cost)return toast('Không đủ tiền xây nhà.');
     chargeCash(p,cost,'Nâng nhà '+assetName(i));if(p.buildDiscount>0)p.buildDiscount--;
     game.houses[i]=next;
+    activeCharacterSkill(p,'build');
     log(`${p.name} nâng ${d[0]} lên ${LOT_BUILD_NAMES[next]} (${formatMoney(cost)}).`);
     sfx('buy');render();persist();return;
   }

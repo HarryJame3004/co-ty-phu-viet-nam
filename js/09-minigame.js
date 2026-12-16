@@ -207,6 +207,7 @@ function resolveQuizAnswer(pi,choice,timedOut=false){
   publishQuizResult(x,sec,[quizAttempt(pi,x,choice,ok,timedOut,ok?sec.reward:-sec.penalty)]);
   if(ok){
     p.cash+=sec.reward;
+    activeCharacterSkill(p,'quiz');
     p.quizWins=(p.quizWins||0)+1;
     let extra=(sec.diff===3);
     log(`✅ ${p.name} trả lời ĐÚNG (${sec.correctText})! Nhận +${formatMoney(sec.reward)}${extra?' + được thêm lượt đổ!':'.'}`);
@@ -510,7 +511,7 @@ function hostMinigamePending(q){
     x.attempts=x.attempts||[];
     const delta=ok?SPEED_QUIZ_REWARD:-SPEED_QUIZ_PENALTY;
     const p=game.players[idx];
-    if(delta<0)chargeCash(p,-delta,'Trả lời sai Rung chuông vàng');else p.cash+=delta;
+    if(delta<0)chargeCash(p,-delta,'Trả lời sai Rung chuông vàng');else{p.cash+=delta;activeCharacterSkill(p,'quiz');}
     x.attempts.push({...quizAttempt(idx,x,choice,ok,false,delta),playerId:p.id});
     if(ok){
       clearTimeout(hostMiniTimeout);hostMiniTimeout=null;

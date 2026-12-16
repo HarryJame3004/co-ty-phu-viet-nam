@@ -38,8 +38,8 @@ function botPendingAction(){
   }
   return false;
 }
-function botAct(){
-  if(!game||!game.started||game.winner!==null||online)return;
+async function botAct(){
+  if(!game||!game.started||game.skillWindow||game.winner!==null||online)return;
   let bi=botIdx(); if(bi<0)return;
   let bot=game.players[bi]; if(bot.out)return;
   if(game.pending){ botPendingAction(); return; }
@@ -57,7 +57,7 @@ function botAct(){
       if(d?.[1]!=='property'||level>=5||game.mortgaged[i])return false;
       return usesLots()?completeProvince(at,bi)&&lotsAt(at).every(n=>!game.mortgaged[n])&&bot.cash>provinceBuildCost(at,level+1)+160:ownsSet(bi,d[3])&&bot.cash>(usesColorSets()?provinceBuildCost(at,level+1)+160:housePrice(d[3])+300);
     });
-    if(buildable!=null && Math.random()<.8){ build(buildable,true); }
+    if(buildable!=null && Math.random()<.8){ await build(buildable,true); }
     return roll(true);
   }
   if(game.phase==='buy'){
@@ -87,7 +87,7 @@ function botAct(){
   }
 }
 function botNeedsAct(){
-  if(!game||!game.started||game.winner!==null||online)return false;
+  if(!game||!game.started||game.skillWindow||game.winner!==null||online)return false;
   let bi=botIdx(); if(bi<0||game.players[bi].out)return false;
   if(game.pending){
     let q=game.pending;
@@ -108,7 +108,7 @@ function scheduleBot(){
   if(sig===botSig&&botTimer)return;
   botSig=sig; clearTimeout(botTimer);
   let wait=q&&q.kind==='speed_quiz'?2600:750;
-  botTimer=setTimeout(()=>{ botTimer=null; botSig=''; try{botAct();}catch(err){console.error(err);} scheduleBot(); },wait);
+  botTimer=setTimeout(()=>{ botTimer=null; botSig=''; botAct().catch(console.error).finally(scheduleBot); },wait);
   /* Khóa nút của người chơi trong lúc bot đang xử lý (ván local). */
   if(!online && game.turn===botIdx() && !game.pending){
     let a=$('#actions'); if(a)a.innerHTML='<span class="small full">🤖 Bot đang đi lượt…</span>';

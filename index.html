@@ -1989,6 +1989,15 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
   padding:5px 8px;margin:2px 0;background:#e6f4de;color:#204824;border-radius:7px;font-size:12px;font-weight:750
 }
 .tile .rocket-skill-marker{position:absolute;left:3px;top:3px;z-index:5;font-size:clamp(10px,3cqh,22px);line-height:1;pointer-events:none;filter:drop-shadow(0 1px 2px #461408)}
+
+
+/* Shared view of a short character-skill decision. Only the designated player has buttons. */
+#skillV2Overlay{position:fixed;inset:0;z-index:14000;background:#041218af;display:grid;place-items:center;padding:14px}
+#skillV2Overlay[hidden]{display:none}
+#skillV2Overlay section{margin:0;width:min(100%,480px);max-height:85dvh;overflow:auto;border:1px solid #bde8cb;border-radius:18px;padding:18px;background:#112820;color:#f3fff7;box-shadow:0 12px 36px #0008}
+#skillV2Choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#skillV2Choices button{min-height:44px}
+#skillV2Title,#skillV2Detail{margin-block:0 10px}
 </style>
 </head>
 <body>
@@ -2135,6 +2144,9 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
   </aside>
 </main>
 
+<div id="skillV2Overlay" hidden><section role="dialog" aria-modal="true" aria-labelledby="skillV2Title">
+  <h2 id="skillV2Title"></h2><p id="skillV2Detail"></p><div id="skillV2Choices"></div><p id="skillV2Deadline" class="small"></p>
+</section></div>
 <div id="modal" class="modal hidden"><div id="dialog" class="dialog"></div></div>
 <dialog id="pendingBox" class="challenge-popup" aria-labelledby="challengeTitle">
   <header class="challenge-heading">
@@ -4819,7 +4831,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     }
   }
   game={
-    boardMode:mode,characterSkills:usesRentPhases({boardMode:mode})?1:0,settings:{auction:selectedAuction!==false},
+    boardMode:mode,characterSkills:usesRentPhases({boardMode:mode})?2:0,settings:{auction:selectedAuction!==false},
     players:ps,turn:0,owners:Array(len).fill(null),houses:Array(len).fill(0),mortgaged:Array(len).fill(false),
     subAreas:{},regionBonusClaimed:{},rentPhase:0,
     log:[],historyId:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),historySeq:0,round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,diceSeq:0,
@@ -4919,7 +4931,7 @@ function turnClockPulse(){
   }
   if(!seconds&&authority){
     const state=game,round=state.round;
-    if(state.pending||['rolling','card','starting_cash'].includes(state.phase)||state.auction?.kind==='debt'){
+    if(state.skillWindow||state.pending||['rolling','card','starting_cash'].includes(state.phase)||state.auction?.kind==='debt'){
       // Resolve already-started work with its own deadlines; don't skip a payment or a reveal.
     }else if(state.auction){
       state.auction.bidder=-1;
@@ -4937,6 +4949,7 @@ function turnClockPulse(){
 }
 
 function render(){
+  renderSkillV2Window();
   if(!game){turnClockPulse();return;}
   if(renderCharacterRoom()){turnClockPulse();return;}
   maybeStartDebtAuction();
@@ -5203,12 +5216,19 @@ function actions(){
 }
 
 function clearTile(){game.phase='done';render();persist();}
-function extraRoll(fromNet=false){
-  if(!game||game.phase!=='done'||!game.extraRoll||(online&&!fromNet&&!activeHuman()))return;
+async function extraRoll(fromNet=false){
+  if(!game||game.skillWindow||game.phase!=='done'||!game.extraRoll||(online&&!fromNet&&!activeHuman()))return;
   if(current().jail||current().out){game.extraRoll=false;render();persist();return}
+  const state=game,p=current();
+  if(state.characterSkills===2){
+    if(await skillV2AfterLand(state,p)||game!==state||current()!==p)return;
+    await skillV2Event('bonus',p,{dest:p.pos});
+    if(game!==state)return;
+    if(!game.extraRoll){render();persist();return;}
+  }
   game.extraRoll=false;game.phase='roll';
   log(`${current().name} đổ tiếp nhờ xúc xắc đôi.`);
-  render();persist();return roll(fromNet);
+  render();persist();return roll(fromNet,true);
 }
 function openTravelPicker(){
   if(!game||game.phase!=='travel'||!activeHuman())return;
@@ -5217,7 +5237,7 @@ function openTravelPicker(){
   showModal(`<h2>✈️ Du lịch — chọn ô muốn tới</h2><p class="small">Bay thẳng tới ô bất kỳ, ô đích xử lý như đáp bình thường (mua đất, trả thuê, rút thẻ, vào tù…).</p><div class="travel-grid">${btns}</div>`);
 }
 async function travelTo(i,fromNet=false){
-  if(!game||game.phase!=='travel'||(online&&!fromNet&&!activeHuman()))return;
+  if(!game||game.skillWindow||game.phase!=='travel'||(online&&!fromNet&&!activeHuman()))return;
   let board=activeBoard(),p=current();
   i=Number(i);
   if(!Number.isInteger(i)||i<0||i>=board.length||i===p.pos)return;
@@ -5230,14 +5250,18 @@ async function travelTo(i,fromNet=false){
   if(game!==travelGame)return;
   await land(game.turn,{viaTravel:true});
   if(game!==travelGame)return;
-  if(p.jail||p.out)game.extraRoll=false;
+  if(current()===p&&(p.jail||p.out))game.extraRoll=false;
   render();persist();
 }
-async function roll(fromNet=false){
-  if(!game||!game.started||game.phase!=='roll'||(online&&!fromNet&&!activeHuman()))return;
+async function roll(fromNet=false,bonusRoll=false){
+  if(!game||game.skillWindow||!game.started||game.phase!=='roll'||(online&&!fromNet&&!activeHuman()))return;
   const rollingGame=game;
   game.phase='rolling';render();persist();
   let p=current();
+  if(rollingGame.characterSkills===2){
+    await skillV2BeforeRoll(p,bonusRoll);
+    if(game!==rollingGame)return;
+  }
   game.dice=diceRoll();
   let [a,b]=game.dice;
   game.lastRoll=a+b;
@@ -5245,6 +5269,7 @@ async function roll(fromNet=false){
   game.diceSeq=(game.diceSeq||0)+1;render();persist();
   await delay(1900);
   if(game!==rollingGame)return;
+  const fromJail=p.jail>0;
   if(p.jail){
     if(a===b){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp ${a+b} ô.`);sfx('jail');}
     else{
@@ -5255,21 +5280,28 @@ async function roll(fromNet=false){
     }
   }else if(a===b){
     game.doubles++;
-    if(game.doubles>=3){log(`${p.name} đổ đôi 3 lần liên tiếp!`);sendJail(game.turn);clearTile();return}
-    game.extraRoll=true;
-    log(`${p.name} đổ xúc xắc đôi (${game.doubles}/3) — xử lý xong ô này được đổ tiếp một lượt.`);
+    if(game.doubles>=3){log(`${p.name} đổ đôi 3 lần liên tiếp!`);sendJail(game.turn);if(rollingGame.characterSkills===2)await skillV2FlushJail();if(game===rollingGame){game.phase='done';if(rollingGame.characterSkills!==2||!await skillV2FinishAction(rollingGame,p))clearTile();}return}
+    game.extraRoll=game.characterSkills!==2||!tsv2HasLock(game,p,'bonusLock');
+    if(!game.extraRoll)log(p.name+' đổ đôi, nhưng lượt đổ thêm bị khóa.');
+    if(game.extraRoll)log(`${p.name} đổ xúc xắc đôi (${game.doubles}/3) — xử lý xong ô này được đổ tiếp một lượt.`);
   }
   if(a===b)activeCharacterSkill(p,'doubles');
-  await moveSteps(game.turn,a+b);
+  await moveSteps(game.turn,a+b,{fromJail});
   if(game!==rollingGame)return;
-  if(p.jail||p.out)game.extraRoll=false;
+  if(current()===p&&(p.jail||p.out))game.extraRoll=false;
   render();
   persist();
 }
 function delay(ms){return new Promise(r=>setTimeout(r,ms))}
-async function moveSteps(pi,count){
+async function moveSteps(pi,count,opts={}){
   const movingGame=game;
   let p=game.players[pi],len=boardLen(),board=activeBoard();
+  let context=null;
+  if(movingGame.characterSkills===2){
+    context=await skillV2Landing(p,count,opts);
+    if(game!==movingGame)return;
+    count+=context.offset||0;
+  }
   for(let j=0;j<count;j++){
     p.pos=(p.pos+1)%len;
     if(game.event==='traffic'&&board[p.pos]?.[1]==='station'){
@@ -5290,7 +5322,12 @@ async function moveSteps(pi,count){
     render();sfx('step');await delay(80);
     if(game!==movingGame)return;
   }
+  if(context?.noBuy&&game.owners[p.pos]===null)p.noBuyTurn=true;
   await land(pi);
+  if(game===movingGame&&current()===p&&context&&!p.jail&&!p.out&&!['winner','defeat','travel'].includes(game.phase)){
+    movingGame.skillLanding={owner:p.id,round:movingGame.round,ctx:{...context,board:undefined}};
+    await skillV2AfterLand(movingGame,p);
+  }
 }
 
 async function land(pi,opts={}){
@@ -5354,6 +5391,8 @@ async function land(pi,opts={}){
     if(game!==landingGame)return;
   }else if(d[1]==='gotojail'){
     sendJail(pi);
+    if(landingGame.characterSkills===2)await skillV2FlushJail();
+    if(game!==landingGame)return;
   }else if(d[1]==='vacation'){
     let prize=game.jackpot||0;
     if(prize>0){game.jackpot=0;p.cash+=prize}
@@ -5365,6 +5404,11 @@ async function land(pi,opts={}){
   }else if(d[1]==='travel'){
     activeCharacterSkill(p,'travel');
     game.phase='travel';
+    if(landingGame.characterSkills===2){
+      const ctx=await skillV2Event('travel',p,{dest:p.pos});
+      if(game!==landingGame)return;
+      if(Number.isInteger(ctx?.travelTo)){await travelTo(ctx.travelTo,true);return;}
+    }
     log(`✈️ ${p.name} đáp ô Du lịch — được chọn bay tới ô bất kỳ trên bàn.`);
     toast('Ô Du lịch: chọn ô muốn tới!');
     sfx('bonus');
@@ -5375,6 +5419,7 @@ async function land(pi,opts={}){
   }else log(`${p.name} đến ${d[0]}.`);
   checkWinner();
   if(game.phase!=='buy'&&game.phase!=='auction'&&game.phase!=='pending'&&game.phase!=='travel'&&game.phase!=='winner')game.phase='done';
+  if(landingGame.characterSkills===2&&await skillV2FinishAction(landingGame,p))return;
   render();persist();
 }
 
@@ -5421,7 +5466,8 @@ function checkRegionComboBonus(pi,color){
   }
 }
 
-function buy(doBuy,fromNet=false,subIdx=1){
+async function buy(doBuy,fromNet=false,subIdx=1){
+  if(game?.skillWindow)return;
   if(!game||game.phase!=='buy'||(online&&!fromNet&&!activeHuman()))return;
   let board=activeBoard(),p=current(),i=p.pos,d=board[i];
   if(p.out)return;
@@ -5464,7 +5510,13 @@ function buy(doBuy,fromNet=false,subIdx=1){
     stampBuy();moneyEffect(`−${formatMoney(price)}`);sfx('buy');
     if(d[1]==='property')checkRegionComboBonus(game.turn,d[3]);
     closeModal();
-    game.phase='done';checkWinner();render();persist();
+    game.phase='done';checkWinner();
+    if(game.characterSkills===2){
+      const state=game;
+      if(d[1]==='property')await skillV2Event('buy',p,{asset:i,dest:i});
+      if(game===state&&current()===p)await skillV2AfterLand(state,p);
+    }
+    render();persist();
   }else{
     closeModal();
     if(auctionOn())startAuction();
@@ -5582,6 +5634,7 @@ function sendJail(pi){
   log(`${p.name} bị đưa vào tù tối đa 3 lượt: đổ đôi thì ra ngay, hết 3 lượt tự ra.`);
   toast('Áo sọc lên đồ. Kiến trong sân đang chờ bạn đếm.');sfx('jail');
   activeCharacterSkill(p,'jail');
+  if(game.characterSkills===2)game.skillJustJailed=p.id;
 }
 function payJail(fromNet=false){
   if(!game||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
@@ -5598,7 +5651,7 @@ function useJailCard(fromNet=false){
 async function jailRoll(fromNet=false){
   if(!game||game.phase!=='jail'||(online&&!fromNet&&!activeHuman()))return;
   let p=current();game.dice=diceRoll();render();await delay(300);
-  if(game.dice[0]===game.dice[1]){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp.`);await moveSteps(game.turn,game.dice[0]+game.dice[1]);}
+  if(game.dice[0]===game.dice[1]){p.jail=0;game.doubles=0;game.extraRoll=false;log(`${p.name} đổ đôi, ra tù và đi tiếp.`);await moveSteps(game.turn,game.dice[0]+game.dice[1],{fromJail:true});}
   else{p.jail--;if(p.jail<=0){p.jail=0;log(`${p.name} đã ở tù đủ 3 lượt, được ra tù.`)}else log(`${p.name} chưa đổ được đôi, còn tối đa ${p.jail} lượt trong tù.`);game.phase='done'}
   render();persist();
 }
@@ -5991,6 +6044,8 @@ async function drawCard(type,pi,{quiz=false}={}){
   if(!quiz)activeCharacterSkill(p,type);
   await fn(p,pi);
   if(game!==state)return;
+  if(state.characterSkills===2&&state.skillJustJailed)await skillV2FlushJail();
+  if(game!==state)return;
   if(p.cash<0)resolveDebt(p);
   sfx('cash');
   if(state.phase==='winner')return;
@@ -6010,11 +6065,20 @@ function checkWinner(){
   }
 }
 
-function nextTurn(fromNet=false){
-  if(!game||!game.started||game.pending||game.phase==='defeat'||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
+async function nextTurn(fromNet=false){
+  if(!game||game.skillWindow||!game.started||game.pending||game.phase==='defeat'||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
   if(game.winner!==null){rankGame();return}
   const completed=game.phase==='done'&&!game.extraRoll;
   if(completed)activeCharacterSkill(current(),'turn_end');
+  const advancingGame=game,previous=current();
+  if(advancingGame.characterSkills===2){
+    if(completed&&!turnClockExpired()){
+      if(!advancingGame.skillForceEndId&&await skillV2AfterLand(advancingGame,previous))return;
+      await skillV2Event('turnEnd',previous,{dest:previous.pos});
+    }
+    if(game!==advancingGame)return;
+    skillV2FinishTurn(advancingGame,previous);
+  }
   if(current())current().noBuyTurn=false;
   let total=game.players.length,tries=0;
   do{
@@ -6022,6 +6086,7 @@ function nextTurn(fromNet=false){
     let np=game.players[game.turn];
     if(!np.out&&np.skipTurns>0){
       np.skipTurns--;
+      if(game.characterSkills===2){skillV2BeginTurn(game,np);skillV2FinishTurn(game,np);}
       log(`⏭️ ${np.name} bị mất lượt (còn ${np.skipTurns} lượt nghỉ).`);
     }else if(!np.out){
       break;
@@ -6030,6 +6095,8 @@ function nextTurn(fromNet=false){
   }while(tries<total*4);
 
   game.round++;game.doubles=0;game.extraRoll=false;game.phase='roll';
+  if(game.characterSkills===2)delete game.skillLanding;
+  if(game.characterSkills===2)skillV2MaybeBegin(game,current());
   updateMarketRent();
   collectDueLoans(game.turn);
   if(game.eventRounds){game.eventRounds--;if(!game.eventRounds)game.event=null}
@@ -6052,6 +6119,8 @@ function nextTurn(fromNet=false){
     if(ev==='tet')triggerConfettiEvent('tet');
     game.eventRounds=1;
   }
+  if(game.characterSkills===2&&!game.pending)await skillV2Event('turnStart',current(),{dest:current().pos});
+  if(game!==advancingGame)return;
   if(completed&&game.round>=3&&game.round-(game.lastBellRound??-3)>=3&&
     !hasQueuedDebt()&&game.players.filter(p=>!p.out).length>=2&&Math.random()<.30){
     if(startSpeedQuiz({single:false,returnPhase:'roll'}))return;
@@ -6079,8 +6148,8 @@ function ownsSet(pi,color){
   if(getActiveMode()==='vn63')return ids.filter(i=>game.owners[i]===pi).length>=Math.min(3,ids.length);
   return ids.every(i=>game.owners[i]===pi);
 }
-function build(i,fromNet=false){
-  if(!game||!game.started||game.pending||game.trade||game.auction||game.phase==='defeat')return;
+async function build(i,fromNet=false){
+  if(!game||game.skillWindow||!game.started||game.pending||game.trade||game.auction||game.phase==='defeat')return;
   if(online&&!isHost){
     if(!activeHuman())return toast('Chưa đến lượt của bạn.');
     sendNet({type:'action',id:myId,action:'build',value:i});
@@ -6106,15 +6175,19 @@ function build(i,fromNet=false){
   if(usesColorSets()){
     if(d?.[1]!=='property'||game.owners[i]!==game.turn||game.mortgaged[i])return;
     if(!ownsSet(game.turn,d[3]))return toast('Cần sở hữu đủ 3 ô cùng màu chưa cầm cố.');
+    if(game.characterSkills===2&&tsv2BuildBlocked(game,p,i))return toast('Kỹ năng đang khóa nâng ô này.');
     const next=game.houses[i]+1;
     if(next>5)return toast('Đã có khách sạn.');
     const cost=Math.floor(provinceBuildCost(i,next)*(p.buildDiscount>0?.5:1));
     if(p.cash<cost)return toast('Không đủ tiền xây nhà.');
     chargeCash(p,cost,'Nâng nhà '+assetName(i));if(p.buildDiscount>0)p.buildDiscount--;
     game.houses[i]=next;
+    if(game.characterSkills===2)game.skillBuiltRound=game.round;
     activeCharacterSkill(p,'build');
     log(`${p.name} nâng ${d[0]} lên ${LOT_BUILD_NAMES[next]} (${formatMoney(cost)}).`);
-    sfx('buy');render();persist();return;
+    sfx('buy');
+    if(game.characterSkills===2)await skillV2Event('build',p,{asset:i,dest:i,level:next});
+    render();persist();return;
   }
   if(game.owners[i]!==game.turn)return toast('Bạn không sở hữu ô này.');
   if(game.mortgaged[i])return toast('Chuộc lại đất trước khi xây thêm.');
@@ -6155,7 +6228,7 @@ function mortgage(i,fromNet=false){
   }
   render();persist();
 }
-function tradeTurnOpen(){return !!game?.started&&!game.trade&&!game.pending&&!game.auction&&['roll','buy','done'].includes(game.phase);}
+function tradeTurnOpen(){return !!game?.started&&!game.skillWindow&&!game.trade&&!game.pending&&!game.auction&&['roll','buy','done'].includes(game.phase);}
 function tradableAssets(pi){
   return (game.players[pi]?.properties||[]).filter(id=>assetEntry(id)&&game.owners[id]===pi&&(!(usesLots()||usesColorSets())||game.houses[id]===0));
 }
@@ -6231,6 +6304,8 @@ function openOwnerTrade(id){
 }
 function startTradeOffer(from,to,give,want,cash){
   if(!tradeTurnOpen()||!validateTradeOffer(from,to,give,want,cash))return false;
+  if(game.characterSkills===2&&!tsv2TradeAllowed(game,game.players[from],game.players[to]?.id))return false;
+  if(game.characterSkills===2)tsv2TradeAllowed(game,game.players[from],game.players[to]?.id,true);
   const state=game,t={id:`${Date.now().toString(36)}-${++tradeSeq}`,from,to,give:[...give],want:[...want],cash,resumePhase:game.phase};
   game.trade=t;game.phase='trade';
   log(`${game.players[from].name} gửi đề nghị trao đổi cho ${game.players[to].name}.`);
@@ -6260,7 +6335,7 @@ function offerTrade(){
   }
   startTradeOffer(from,to,give,want,cash);
 }
-function answerTrade(ok,fromNetId=null){
+async function answerTrade(ok,fromNetId=null){
   if(!game?.trade)return;
   const t=game.trade;
   if(online&&!isHost){
@@ -6268,7 +6343,8 @@ function answerTrade(ok,fromNetId=null){
     return;
   }
   if(online&&game.players[t.to]?.id!==(fromNetId??myId))return;
-  if(ok===true&&validateTradeOffer(t.from,t.to,t.give,t.want,t.cash)){
+  const traded=ok===true&&validateTradeOffer(t.from,t.to,t.give,t.want,t.cash);
+  if(traded){
     const a=game.players[t.from],b=game.players[t.to];
     chargeCash(a,t.cash,'Bù tiền đổi đất cho '+b.name);b.cash+=t.cash;
     const give=new Set(t.give),want=new Set(t.want);
@@ -6283,7 +6359,9 @@ function answerTrade(ok,fromNetId=null){
     log('Trao đổi được chấp nhận. Đất và tiền đã chuyển.');
   }else log(ok?'Đề nghị không còn hợp lệ.':'Đề nghị trao đổi bị từ chối.');
   clearTimeout(tradeDecisionTimer);tradeDecisionTimer=null;
-  game.trade=null;game.phase=['roll','buy','done'].includes(t.resumePhase)?t.resumePhase:'done';render();persist();
+  game.trade=null;game.phase=['roll','buy','done'].includes(t.resumePhase)?t.resumePhase:'done';
+  if(traded&&game.characterSkills===2)await skillV2Event('trade',game.players[t.from],{other:t.to});
+  render();persist();
 }
 
 function saveScore(name,round){
@@ -6489,7 +6567,7 @@ function connect(code,host){
       sendNet({type:'hello',id:myId,name:myName,host:true,charId:selectedCharId});
     }else{
       setConnectingInfo(`Đã vào kênh phòng ${room}, đang chờ chủ phòng phản hồi…`);
-      const sendHello=()=>sendNet({type:'hello',id:myId,name:myName,host:false,charId:selectedCharId,characterSkills:1});
+      const sendHello=()=>sendNet({type:'hello',id:myId,name:myName,host:false,charId:selectedCharId,characterSkills:1,characterSkillsV2:2});
       sendHello();
       helloRetryTimer=setInterval(()=>{
         if(gotState||!isConnecting||ws!==sock||sock.readyState!==1){
@@ -6574,6 +6652,7 @@ function broadcastState(){
 function handleNet(q){
   if(q.type==='hello'){
     if(!isHost||!game||q.id===myId)return;
+    if(game.characterSkills===2&&q.characterSkillsV2!==2){sendNet({type:'join_rejected',to:q.id,reason:'Bạn cần tải lại trang để dùng bộ kỹ năng mới.'});return;}
     if(game.characterSkills===1&&q.characterSkills!==1){sendNet({type:'join_rejected',to:q.id,reason:'Bạn cần tải lại trang để dùng kỹ năng nhân vật trong phòng này.'});return;}
     let existing=game.players.find(p=>p.id===q.id);
     if(!existing){
@@ -6655,6 +6734,10 @@ function handleNet(q){
     rememberHistory(q.seq,q.entries);renderLog();
   }else if(q.type==='chat'){
     if(q.id!==myId)appendChat(q.name,q.text);
+  }else if(q.type==='skill_v2_action'&&isHost){
+    skillV2RequestAction(q.id);
+  }else if(q.type==='skill_v2_answer'&&isHost){
+    skillV2Reply(q.id,q.windowId,q.choice);
   }else if(q.type==='action'&&isHost){
     hostAction(q);
   }else if(q.type==='trade_offer'&&isHost){
@@ -6680,7 +6763,7 @@ function sendChat(text){
   appendChat(name,text);
 }
 function hostAction(q){
-  if(!isHost||!game||!game.started)return;
+  if(!isHost||!game||!game.started||game.skillWindow)return;
   if(startingCashWaiting()){
     if(q.action==='spinstart')settleStartingCashSpin(q.id,q.value);
     return;
@@ -8786,14 +8869,15 @@ function settleStartingCashSpin(playerId,token,automatic=false){
   const values=startingCashValues();
   setup.amount=values[Math.floor(Math.random()*values.length)];
   setup.automatic=automatic;
-  startingCashTimer=setTimeout(()=>{
+  startingCashTimer=setTimeout(async()=>{
     if(game!==state||state.startingCash!==setup||!startingCashWaiting()||setup.status!=='spinning')return;
     startingCashTimer=null;
     for(const p of state.players)p.cash=setup.amount;
     setup.status='done';
     state.phase='roll';
     log(`🎡 ${automatic?'Vòng quay tự động':(state.players.find(p=>p.id===setup.playerId)?.name||'Vòng quay')} chốt vốn: mỗi người bắt đầu với ${formatMoney(setup.amount)}.`);
-    render();persist();
+    if(state.characterSkills===2&&skillV2MaybeBegin(state,current()))await skillV2Event('turnStart',current(),{dest:current().pos});
+    if(game===state){render();persist();}
   },STARTING_CASH_SPIN_MS);
   render();persist();
 }
@@ -8895,8 +8979,8 @@ function botPendingAction(){
   }
   return false;
 }
-function botAct(){
-  if(!game||!game.started||game.winner!==null||online)return;
+async function botAct(){
+  if(!game||!game.started||game.skillWindow||game.winner!==null||online)return;
   let bi=botIdx(); if(bi<0)return;
   let bot=game.players[bi]; if(bot.out)return;
   if(game.pending){ botPendingAction(); return; }
@@ -8914,7 +8998,7 @@ function botAct(){
       if(d?.[1]!=='property'||level>=5||game.mortgaged[i])return false;
       return usesLots()?completeProvince(at,bi)&&lotsAt(at).every(n=>!game.mortgaged[n])&&bot.cash>provinceBuildCost(at,level+1)+160:ownsSet(bi,d[3])&&bot.cash>(usesColorSets()?provinceBuildCost(at,level+1)+160:housePrice(d[3])+300);
     });
-    if(buildable!=null && Math.random()<.8){ build(buildable,true); }
+    if(buildable!=null && Math.random()<.8){ await build(buildable,true); }
     return roll(true);
   }
   if(game.phase==='buy'){
@@ -8944,7 +9028,7 @@ function botAct(){
   }
 }
 function botNeedsAct(){
-  if(!game||!game.started||game.winner!==null||online)return false;
+  if(!game||!game.started||game.skillWindow||game.winner!==null||online)return false;
   let bi=botIdx(); if(bi<0||game.players[bi].out)return false;
   if(game.pending){
     let q=game.pending;
@@ -8965,7 +9049,7 @@ function scheduleBot(){
   if(sig===botSig&&botTimer)return;
   botSig=sig; clearTimeout(botTimer);
   let wait=q&&q.kind==='speed_quiz'?2600:750;
-  botTimer=setTimeout(()=>{ botTimer=null; botSig=''; try{botAct();}catch(err){console.error(err);} scheduleBot(); },wait);
+  botTimer=setTimeout(()=>{ botTimer=null; botSig=''; botAct().catch(console.error).finally(scheduleBot); },wait);
   /* Khóa nút của người chơi trong lúc bot đang xử lý (ván local). */
   if(!online && game.turn===botIdx() && !game.pending){
     let a=$('#actions'); if(a)a.innerHTML='<span class="small full">🤖 Bot đang đi lượt…</span>';
@@ -9359,9 +9443,11 @@ function renderCharacterRoom(){
     portrait.style.setProperty('--character-color',charColor(ch));
   }
   set('characterName',ch?.name||'Không có nhân vật');
-  const power=characterSkill({charId:ch?.id});
+  const newPower=(!game||practice||game.characterSkills===2)&&skillV2Info({charId:ch?.id});
+  const power=newPower||characterSkill({charId:ch?.id});
   $('#characterPower').hidden=!power;
-  if(power){set('characterPowerName',power[0]);set('characterPowerText',characterSkillDescription(power));}
+  if(newPower){set('characterPowerName',newPower.name);set('characterPowerText','Khi: '+newPower.activate+' Được: '+newPower.benefit+' Mất: '+newPower.drawback+' Hồi: '+(newPower.cooldown?newPower.cooldown+' lượt của mình.':'Không hồi; một lần/ván.'));}
+  else if(power){set('characterPowerName',power[0]);set('characterPowerText',characterSkillDescription(power));}
   set('characterIndex',ch?(list.indexOf(ch)+1)+' / '+list.length:'');
   set('characterAvailability',owner?'Đã được '+owner.name+' chọn':ch&&pick===ch.id?'Đã xác nhận':ch?'Còn trống':'');
   $('#characterPrev').disabled=list.length<2;
@@ -9594,6 +9680,7 @@ let lastCharacterSkillSeen=null;
 function renderCharacterSkillStatus(p){
   const preview=$('#myCharacterSkill'),s=game.characterSkills===1&&characterSkill(p),notice=$('#characterSkillNotice');
   preview.hidden=!s;
+  if(game.characterSkills===2)renderSkillV2Status(p);
   if(s){
     const status=(p.skillUses||0)+'/'+(s[1]==='levy'?2:1);
     const label=s[0]+' · '+status;
@@ -9610,6 +9697,917 @@ function renderCharacterSkillStatus(p){
   characterSkillNoticeTimer=setTimeout(()=>{notice.hidden=true;},6500);
 }
 let characterSkillNoticeTimer;
+// Version 2: descriptions and cooldowns for all currently playable characters.
+const TYPHOON_SKILLS_V2 = {
+  "bac-si-tu": {"number": 1, "name": "Chẩn đoán ngược", "role": "defense", "activate": "Vừa bị gắn dấu xấu lên quân.", "benefit": "Xóa dấu trước khi nó có hiệu lực.", "drawback": "Lượt kế nếu đổ đôi, không được đổ tiếp.", "cooldown": 4},
+  "co-gai-ao-dai": {"number": 2, "name": "Tung tà áo", "role": "defense", "activate": "Vừa bị một chiêu đẩy quân sau khi ô hiện tại đã xử lý.", "benefit": "Tung tà áo, quân đứng nguyên và không bị đẩy thêm bởi lần đó.", "drawback": "Lượt kế không được đổi ô đích bằng kỹ năng. Không che nhà.", "cooldown": 3},
+  "anh-nong-dan": {"number": 3, "name": "Vịt canh ao", "role": "defense", "activate": "Cuối lượt, chọn một nhà đã xây của mình.", "benefit": "Đặt vịt canh đúng nhà đó đến đầu lượt cá nhân kế; vịt chặn một cú hạ cấp, kể cả tên lửa giấy.", "drawback": "Không nâng nhà khi vịt đang canh. Chặn xong thì vịt biến mất.", "cooldown": 5},
+  "chu-cong-an": {"number": 4, "name": "Còi tắt turbo", "role": "attack", "activate": "Đối thủ vừa xong ô sau lần đổ đôi.", "benefit": "Thổi còi, cắt lượt đổ thêm; không tác động đến ô vừa đáp.", "drawback": "Lượt cá nhân kế tiếp của Pikachu cũng không có đổ thêm.", "cooldown": 5},
+  "ba-ban-tra-da": {"number": 5, "name": "Kéo rèm quán cóc", "role": "defense", "activate": "Cuối lượt, đang đứng trên đất của mình đã có nhà.", "benefit": "Rèm chặn đòn đầu tiên nhắm đẩy quân, khóa nâng hoặc hạ cấp căn nhà đó, rồi bung. Nếu không bị nhắm, rèm hết khi bắt đầu lượt cá nhân kế.", "drawback": "Trong lúc rèm còn, mọi dịch chuyển tự nguyện đều bị chặn; không dùng rèm để chống vào tù.", "cooldown": 5},
+  "anh-shipper": {"number": 6, "name": "Giao nhầm hẻm", "role": "mobility", "activate": "Trước khi đáp một ô đất, ô ngay sau đích cũng là đất thường hợp lệ.", "benefit": "Tiến một ô, bảng “Anh đứng bên kia đường” bật lên.", "drawback": "Bỏ lượt đổ thêm; không được đổi đích lần nữa.", "cooldown": 4},
+  "son-tung-m-tp": {"number": 7, "name": "Sân khấu mất điện", "role": "defense", "activate": "Một chiêu vừa nhắm đẩy quân mình, trước khi đổi chỗ.", "benefit": "Tắt đèn sân khấu một nhịp, bật lại quân vẫn đứng yên.", "drawback": "Không được dùng đổi điểm đáp bằng chiêu ở lượt kế; không che nhà.", "cooldown": 3},
+  "jack-j97": {"number": 8, "name": "Đom đóm bít giàn giáo", "role": "attack", "activate": "Cuối lượt, chọn một hoặc tối đa hai nhà cấp 1–4 của cùng một đối thủ, kề nhau trên cùng cạnh.", "benefit": "Đom đóm bít giàn giáo: chủ nhà không thể nâng các ô đã chọn trong lượt cá nhân kế của họ.", "drawback": "Chính mình cũng không được nâng bất kỳ nhà nào trong lượt cá nhân kế.", "cooldown": 5},
+  "k-icm": {"number": 9, "name": "Đổi beat giữa bàn", "role": "mobility", "activate": "Sau khi đổ thường, ô trước và sau đích đều hợp lệ.", "benefit": "Chuyển đích lùi 1 hoặc tiến 1, biết ô trước khi chốt.", "drawback": "Ô thay thế không được mua nếu đang trống.", "cooldown": 4},
+  "ronaldo": {"number": 10, "name": "SIUU chặn đà", "role": "attack", "activate": "Đổ đôi hợp lệ và đã xử lý ô đáp. Một đối thủ đứng trong phạm vi hai ô cùng cạnh, có đất thường hợp lệ ngay phía sau quân họ.", "benefit": "Dùng cú đổ thêm lấy một cú SIUU: đẩy quân đó lùi một ô. Ô mới chỉ đổi vị trí, không tính lượt đáp.", "drawback": "Bỏ cú đổ thêm ngay cả khi bị đỡ. Không đẩy quân ra/vào tù hay qua ô góc.", "cooldown": 5},
+  "messi": {"number": 11, "name": "Chuyền ngược", "role": "defense", "activate": "Khi bị nhắm kéo lùi, ô ngay trước mặt hợp lệ.", "benefit": "Đảo cú kéo thành tiến một ô sau khi ô hiện tại đã xử lý, không kích hoạt ô vừa tiến đến.", "drawback": "Bỏ mọi lượt đổ thêm còn lại.", "cooldown": 4},
+  "donald-trump": {"number": 12, "name": "Ruy băng khánh thành", "role": "defense", "activate": "Vừa xây hoặc nâng một nhà cấp 1–3.", "benefit": "Ruy băng che đúng nhà đó khỏi lần khóa nâng hoặc hạ cấp đầu tiên, tới đầu lượt cá nhân kế.", "drawback": "Không nâng tiếp nhà được che trong lượt hiện tại. Khách sạn không đủ điều kiện đặt ruy băng mới.", "cooldown": 5},
+  "vladimir-putin": {"number": 13, "name": "Tên lửa giấy phá khách sạn", "role": "attack", "activate": "Vừa bị đưa vào tù, tiền thuê đã vào pha ×2 trở lên và có ít nhất một nhà địch từ cấp 2 chưa cầm cố.", "benefit": "Tên lửa giấy chọn ngẫu nhiên một nhà trong nhóm hợp lệ, ưu tiên nhóm khách sạn nếu có. Chủ nhà có cửa sổ dùng khiên hợp lệ. Không chặn được thì nhà đó tụt thẳng xuống Nhà cấp 1, kể cả từ khách sạn; đất giữ nguyên chủ.", "drawback": "Tối đa một phát mỗi ván và chỉ trúng một nhà. Bị chặn vẫn mất phát. Putin vẫn ở tù và kết thúc lượt ngay, không ghép thoát tù.", "cooldown": 0},
+  "elon-musk": {"number": 14, "name": "Đáp nhầm bãi đỗ", "role": "mobility", "activate": "Đáp ô Du lịch và có ít nhất hai ô đất trống hợp lệ để đi theo luật Du lịch.", "benefit": "Bàn rút hai ô trống; chọn một để đáp. Không bị skill đẩy thêm trong lượt đáp này.", "drawback": "Đổi quyền chọn tự do lấy hai lựa chọn ngẫu nhiên. Vẫn xử lý đất vừa tới; không đổi lại nếu rút trúng chỗ không thích.", "cooldown": 6},
+  "mark-zuckerberg": {"number": 15, "name": "Chặn lời mời", "role": "defense", "activate": "Đối thủ vừa dùng chiêu khóa gửi lời mời đổi nhắm vào mình.", "benefit": "Chặn đúng dấu khóa đó. Giao dịch chỉ diễn ra nếu bên kia chấp nhận theo luật thường.", "drawback": "Ở lượt kế, chỉ được gửi một lời mời trao đổi; không khóa lượt hay chặn yêu cầu ngoài kỹ năng.", "cooldown": 4},
+  "jeff-bezos": {"number": 16, "name": "Thùng giấy chặn cửa", "role": "attack", "activate": "Vừa mua đất.", "benefit": "Thùng to đùng đặt cạnh một nhà đối thủ cùng cạnh bàn: họ không đặt được khiên mới trên ô đó tới đầu lượt sau của bạn.", "drawback": "Không phá khiên có sẵn; nhà bạn vừa mua cũng không được dựng khiên trong thời gian đó.", "cooldown": 4},
+  "jensen-huang": {"number": 17, "name": "Quạt tản hiệu ứng", "role": "defense", "activate": "Một trong các nhà của bạn có dấu khóa nâng hoặc dấu cấm đặt khiên chưa hết hạn, và bạn chưa nâng nhà lượt này.", "benefit": "Quạt một dấu do bạn chọn; các dấu ở ô khác giữ nguyên.", "drawback": "Tự bỏ quyền nâng tất cả nhà trong phần còn lại của lượt hiện tại, nên không gỡ khóa để lập tức bơm cấp.", "cooldown": 4},
+  "max-verstappen": {"number": 18, "name": "Pit stop lắp chảo", "role": "mobility", "activate": "Đổ 9–12, có đất hợp lệ ngay trước đích.", "benefit": "Phanh sớm một ô; lốp biến thành bốn cái chảo.", "drawback": "Bỏ lượt đổ thêm, và lượt kế không được đổi điểm dừng.", "cooldown": 4},
+  "enzo-fernandez": {"number": 19, "name": "Hàng rào dép tổ ong", "role": "attack", "activate": "Sau khi xử lý ô đáp thường, có một quân đối thủ đứng ngay trước bạn cùng cạnh và phía trước quân đó là đất thường hợp lệ.", "benefit": "Hàng rào dép tổ ong đẩy quân đó tiến một ô. Không xử lý ô mới.", "drawback": "Chỉ nhắm quân liền kề; lượt bạn kế không được chỉnh bước bằng chiêu.", "cooldown": 5},
+  "lewis-hamilton": {"number": 20, "name": "Pit crew ôm cúp", "role": "defense", "activate": "Vừa đi qua Trạm bằng đổ thường và có nhà cấp 2 trở lên.", "benefit": "Chọn đúng một nhà để khỏi bị hạ cấp một lần trước lượt kế.", "drawback": "Bỏ lượt đổ thêm nếu đang có; không đổi nhà đã chọn.", "cooldown": 5},
+  "quang-linh-vlogs": {"number": 21, "name": "Hàng rào cây biết cúi", "role": "defense", "activate": "Cuối lượt, có hai nhà cùng màu trên cùng một cạnh.", "benefit": "Dựng rào chung tới đầu lượt mình kế; chặn một đòn hạ cấp vào bất kỳ nhà nào trong hai.", "drawback": "Cú đỡ đầu tháo cả rào; không nâng hai nhà trong khi rào còn.", "cooldown": 6},
+  "lam-vlog": {"number": 22, "name": "Camera quay lộ bài", "role": "trick", "activate": "Cuối lượt, có hai nhà cùng cạnh còn nguyên cấp.", "benefit": "Chọn một nhà có camera thật, nhà kia đặt mô hình giả. Đòn khóa nâng đầu tiên nhắm camera thật bị chặn, rồi cả hai biển lật công khai.", "drawback": "Nhắm trúng camera giả thì khóa nâng chạy bình thường, cả hai biển vẫn biến mất. Camera không chặn hạ cấp.", "cooldown": 5},
+  "hang-du-muc": {"number": 23, "name": "Dời sạp giữa phố", "role": "mobility", "activate": "Ô liền trước đích là đất hợp lệ.", "benefit": "Tấp sạp lùi 1 ô để tự chọn thế đứng.", "drawback": "Không mua được ô mới nếu trống; không dời sạp lần nữa.", "cooldown": 3},
+  "binh-gold": {"number": 24, "name": "Loa rè đè ruy băng", "role": "attack", "activate": "Cuối lượt, có một công trình của đối thủ và có một công trình của mình cùng cấp.", "benefit": "Loa rè ngăn dựng khiên mới trên đúng nhà đối thủ trong lượt kế của chủ. Khiên sẵn có vẫn hiệu lực.", "drawback": "Công trình cùng cấp của mình cũng mất quyền dựng khiên tới hết lượt mình kế.", "cooldown": 5},
+  "kylian-mbappe": {"number": 25, "name": "Đổi giày bứt tốc", "role": "mobility", "activate": "Đổ 5–8, không phải đôi, ô liền sau hợp lệ.", "benefit": "Tiến 1 ô với cảnh giày bay ra sau.", "drawback": "Chốt một lần, không được kết hợp đường tắt khác trong lượt.", "cooldown": 4},
+  "luka-modric": {"number": 26, "name": "Bẻ đường chuyền", "role": "defense", "activate": "Đòn khóa nâng hoặc khóa khiên nhắm ít nhất hai ô nhà của bạn cùng lúc.", "benefit": "Bỏ một ô do bạn chọn khỏi danh sách mục tiêu.", "drawback": "Các ô còn lại chịu nguyên đòn; không chặn được đòn đơn. Lượt cá nhân kế không có đổ thêm.", "cooldown": 4},
+  "neymar": {"number": 27, "name": "Lăn khỏi vạch", "role": "defense", "activate": "Vừa bị nhắm đẩy tiến một ô, ô liền sau lưng mình là đất thường hợp lệ.", "benefit": "Thay cú đẩy tiến bằng lùi một ô theo màn lăn. Ô mới không xử lý.", "drawback": "Mất quyền đổ thêm kế tiếp trong lượt của mình có quyền đổ thêm; dấu hết sau lượt cá nhân kế nếu không có đôi.", "cooldown": 4},
+  "haaland": {"number": 28, "name": "Sút bay biển nâng cấp", "role": "attack", "activate": "Vừa đáp một nhà cấp 2–4 của đối thủ và đã xử lý ô.", "benefit": "Biển nâng cấp bay khỏi nhà đó, khóa nâng đúng lượt kế của chủ.", "drawback": "Chính mình không nâng trong lượt cá nhân kế. Không phá nhà.", "cooldown": 5},
+  "lamine-yamal": {"number": 29, "name": "Mượn áo dự bị", "role": "defense", "activate": "Bạn có tối đa một công trình và vừa bị đẩy hoặc khóa nâng.", "benefit": "Chặn một trong hai loại đòn ở đúng mục tiêu của bạn.", "drawback": "Lượt sau không đổi ô đích; không đỡ được đòn hạ cấp.", "cooldown": 5},
+  "taylor-swift": {"number": 30, "name": "Vòng tay giữ chỗ", "role": "defense", "activate": "Đầu lượt, một người chơi khác đồng ý đeo vòng cùng bạn.", "benefit": "Tới đầu lượt kế của bạn, ai trong hai người bị đẩy trước thì được giữ nguyên chỗ.", "drawback": "Chặn xong cả hai vòng cùng biến mất. Bạn không được dùng đổi ô đích trong lúc còn đeo vòng.", "cooldown": 5},
+  "mrbeast": {"number": 31, "name": "Hai hộp một lá chắn", "role": "trick", "activate": "Cuối lượt, chủ nhà khác đồng ý chơi và có hai nhà mình có thể chọn.", "benefit": "Khách mở hộp kín, kết quả cho một nhà của bạn: có khiên, hoặc bị khóa nâng tạm trước lượt kế.", "drawback": "Có thể tự khóa nhà mình; không ép khách chịu hiệu ứng.", "cooldown": 5},
+  "bill-gates": {"number": 32, "name": "Sao lưu công trình", "role": "defense", "activate": "Cuối lượt, chọn một nhà cấp 2 trở lên đã có một dấu khóa tạm.", "benefit": "Sao lưu tháo một dấu khóa nâng hoặc khóa khiên đã chọn. Không phục hồi cấp nhà đã mất.", "drawback": "Nhà vừa sao lưu không được nâng trong lượt cá nhân kế.", "cooldown": 5},
+  "steve-jobs": {"number": 33, "name": "One more cái nắp", "role": "attack", "activate": "Bắt đầu lượt, có đúng một trong hai dấu bất lợi trên mình: khóa nâng nhà hoặc khóa đổi ô đích.", "benefit": "Gỡ dấu hiện tại bằng màn ‘one more thing’.", "drawback": "Nhận loại khóa còn lại thay cho dấu vừa gỡ trong lượt hiện tại; không dùng nếu đã dính cả hai.", "cooldown": 5},
+  "albert-einstein": {"number": 34, "name": "Dấu ngoặc đảo hướng", "role": "defense", "activate": "Sắp bị đẩy một ô, ô đúng hướng ngược lại vẫn là đất thường hợp lệ.", "benefit": "Đảo hướng cú đẩy, không xử lý ô mới.", "drawback": "Chỉ đảo được đòn một ô và mất đổ thêm trong lượt cá nhân kế; không đổi được ô Đến tù hay qua góc.", "cooldown": 4},
+  "michael-jackson": {"number": 35, "name": "Moonwalk khỏi camera", "role": "mobility", "activate": "Ô trước đích là đất hợp lệ.", "benefit": "Lùi 1 ô bằng moonwalk, xử lý ô mới.", "drawback": "Không mua được ô mới nếu trống; không tiến bù.", "cooldown": 3},
+  "jackie-chan": {"number": 36, "name": "Chui song sắt mắc cái nón", "role": "defense", "activate": "Vừa vào tù và chưa bắt đầu lượt bị giam tiếp theo.", "benefit": "Chui song sắt thoát tù tại chỗ.", "drawback": "Kết thúc lượt ngay, không đi thêm; lần giam kế tiếp phải xử lý theo luật thường trong ít nhất 6 lượt hồi chiêu.", "cooldown": 6},
+  "chau-tinh-tri": {"number": 37, "name": "Diễn viên đóng thế", "role": "defense", "activate": "Đòn chủ động nhắm nhà của bạn, và có một nhà khác của bạn cùng cấp, cùng cạnh.", "benefit": "Chuyển đúng đòn đó sang nhà thế thân.", "drawback": "Nhà thế thân vẫn chịu đầy đủ đòn. Không dùng với cú bắn ngẫu nhiên của Putin.", "cooldown": 5},
+  "den-vau": {"number": 38, "name": "Khóa cửa đi về nhà", "role": "defense", "activate": "Đang đứng trên đất mình đã xây.", "benefit": "Chặn một khóa nâng tới đầu lượt sau, treo bảng đi vắng.", "drawback": "Bạn cũng không được nâng trên ô đó trong phần còn lại của lượt hiện tại.", "cooldown": 4},
+  "hieuthuhai": {"number": 39, "name": "Cướp mic giữa lượt", "role": "attack", "activate": "Đối thủ vừa chốt dùng chiêu đổi điểm đáp, quân chưa di chuyển theo đích mới.", "benefit": "Cướp mic, buộc họ đáp ô gốc theo số đã đổ.", "drawback": "Lượt cá nhân kế của bạn cũng không được đổi điểm đáp bằng chiêu. Không chặn được phản ứng đỡ đòn.", "cooldown": 5},
+  "do-mixi": {"number": 40, "name": "Anh em dựng khiên", "role": "defense", "activate": "Cuối lượt, có một bạn đồng ý; hai bên mỗi người chọn một nhà.", "benefit": "Hai nhà dùng chung một khiên tới đầu lượt sau của người dùng: cú hạ cấp đầu tiên nhắm một trong hai bị chặn.", "drawback": "Khiên vỡ ở cả hai nhà sau một cú; không nâng hai ô trong thời gian có khiên.", "cooldown": 6},
+  "pewpew": {"number": 41, "name": "Bánh mì chống khóa", "role": "defense", "activate": "Nhà cấp 1–2 vừa bị nhắm khóa nâng.", "benefit": "Bánh mì giòn vỡ, khóa bật ngược ra khỏi nhà.", "drawback": "Lượt tới không đổi đường bằng chiêu; không đỡ được hạ cấp.", "cooldown": 4},
+  "viruss": {"number": 42, "name": "Tiếng mèo vào nhầm hàng", "role": "trick", "activate": "Trước khi đáp, nếu cả hai ô cạnh đích đều hợp lệ.", "benefit": "Rủ một người chọn kín tiến/lùi. Trùng nhau thì bạn đổi đích theo hướng đó.", "drawback": "Không trùng vẫn tiêu chiêu, giữ đích gốc; khách không bị dịch chuyển.", "cooldown": 4},
+  "lamborghini": {"number": 43, "name": "Kim tuyến phủ bánh", "role": "mobility", "activate": "Đổ 8–12, ô sau đích hợp lệ.", "benefit": "Tiến 1 ô, vệt kim tuyến chỉ rõ đường mới.", "drawback": "Bỏ đổ thêm và không thể đổi lại đích.", "cooldown": 4},
+  "ferrari": {"number": 44, "name": "Lốp đỏ chống trượt", "role": "defense", "activate": "Vừa bị đẩy lùi khỏi đất đang đứng.", "benefit": "Cắm lốp đứng nguyên, chặn đúng một cú đẩy.", "drawback": "Lượt kế không chủ động chỉnh bước; không che nhà.", "cooldown": 3},
+  "bugatti": {"number": 45, "name": "Turbo tiếng vịt", "role": "mobility", "activate": "Trước khi đổ chính, không bị giam.", "benefit": "Bật turbo tiếng vịt. Tổng đổ lẻ và ô liền sau đích hợp lệ thì tự tiến thêm một ô.", "drawback": "Số chẵn hoặc ô không hợp lệ vẫn mất chiêu. Không được đổi ý sau khi thấy số.", "cooldown": 4},
+  "mclaren": {"number": 46, "name": "Pit crew che nhà", "role": "defense", "activate": "Cuối lượt, có một nhà thuộc cấp 2–4 hoặc khách sạn.", "benefit": "Chọn đúng một nhà để chặn một lần hạ cấp tới đầu lượt cá nhân kế, kể cả tên lửa giấy.", "drawback": "Không được nâng nhà đang che; nếu che khách sạn thì không thể dùng khiên để bảo vệ nhà khác cùng lúc.", "cooldown": 5},
+  "porsche": {"number": 47, "name": "Đỗ xéo hai chỗ", "role": "mobility", "activate": "Hai ô trước đích đều là đất hợp lệ.", "benefit": "Được lùi hai ô, khuôn đỗ hiện cả đường.", "drawback": "Mất quyền đổ thêm; không mua được ô mới nếu trống.", "cooldown": 5},
+  "koenigsegg": {"number": 48, "name": "Khói turbo che gương", "role": "attack", "activate": "Sau đổ đôi hợp lệ, còn lượt đổ thêm.", "benefit": "Đổi lượt thêm lấy một đòn chặn dịch chuyển chủ động của đối thủ trong lượt kế của họ.", "drawback": "Bạn kết thúc lượt ngay; không chặn skill thủ giữ vị trí.", "cooldown": 5},
+  "pagani": {"number": 49, "name": "Mái phủ sơn ướt", "role": "defense", "activate": "Mới nâng một nhà cấp 2–4.", "benefit": "Chống một đòn khóa nâng tới lượt mình sau.", "drawback": "Ô đang sơn không nâng tiếp trong lượt hiện tại, không đặt thêm khiên.", "cooldown": 4},
+  "aston-martin": {"number": 50, "name": "Tàng hình mà bật còi", "role": "mobility", "activate": "Trước khi đáp, sau đích có đất hợp lệ.", "benefit": "Tiến một ô và không bị đẩy tiếp trong chính lượt này.", "drawback": "Hết lượt là mất tàng hình; bỏ lượt đổ thêm.", "cooldown": 5},
+  "rolls-royce": {"number": 51, "name": "Thảm đỏ chắn nhà", "role": "defense", "activate": "Vừa bị nhắm hạ cấp một công trình, trước khi đòn vào.", "benefit": "Tung thảm đỏ đỡ một cú, kể cả tên lửa giấy.", "drawback": "Lượt cá nhân kế không nâng đúng căn nhà vừa cứu, không bảo vệ quân hay nhà thứ hai.", "cooldown": 5},
+  "bentley": {"number": 52, "name": "Chở ly trà không đổ", "role": "defense", "activate": "Vừa bị gắn dấu không cho chỉnh bước ở lượt kế.", "benefit": "Gỡ đúng dấu ghim đó.", "drawback": "Đổi lại, bỏ đổ thêm nếu đổ đôi ở lượt kế.", "cooldown": 4},
+  "vgu": {"number": 53, "name": "Robot nhận nhầm tầng", "role": "defense", "activate": "Nhà mình vừa bị nhắm khóa nâng.", "benefit": "Robot bê biển khóa đi ngay.", "drawback": "Lượt đó giữ đích gốc, không chỉnh bước.", "cooldown": 4},
+  "bach-khoa-tphcm": {"number": 54, "name": "Cầu mô hình chịu đúng một quân", "role": "mobility", "activate": "Đích và hai ô sau đều hợp lệ.", "benefit": "Chọn tiến 1 hoặc 2, dựng cầu bay qua ô trung gian.", "drawback": "Bỏ lượt đổ thêm; mọi ô góc cấm bắc cầu.", "cooldown": 6},
+  "bach-khoa-ha-noi": {"number": 55, "name": "Cúp cầu dao", "role": "defense", "activate": "Nhà mình vừa bị khóa nâng hoặc khóa đặt khiên.", "benefit": "Gỡ một khóa trên nhà đã chọn.", "drawback": "Chuyển khóa sang một nhà khác của mình cùng loại; nếu không có nhà thứ hai thì không dùng được.", "cooldown": 4},
+  "kinh-te-tphcm": {"number": 56, "name": "Đóng dấu nghỉ giao dịch", "role": "attack", "activate": "Vừa kết thúc một giao dịch đổi.", "benefit": "Một đối thủ không gửi lời mời đổi mới trong lượt kế của họ; vẫn được nhận lời mời và giải cứu nợ.", "drawback": "Lượt mình kế cũng không gửi đề nghị mới.", "cooldown": 5},
+  "ngoai-thuong": {"number": 57, "name": "Cửa khẩu hai chiều", "role": "defense", "activate": "Đến lượt mình, đang có dấu cấm gửi lời mời đổi; một người đã chủ động đồng ý nhận lời mời ngoại lệ.", "benefit": "Được mở một đề nghị trao đổi với đúng người đó; họ vẫn có quyền từ chối đề nghị cuối.", "drawback": "Không gửi lời mời khác trong lượt và không gỡ khóa cho hành động khác.", "cooldown": 4},
+  "y-duoc-tphcm": {"number": 58, "name": "Băng bó công trình", "role": "defense", "activate": "Nhà mình vừa bị khóa nâng.", "benefit": "Gỡ khóa và tránh bị khóa nâng lần nữa tới lượt kế.", "drawback": "Không hồi nhà bị hạ cấp và không bảo vệ quân.", "cooldown": 5},
+  "quoc-gia-ha-noi": {"number": 59, "name": "Đổi đề ngay giờ G", "role": "defense", "activate": "Đầu lượt, đang có dấu cấm đổi điểm đáp.", "benefit": "Bỏ dấu để có thể nhận quyền đổi điểm đáp từ lá bài hoặc luật bàn nếu đủ điều kiện.", "drawback": "Không tự tạo quyền đổi ô mới và bỏ mọi cú đổ thêm trong lượt này.", "cooldown": 4},
+  "quoc-gia-tphcm": {"number": 60, "name": "Xe buýt đi nhầm khoa", "role": "mobility", "activate": "Sau đổ, ô trước đích hợp lệ.", "benefit": "Xuống bến sớm một ô với cảnh xe đóng cửa nhầm khoa.", "drawback": "Bỏ đổ thêm; không mua được ô mới nếu trống.", "cooldown": 4},
+  "dh-can-tho": {"number": 61, "name": "Ghe nối đuôi", "role": "defense", "activate": "Cuối lượt, mỗi bên có một nhà và một người khác tự nguyện nối ghe.", "benefit": "Nối hai nhà tới đầu lượt mình kế; chặn đúng cú khóa nâng đầu tiên vào một trong hai.", "drawback": "Dây mất ở cả hai sau lần đầu; hai nhà không được nâng khi còn nối, và dây không đỡ hạ cấp.", "cooldown": 5},
+  "dh-hue": {"number": 62, "name": "Cổng phụ khóa một nhịp", "role": "defense", "activate": "Sắp bị ép đổi vị trí khi đứng trên đất của mình.", "benefit": "Đóng cổng giữ nguyên quân.", "drawback": "Không bảo vệ cấp nhà; lượt tới không dùng đường tắt.", "cooldown": 3},
+  "dh-da-nang": {"number": 63, "name": "Cầu Rồng phun bọt", "role": "attack", "activate": "Qua Trạm bằng lần đổ đôi hợp lệ.", "benefit": "Phun bọt vào một quân đối thủ, lượt họ kế không cộng bước tiến bằng skill.", "drawback": "Bạn bỏ lượt đổ thêm; họ vẫn đi đủ bước gốc.", "cooldown": 5},
+  "fpt": {"number": 64, "name": "Tắt bật lại", "role": "defense", "activate": "Đầu lượt, có một dấu bất lợi chưa chạy trên mình: khóa đổi ô hoặc khóa gửi lời mời trao đổi.", "benefit": "Gỡ đúng một dấu trước khi nó có tác dụng.", "drawback": "Dấu có lợi cá nhân chưa dùng cũng bị xóa nếu có; đổ đôi ở lượt này không được đổ thêm.", "cooldown": 5},
+  "rmit": {"number": 65, "name": "Hai biển một ngã rẽ", "role": "trick", "activate": "Sau đổ có ô phụ hợp lệ và một người đồng ý chơi.", "benefit": "Hai người chọn kín biển gốc/phụ. Cả hai chọn phụ thì đổi đích.", "drawback": "Chọn lệch thì mất chiêu giữ đích gốc; khách không bị dịch chuyển.", "cooldown": 4},
+  "ton-duc-thang": {"number": 66, "name": "Tiếp sức quên gậy", "role": "mobility", "activate": "Đất nhà nằm 1–2 ô trước đích trên đường hợp lệ.", "benefit": "Chạy lùi về sân nhà, cây gậy hiện ở đích cũ.", "drawback": "Không nâng nhà ở lượt dùng và bỏ lượt đổ thêm.", "cooldown": 5},
+  "su-pham-tphcm": {"number": 67, "name": "Sticker cố lên", "role": "defense", "activate": "Đầu lượt, một người khác tự nguyện nhận sticker trước lượt của họ.", "benefit": "Sticker chặn một chiêu cắt lượt đổ thêm của họ, nếu đổ đôi hợp lệ; hết hạn sau lượt kế của người nhận.", "drawback": "Chính bạn không được đổ thêm trong lượt cá nhân kế. Sticker không tạo lượt đổ thêm mới.", "cooldown": 4},
+};
+function skillV2Rule(p){return TYPHOON_SKILL_RULES_V2[skillV2Info(p)?.number]||null;}
+function skillV2CanPrompt(state,p){
+  return skillV2Authority(state)&&!state.pending&&!state.auction&&!state.trade&&!state.skillWindow&&skillV2Ready(p);
+}
+function skillV2Context(g,p,on,input={}){
+  const dest=input.dest??p.pos;
+  return {
+    ...input,on,playerId:p.id,house:input.asset??dest,destination:dest,total:input.total??g.lastRoll,
+    doubles:g.dice[0]===g.dice[1],bonus:g.extraRoll,regularRoll:input.regularRoll??false,
+    settled:['bonus','afterLand'].includes(on)&&g.phase==='done',mainRoll:input.mainRoll??!g.doubles,
+    beforeMovement:on==='reroute',voluntary:on==='reroute',board:activeBoard(g),
+    rentFactor:RENT_PHASE_FACTORS[marketRentProgress(g).phase],builtThisTurn:g.skillBuiltRound===g.round,
+  };
+}
+async function skillV2Event(on,p,input={}){
+  const state=game;
+  if(!p||!skillV2Authority(state))return input;
+  const ctx=skillV2Context(state,p,on,input);
+  if(state.pending||state.auction||state.trade||state.skillWindow)return ctx;
+  let candidates=[p];
+  if(on==='bonus'||on==='reroute')candidates=state.players.filter(x=>x!==p).concat(p);
+  for(const actor of candidates){
+    if(game!==state)break;
+    if(!skillV2CanPrompt(state,actor))continue;
+    const rule=skillV2Rule(actor);
+    if(!rule||!(Array.isArray(rule.on)?rule.on.includes(on):rule.on===on))continue;
+    if(on==='bonus'&&!state.extraRoll)break;
+    if(on==='reroute'&&!ctx.offset)break;
+    await skillV2Offer(state,actor,rule,ctx);
+  }
+  if(game===state){render();persist();}
+  return ctx;
+}
+function skillV2MaybeBegin(state,p){
+  if(p?.skillV2?.beginRound===state.round)return false;
+  if(!p)return false;
+  skillV2BeginTurn(state,p);skillV2Player(p).beginRound=state.round;return true;
+}
+async function skillV2BeforeRoll(p,bonus=false){
+  const state=game;
+  if(!skillV2Authority(state))return;
+  if(skillV2MaybeBegin(state,p)){
+    await skillV2Event('turnStart',p,{dest:p.pos});
+    if(game!==state)return;
+  }
+  if(!bonus)await skillV2Event('beforeRoll',p,{dest:p.pos,mainRoll:true});
+}
+async function skillV2Landing(p,total,{fromJail=false}={}){
+  const state=game,board=activeBoard(),len=board.length,base=(p.pos+total)%len;
+  const ctx={dest:base,offset:0,total,crossed:p.pos+total>=len,regularRoll:!fromJail,fromJail};
+  const chosen=await skillV2Event('beforeLand',p,ctx);
+  if(game!==state)return ctx;
+  const odd=tsv2TakeOddRoute(state,p,base,total);
+  if(!chosen.offset&&odd){chosen.offset=odd;chosen.rerouted=true;}
+  if(chosen.offset){
+    const result=await skillV2Event('reroute',p,{...chosen,dest:base});
+    if(game!==state)return ctx;
+    return result;
+  }
+  return chosen;
+}
+async function skillV2FlushJail(){
+  const state=game,id=state.skillJustJailed;
+  delete state.skillJustJailed;
+  if(id==null)return;
+  const p=state.players.find(it=>it.id===id);
+  if(p?.jail)await skillV2Event('jail',p,{dest:p.pos});
+}
+function skillV2RequestAction(pId){
+  const state=game,p=state?.players[state.turn];
+  if(p?.id!==pId||!skillV2CanPrompt(state,p)||startingCashWaiting()||turnClockExpired()||!['roll','buy','done'].includes(state.phase))return;
+  skillV2Event('turnAction',p,{dest:p.pos}).catch(console.error);
+}
+
+async function skillV2Offer(state,p,rule,ctx){
+  const info=skillV2Info(p);
+  const context={...ctx,ruleNumber:info.number};
+  const choices=tsv2Choices(state,p,rule,context);
+  if(!choices.length)return false;
+  const selected=await skillV2Choose(state,p,{title:p.name+' · '+info.name,detail:'Được: '+info.benefit+' Mất: '+info.drawback,choices,ms:9000});
+  if(!selected||!skillV2Authority(state))return false;
+  if(selected.needsConsent){
+    const guest=tsv2Player(state,selected.guestId);
+    const accepts=guest&&await skillV2Choose(state,guest,{title:p.name+' mời bạn chơi cùng',detail:info.name,choices:[{id:'yes',label:'Đồng ý'}],skip:'Từ chối'});
+    if(!accepts||!skillV2Authority(state))return false;
+  }
+  let ops=tsv2Plan(state,p,rule,context,selected.id,{consented:true});
+  if(!ops||!skillV2Spend(state,p))return false;
+  const wasOffset=ctx.offset||0;
+  for(const op of ops){
+    if(!skillV2Authority(state))return false;
+    await skillV2Operation(state,p,op,ctx);
+  }
+  if(rule.on==='beforeLand'&&ctx.offset!==wasOffset){
+    ctx.rerouted=true;ctx.offsetOwner=p.id;
+  }
+  skillV2Report(state,p,ctx.skillMessage||'đã dùng kỹ năng.');
+  delete ctx.skillMessage;
+  return true;
+}
+function tsv2BuildBlocked(g,p,i){return tsv2HasLock(g,p,'buildLock',i);}
+async function skillV2Operation(g,p,op,ctx){
+  const mine=skillV2Player(p),guest=tsv2Player(g,op.guestId),h=op.houses||[];
+  switch(op.kind){
+    case 'attack':{
+      const result=await tsv2Attack(g,p,op,ctx);
+      if(result?.message)ctx.skillMessage=result.message;
+      if(op.attack==='reroute'&&result?.landed){ctx.offset=0;ctx.noBuy=false;ctx.ignorePush=false;}
+      break;
+    }
+    case 'lock':case 'shield':case 'dropBonus':case 'clearLock':case 'armOddRoute':case 'tradeException':case 'decoyShield':case 'clearOwnBuff':case 'transferLock':case 'clearAndGuard':case 'swapLock':tsv2ApplyStateOp(g,p,op,ctx);break;
+    case 'endTurn':g.extraRoll=false;g.skillForceEndId=p.id;break;
+    case 'forbidBuyDestination':ctx.noBuy=true;break;
+    case 'redirect':ctx.offset=op.offset;if(op.ignorePush)mine.ignorePushRound=g.round;break;
+    case 'escapeJail':tsv2ApplyStateOp(g,p,op,ctx);ctx.skillMessage='thoát tù, kết thúc lượt tại chỗ.';break;
+    case 'travelChoice':{
+      const choice=await skillV2Choose(g,p,{title:'Chọn bãi đáp',detail:'Chọn một trong hai ô đã rút.',choices:h.map(i=>({id:String(i),label:tsv2Name(g,i)})),skip:'Chọn ô đầu tiên'});
+      if(!skillV2Authority(g))return;
+      ctx.travelTo=choice?Number(choice.id):h[0];mine.ignorePushRound=g.round;break;
+    }
+    case 'secretMatch':{
+      if(!guest)break;
+      const labels=op.mode==='direction'?['Lùi một ô','Tiến một ô']:['Giữ đích gốc','Đổi sang ô đã chọn'];
+      const options=op.choices.map((v,i)=>({id:String(v),label:labels[i],v}));
+      const first=await skillV2Choose(g,p,{title:'Bạn chọn kín',detail:'Người kia sẽ không thấy lựa chọn trước.',choices:options});
+      if(!first||!skillV2Authority(g))break;
+      const second=await skillV2Choose(g,guest,{title:'Bạn chọn kín',detail:'Hãy đoán lựa chọn người mời.',choices:options});
+      if(!second||!skillV2Authority(g))break;
+      if(first.id===second.id&&(op.required==null||first.v===op.required)){
+        const step=op.mode==='direction'?first.v:op.offset;
+        if(tsv2SafeStep(g,ctx.destination,step)&&!tsv2HasLock(g,p,'moveLock')&&!(step>0&&tsv2HasLock(g,p,'forwardLock')))ctx.offset=step;
+      }
+      ctx.skillMessage=ctx.offset?'Hai lựa chọn trùng! Đổi điểm đáp.':'Không đổi điểm đáp.';
+      break;
+    }
+    case 'secretBoxes':{
+      if(!guest)break;
+      const pick=await skillV2Choose(g,guest,{title:'Mở hộp bí mật',detail:'Một hộp là khiên, một hộp là khóa nâng nhà.',choices:h.map(i=>({id:String(i),label:tsv2Name(g,i)}))});
+      if(!skillV2Authority(g))break;
+      const at=pick?Number(pick.id):h[0];
+      if(Math.random()<.5){tsv2AddShield(g,p,{...op,blocks:['buildLock','downgrade'],houses:[at]});ctx.skillMessage='mở đúng hộp khiên!';}
+      else{tsv2AddLock(g,p,{...op,lock:'buildLock',when:'untilNextOwnStart',houses:[at],scope:'targetHouse'},ctx);ctx.skillMessage='mở trúng hộp tự khóa nhà.';}
+      break;
+    }
+  }
+}
+
+
+async function skillV2FinishAction(state,p){
+  if(!skillV2Authority(state)||state.skillForceEndId!==p.id||current()!==p||state.pending||state.auction||state.trade||state.phase!=='done')return false;
+  delete state.skillForceEndId;
+  await nextTurn(true);
+  return true;
+}
+
+
+async function skillV2AfterLand(state,p){
+  const settled=state.skillLanding;
+  if(!skillV2Authority(state)||settled?.owner!==p.id||settled.round!==state.round||state.phase!=='done'||state.pending||state.auction||state.trade)return false;
+  delete state.skillLanding;
+  if(p.jail||p.out||current()!==p)return false;
+  const ctx={...settled.ctx,dest:p.pos,asset:p.pos};
+  if(ctx.crossed)await skillV2Event('startCross',p,ctx);
+  if(game!==state||current()!==p)return false;
+  await skillV2Event('afterLand',p,ctx);
+  return game===state&&await skillV2FinishAction(state,p);
+}
+// Approved no-money skills. Index matches TYPHOON_SKILLS_V2[number] in the character catalog.
+// Filters describe the initiating event; targets describe legal choices before confirmation.
+// Only the host may resolve a target or effect. All board changes go through validated runtime operations.
+const TYPHOON_SKILL_RULES_V2 = (() => {
+  const B = 'buildLock', S = 'shieldLock', M = 'moveLock', T = 'tradeLock', X = 'bonusLock';
+  const D = 'downgrade', P = 'push', F = 'forwardLock', W = 'reroute';
+  const E = (kind, data = {}) => ({kind,...data});
+  const R = (on, effect, {filter, target, cost} = {}) => ({on,effect,...(filter?{filter}:{}),...(target?{target}:{}),...(cost?{cost}: {})});
+  const next = (kind, data = {}) => E('lock',{lock:kind,when:'nextOwnTurn',...data});
+  const now = (kind, data = {}) => E('lock',{lock:kind,when:'thisOwnTurn',...data});
+  const untilNext = (kind, data = {}) => E('lock',{lock:kind,when:'untilNextOwnStart',...data});
+  const attack = (kind,data = {}) => E('attack',{attack:kind,...data});
+  const shield = (blocks,data = {}) => E('shield',{blocks,expires:'nextOwnStart',...data});
+  const block = () => E('block');
+  const dropBonus = () => E('dropBonus');
+  const stop = () => E('endTurn');
+  const own = (data = {}) => ({kind:'ownHouse',min:1,...data});
+  const enemy = (data = {}) => ({kind:'enemyHouse',min:1,...data});
+  const player = (data = {}) => ({kind:'opponent',...data});
+  const react = (kinds, effect, cost, filter = {}, target) => R('attack',effect,{filter:{attacks:kinds,...filter},target,cost});
+  const route = (offsets, cost = [],filter = {}, effect = {}) => R('beforeLand',E('redirect',effect),{
+    filter:{regularRoll:true,landing:'land',...filter},target:{kind:'route',offsets},cost
+  });
+  const remove = (locks) => E('clearLock',{locks});
+  const forbidBuy = () => E('forbidBuyDestination');
+  return Object.freeze({
+     1:react([M,T,X,F],block(),[next(X)],{attackTarget:'player',unapplied:true,locksOnly:true}),
+     2:react([P],block(),[next(M)],{afterSettlement:true}),
+     3:R('turnEnd',shield([D],{blockBuild:true}),{target:own({unmortgaged:true})}),
+     4:R('bonus',attack(X,{when:'thisOwnTurn'}),{filter:{enemyEvent:true,settled:true,bonus:true},target:{kind:'eventPlayer'},cost:[next(X)]}),
+     5:R('turnEnd',shield([P,B,D],{includeOwnerPawn:true,voluntaryMoveLock:true}),{target:own({position:'self'})}),
+     6:route([1],[dropBonus()]),
+     7:react([P],block(),[next(M)]),
+     8:R('turnEnd',attack(B,{when:'nextOwnTurn'}),{target:enemy({max:4,count:[1,2],adjacent:true,sameSide:true,sameOwner:true}),cost:[next(B)]}),
+     9:route([-1,1],[forbidBuy()],{allOffsets:true}),
+    10:R('afterLand',attack(P,{offset:-1}),{filter:{settled:true,bonus:true,regularRoll:true},target:player({within:2,sameSide:true,validOffset:-1,notJailed:true}),cost:[dropBonus()]}),
+    11:react([P],E('reversePush'),[dropBonus()],{offset:-1,oppositeStepValid:true}),
+    12:R('build',shield([B,D],{buildLockWhen:'thisOwnTurn'}),{filter:{minLevel:1,maxLevel:3},target:{kind:'eventHouse'}}),
+    13:R('jail',attack(D,{level:1,random:true,preferLevel:5}),{filter:{rentAtLeast:2,jailed:true},target:enemy({min:2,unmortgaged:true,random:true,preferLevel:5}),cost:[stop()]}),
+    14:R('travel',E('travelChoice',{count:2,ignorePush:true}),{target:{kind:'emptyTravelLand',minimum:2,randomCount:2}}),
+    15:react([T],block(),[next('tradeLimit',{limit:1})]),
+    16:R('buy',attack(S,{when:'untilSourceNextStart'}),{target:enemy({sameSideAs:'eventHouse'}),cost:[untilNext(S,{scope:'eventHouse'})]}),
+    17:R('turnAction',remove([B,S]),{filter:{notBuiltThisTurn:true},target:{kind:'ownPropertyLock',locks:[B,S]},cost:[now(B)]}),
+    18:route([-1],[dropBonus(),next(M)],{total:[9,12]}),
+    19:R('afterLand',attack(P,{offset:1}),{filter:{settled:true,regularRoll:true},target:player({relative:1,validOffset:1,sameSide:true,notJailed:true}),cost:[next(M)]}),
+    20:R('startCross',shield([D]),{filter:{regularRoll:true},target:own({min:2}),cost:[dropBonus()]}),
+    21:R('turnEnd',shield([D],{shared:true,blockBuild:true}),{target:own({count:2,sameColor:true,sameSide:true})}),
+    22:R('turnEnd',E('decoyShield',{blocks:[B],expires:'nextOwnStart'}),{target:own({count:2,sameSide:true,orderedSecret:true})}),
+    23:route([-1],[forbidBuy()]),
+    24:R('turnEnd',attack(S,{when:'nextOwnTurn'}),{target:{kind:'opposedMatchingHouses',match:'level',min:1},cost:[next(S,{scope:'ownPairHouse'})]}),
+    25:route([1],[],{total:[5,8],doubles:false}),
+    26:react([B,S],E('removeAttackTarget'),[next(X)],{propertyCountMin:2},{kind:'attackHouse'}),
+    27:react([P],E('reversePush'),[next(X)],{offset:1,oppositeStepValid:true}),
+    28:R('afterLand',attack(B,{when:'nextOwnTurn'}),{filter:{settled:true,opponentLandingHouse:true,minLevel:2,maxLevel:4},target:{kind:'eventHouse'},cost:[next(B)]}),
+    29:react([P,B],block(),[next(M)],{ownHouseCountMax:1,propertyCountMax:1}),
+    30:R('turnStart',shield([P],{includeBothPawns:true,shared:true,blockRedirectForSelf:true}),{target:player({consent:true})}),
+    31:R('turnEnd',E('secretBoxes',{choices:2,results:['shield','selfBuildLock'],expires:'nextOwnStart'}),{target:{kind:'guestAndOwnHouses',count:2,consent:true,guestOwnsHouse:true}}),
+    32:R('turnEnd',remove([B,S]),{target:{kind:'ownPropertyLock',locks:[B,S],minLevel:2},cost:[next(B,{scope:'targetHouse'})]}),
+    33:R('turnStart',E('swapLock',{oneOf:[B,M]}),{filter:{oneActiveOwnLockOf:[B,M]},target:{kind:'self'}}),
+    34:react([P],E('reversePush'),[next(X)],{stepCount:1,oppositeStepValid:true}),
+    35:route([-1],[forbidBuy()]),
+    36:R('jail',E('escapeJail'),{filter:{jailed:true},target:{kind:'self'},cost:[stop()]}),
+    37:react([B,S,D],E('redirectAttack'),[],{chosenAttack:true,propertyCountMax:1,notSkill:13},own({matchAttackHouseLevel:true,sameSideAs:'attackHouse',excludeAttackHouses:true})),
+    38:R('turnAction',shield([B],{buildLockWhen:'thisOwnTurn'}),{target:own({position:'self'})}),
+    39:R('reroute',attack(W,{restoreBaseDestination:true}),{filter:{enemyEvent:true,beforeMovement:true,voluntary:true},target:{kind:'eventPlayer'},cost:[next(M)]}),
+    40:R('turnEnd',shield([D],{shared:true,blockBuild:true}),{target:{kind:'ownAndGuestHouse',consent:true}}),
+    41:react([B],block(),[next(M)],{minLevel:1,maxLevel:2,propertyCountMax:1}),
+    42:R('beforeLand',E('secretMatch',{mode:'direction',choices:[-1,1]}),{filter:{regularRoll:true,landing:'land',validOffsets:[-1,1]},target:player({consent:true})}),
+    43:route([1],[dropBonus()],{total:[8,12]}),
+    44:react([P],block(),[next(M)],{offset:-1,pawnOnLand:true}),
+    45:R('beforeRoll',E('armOddRoute',{offset:1,expires:'thisRoll'}),{filter:{mainRoll:true,notJailed:true},target:{kind:'self'}}),
+    46:R('turnEnd',shield([D],{blockBuild:true}),{target:own({min:2,max:5,unmortgaged:true})}),
+    47:route([-2],[dropBonus(),forbidBuy()],{validOffsets:[-1,-2]}),
+    48:R('afterLand',attack(M,{when:'nextOwnTurn',voluntaryOnly:true}),{filter:{settled:true,bonus:true},target:player(),cost:[dropBonus(),stop()]}),
+    49:R('build',shield([B],{buildLockWhen:'thisOwnTurn',noMoreShields:true}),{filter:{minLevel:2,maxLevel:4},target:{kind:'eventHouse'}}),
+    50:route([1],[dropBonus()],{}, {ignorePush:'thisOwnTurn'}),
+    51:react([D],block(),[next(B,{scope:'attackHouse'})],{propertyCountMax:1}),
+    52:react([M,F],block(),[next(X)],{unapplied:true}),
+    53:react([B],block(),[next(M)],{propertyCountMax:1}),
+    54:route([1,2],[dropBonus()],{allOffsets:true}),
+    55:R('turnAction',E('transferLock',{locks:[B,S],keepExpiration:true}),{target:{kind:'ownPropertyLockAndHouse',locks:[B,S],matchPropertyKind:true}}),
+    56:R('trade',attack(T,{when:'nextOwnTurn',allowReceive:true,allowDebtRescue:true}),{target:player(),cost:[next(T,{allowReceive:true,allowDebtRescue:true})]}),
+    57:R('turnAction',E('tradeException',{once:true,expires:'thisOwnTurn'}),{filter:{activeLock:T},target:player({consent:true})}),
+    58:R('turnAction',E('clearAndGuard',{locks:[B],shield:[B],expires:'nextOwnStart'}),{target:{kind:'ownPropertyLock',locks:[B]}}),
+    59:R('turnStart',remove([M]),{filter:{activeLock:M},target:{kind:'self'},cost:[now(X)]}),
+    60:route([-1],[dropBonus(),forbidBuy()]),
+    61:R('turnEnd',shield([B],{shared:true,blockBuild:true}),{target:{kind:'ownAndGuestHouse',consent:true}}),
+    62:react([P],block(),[next(M)],{pawnOnOwnLand:true}),
+    63:R('startCross',attack(F,{when:'nextOwnTurn',voluntaryOnly:true}),{filter:{regularRoll:true,bonus:true},target:player(),cost:[dropBonus()]}),
+    64:R('turnStart',remove([M,T]),{filter:{activeAnyLock:[M,T]},target:{kind:'ownPawnLock',locks:[M,T]},cost:[E('clearOwnBuff',{count:1}),now(X)]}),
+    65:R('beforeLand',E('secretMatch',{mode:'baseSide',choices:['base','side'],required:'side'}),{filter:{regularRoll:true,landing:'land'},target:{kind:'guestAndRoute',offsets:[-1,1],consent:true}}),
+    66:route([-1,-2],[now(B),dropBonus()],{targetOwned:true}),
+    67:R('turnStart',shield([X],{guestPawnOnly:true,expires:'afterGuestNextOwnTurn'}),{target:player({consent:true}),cost:[next(X)]})
+  });
+})();
+// Pure host-side validation and planning for TYPHOON_SKILL_RULES_V2.
+// IPC must transport an option ID only. Do not accept a client-provided effect, tile, or timing context.
+const tsv2Board = g => activeBoard(g);
+const tsv2Player = (g,id) => g.players.find(q=>q.id===id);
+const tsv2Owner = (g,i) => g.players[g.owners[i]];
+const tsv2Name = (g,i) => tsv2Board(g)[i]?.[4] || tsv2Board(g)[i]?.[0] || 'Ô '+i;
+const tsv2Live = p => !!p&&!p.out;
+function tsv2Side(g,i) {
+  const b=tsv2Board(g), corners=b.flatMap((t,j)=>['start','jail','travel','vacation','gotojail'].includes(t[1])?[j]:[]);
+  if(i<0||i>=b.length||corners.includes(i))return -1;
+  return corners.filter(j=>j<i).length;
+}
+function tsv2SafeStep(g,from,offset) {
+  if(!Number.isInteger(from)||!Number.isInteger(offset)||!offset||Math.abs(offset)>2||tsv2Side(g,from)<0)return false;
+  const b=tsv2Board(g);
+  for(let j=1;j<=Math.abs(offset);j++){
+    const i=from+j*Math.sign(offset);
+    if(b[i]?.[1]!=='property'||tsv2Side(g,i)!==tsv2Side(g,from))return false;
+  }
+  return true;
+}
+const tsv2State = g => g.skillV2 || {locks:[],shields:[],seq:{},done:{},hits:{}};
+const tsv2Ensure = g => (g.skillV2 || (g.skillV2={locks:[],shields:[],seq:{},done:{},hits:{},serial:0}));
+const tsv2TurnNo = (g,p) => tsv2State(g).seq?.[p.id] || 0;
+const tsv2DoneNo = (g,p) => tsv2State(g).done?.[p.id] || 0;
+const tsv2IsOwn = (g,p) => g.players[g.turn]?.id===p.id;
+function tsv2Expired(g,x) {
+  const s=tsv2State(g);
+  return !tsv2Live(tsv2Player(g,x.ownerId))||
+    (x.expiresStart && (s.seq[x.expiresStart.id]||0)>=x.expiresStart.at)||
+    (x.expiresEnd && (s.done[x.expiresEnd.id]||0)>=x.expiresEnd.at);
+}
+function tsv2Prune(g) {
+  const s=tsv2Ensure(g);
+  s.locks=s.locks.filter(x=>!tsv2Expired(g,x)&&(!Number.isInteger(x.house)||tsv2Owner(g,x.house)?.id===x.ownerId));
+  s.shields=s.shields.filter(x=>!tsv2Expired(g,x)&&(x.houses||[]).every(i=>tsv2House(g,i,1,5)&&tsv2OwnHouseOwner(g,x,i)));
+}
+function tsv2OwnHouseOwner(g,x,i){return !x.houseOwners||x.houseOwners[String(i)]===tsv2Owner(g,i)?.id;}
+function tsv2Start(g,p) {
+  const s=tsv2Ensure(g);s.seq[p.id]=tsv2TurnNo(g,p)+1;
+  tsv2Prune(g);
+}
+function tsv2Finish(g,p) {
+  const s=tsv2Ensure(g);s.done[p.id]=tsv2TurnNo(g,p);
+  tsv2Prune(g);
+}
+function tsv2LockActive(g,l) {
+  if(tsv2Expired(g,l)|| (Number.isInteger(l.house)&&tsv2Owner(g,l.house)?.id!==l.ownerId))return false;
+  return !l.starts || (tsv2State(g).seq[l.starts.id]||0)>=l.starts.at;
+}
+function tsv2Locks(g,p,locks,house=null,includeQueued=false) {
+  return (tsv2State(g).locks||[]).filter(l=>l.ownerId===p.id && locks.includes(l.kind) &&
+    (house===null || l.house===house || l.house==null) &&
+    (includeQueued ? !tsv2Expired(g,l) : tsv2LockActive(g,l)));
+}
+function tsv2HasLock(g,p,kind,house=null){
+  if(tsv2Locks(g,p,[kind],house).some(l=>l.house==null||house===l.house))return true;
+  if(kind==='buildLock'||kind==='shieldLock'||kind==='moveLock'){
+    return (tsv2State(g).shields||[]).some(x=>!tsv2Expired(g,x)&&
+      (kind==='buildLock'&&x.blockBuild&&x.houses.includes(house)&&tsv2OwnHouseOwner(g,x,house)||
+       kind==='shieldLock'&&x.noMoreShields&&x.houses.includes(house)&&tsv2OwnHouseOwner(g,x,house)||
+       kind==='moveLock'&&x.ownerId===p.id&&(x.voluntaryMoveLock||x.blockRedirectForSelf)));
+  }
+  return false;
+}
+function tsv2House(g,i,min=1,max=5){
+  return Number.isInteger(i)&&tsv2Board(g)[i]?.[1]==='property'&&tsv2Live(tsv2Owner(g,i))&&
+    !g.mortgaged[i]&&g.houses[i]>=min&&g.houses[i]<=max;
+}
+function tsv2Attackable(g,p) {
+  return tsv2Live(p)&&tsv2State(g).hits?.[p.id]!==tsv2TurnNo(g,p);
+}
+function tsv2Ready(g,p,cd) {
+  const used=p.skillV2Uses||0;
+  return tsv2Live(p)&&used<(cd?2:1)&&tsv2DoneNo(g,p)>=(p.skillV2Rearm||0);
+}
+function tsv2Spend(g,p,cd) {
+  if(!tsv2Ready(g,p,cd))return false;
+  p.skillV2Uses=(p.skillV2Uses||0)+1;
+  p.skillV2Rearm=tsv2TurnNo(g,p)+(cd||0);
+  return true;
+}
+function tsv2Filters(g,p,f,c) {
+  const a=c.attack, b=tsv2Board(g), house=a?.houses?.[0]??c.house, targetP=tsv2Player(g,c.playerId);
+  const min=f.minLevel??0,max=f.maxLevel??5;
+  if ((f.minLevel!==undefined||f.maxLevel!==undefined)&&(!Number.isInteger(house)||g.houses[house]<min||g.houses[house]>max)) return false;
+  if(f.regularRoll&&!c.regularRoll || f.landing==='land'&&b[c.destination]?.[1]!=='property' ||
+     f.total&&(!Number.isInteger(c.total)||c.total<f.total[0]||c.total>f.total[1]) ||
+     f.doubles!==undefined&&f.doubles!==!!c.doubles || f.bonus&&!c.bonus || f.settled&&!c.settled ||
+     f.enemyEvent&&(!tsv2Live(targetP)||targetP===p) || f.mainRoll&&!c.mainRoll ||
+     f.beforeMovement&&!c.beforeMovement || f.voluntary&&!c.voluntary ||
+     f.notJailed&&p.jail || f.jailed&&!p.jail || f.rentAtLeast&&(c.rentFactor??[1,2,2.5,3][g.rentPhase||0]??1)<f.rentAtLeast ||
+     f.notBuiltThisTurn&&c.builtThisTurn || f.opponentLandingHouse&&(!tsv2Live(tsv2Owner(g,house))||tsv2Owner(g,house)===p) ||
+     f.pawnOnLand&&b[p.pos]?.[1]!=='property' || f.pawnOnOwnLand&&(b[p.pos]?.[1]!=='property'||tsv2Owner(g,p.pos)!==p) ||
+     f.validOffsets?.some(step=>!tsv2SafeStep(g,c.destination,step)) ||
+     f.activeLock&&!tsv2HasLock(g,p,f.activeLock) || f.activeAnyLock&&!f.activeAnyLock.some(k=>tsv2HasLock(g,p,k)) ||
+     f.oneActiveOwnLockOf&&f.oneActiveOwnLockOf.filter(k=>tsv2Locks(g,p,[k]).length).length!==1 ||
+     f.ownHouseCountMax!==undefined&&b.filter((_,i)=>tsv2House(g,i)&&tsv2Owner(g,i)===p).length>f.ownHouseCountMax) return false;
+  if(f.attacks){
+    if(!a||a.targetId!==p.id||!f.attacks.includes(a.kind)||
+       f.attackTarget==='player'&&a.houses?.length||
+       f.locksOnly&&!a.kind.endsWith('Lock') || f.afterSettlement&&!a.afterSettlement ||
+       f.offset!==undefined&&a.offset!==f.offset || f.stepCount!==undefined&&Math.abs(a.offset)!==f.stepCount ||
+       f.oppositeStepValid&&!tsv2SafeStep(g,p.pos,-a.offset) || f.chosenAttack&&a.random ||
+       f.notSkill&&f.notSkill===a.skill ||
+       f.propertyCountMin&&(!a.houses||a.houses.length<f.propertyCountMin) ||
+       f.propertyCountMax!==undefined&&(a.houses?.length||0)>f.propertyCountMax) return false;
+  }
+  return true;
+}
+function tsv2Choices(g,p,rule,c) {
+  if(!tsv2Live(p)||!rule||!c||rule.on!==c.on||!tsv2Filters(g,p,rule.filter||{},c))return [];
+  if(c.on!=='attack'&&p.jail&&!['jail','beforeRoll','turnStart','turnEnd'].includes(c.on))return [];
+  const t=rule.target||{kind:'self'}, e=rule.effect, b=tsv2Board(g), a=c.attack;
+  const houseOptions=(owner)=>(b.flatMap((_,i)=>tsv2House(g,i,t.min??1,t.max??5)&&
+    (owner==='own'?tsv2Owner(g,i)===p:tsv2Owner(g,i)!==p&&(!t.sameSideAs||tsv2Side(g,i)===tsv2Side(g,c.house)))&&
+      (!Number.isInteger(t.position==='self'?p.pos:undefined)||i===p.pos)&&
+      (!t.matchAttackHouseLevel||g.houses[i]===g.houses[a?.houses?.[0]])&&
+      (t.sameSideAs!=='attackHouse'||tsv2Side(g,i)===tsv2Side(g,a?.houses?.[0]))&&
+      (!t.excludeAttackHouses||!(a?.houses||[]).includes(i))&&
+      (e.kind!=='shield'||!tsv2HasLock(g,tsv2Owner(g,i),'shieldLock',i))&&
+      (e.kind!=='attack'||tsv2Attackable(g,tsv2Owner(g,i)))?[i]:[]));
+  const people=g.players.filter(q=>tsv2Live(q)&&q!==p);
+  const fromHouse=(...houses)=>({id:'h'+houses.join('-'),label:houses.map(i=>tsv2Name(g,i)).join(' + '),houses,targetId:tsv2Owner(g,houses[0])?.id});
+  const fromPlayer=(q,extras={})=>({id:'p'+q.id,label:q.name,targetId:q.id,...extras});
+  const self={id:'self',label:'Dùng chiêu',targetId:p.id};
+  const ownPairs=(hs)=>{
+    const result=[];
+    if(t.count?.[0]===1||!t.count)result.push(...hs.map(i=>fromHouse(i)));
+    if((t.count===2||t.count?.[1]===2)&&hs.length>1)for(const i of hs)for(const j of hs){
+      if(i===j||(!t.orderedSecret&&i>j)||t.adjacent&&Math.abs(i-j)!==1||
+         t.sameOwner&&tsv2Owner(g,i)!==tsv2Owner(g,j)||t.sameSide&&tsv2Side(g,i)!==tsv2Side(g,j)||
+         t.sameColor&&b[i][3]!==b[j][3])continue;
+      result.push(fromHouse(i,j));
+    }
+    return result;
+  };
+  const routes=(steps)=>{
+    if(tsv2HasLock(g,p,'moveLock')||c.rerouted||c.fromJail)return [];
+    if(rule.filter?.allOffsets&&steps.some(step=>!tsv2SafeStep(g,c.destination,step)))return [];
+    return steps.flatMap(offset=>{
+      const i=c.destination+offset;
+      if(!tsv2SafeStep(g,c.destination,offset)||
+         offset>0&&tsv2HasLock(g,p,'forwardLock')||
+         rule.filter?.targetOwned&&tsv2Owner(g,i)!==p)return [];
+      return [{id:'o'+offset,label:tsv2Name(g,i),offset,houses:[i],targetId:p.id}];
+    });
+  };
+  const ownLocks=(property)=>tsv2Locks(g,p,t.locks||[],null,true).filter(l=>
+    property?Number.isInteger(l.house)&&tsv2House(g,l.house,t.minLevel??1,5):l.house==null
+  );
+  const lockChoice=l=>({id:'l'+l.id,label:(l.house!=null?tsv2Name(g,l.house)+': ':'')+({moveLock:'chặn đổi ô',tradeLock:'chặn mời đổi',buildLock:'khóa nâng',shieldLock:'khóa dựng khiên'}[l.kind]||'dấu khóa'),lockId:l.id,houses:l.house!=null?[l.house]:[],targetId:p.id});
+  switch(t.kind){
+    case 'self':return [self];
+    case 'route':return routes(t.offsets);
+    case 'eventPlayer':return tsv2Attackable(g,tsv2Player(g,c.playerId))?[fromPlayer(tsv2Player(g,c.playerId))]:[];
+    case 'eventHouse':return !Number.isInteger(c.house)||!tsv2House(g,c.house,t.min??1,5)||
+      (e.kind==='attack'?!tsv2Attackable(g,tsv2Owner(g,c.house)):tsv2HasLock(g,p,'shieldLock',c.house))?[]:[fromHouse(c.house)];
+    case 'ownHouse':return ownPairs(houseOptions('own'));
+    case 'enemyHouse':{
+      let hs=houseOptions('enemy');
+      if(!t.random)return ownPairs(hs);
+      const preferred=hs.filter(i=>g.houses[i]===t.preferLevel); if(preferred.length)hs=preferred;
+      return hs.length?[{id:'random',label:'Quay mục tiêu ngẫu nhiên',pool:hs}]:[];
+    }
+    case 'opponent':return people.flatMap(q=>{
+      if(e.kind==='attack'&&!tsv2Attackable(g,q)||t.notJailed&&q.jail||
+         t.within&&Math.abs(q.pos-p.pos)>t.within||Number.isInteger(t.relative)&&q.pos!==p.pos+t.relative||
+         t.sameSide&&(tsv2Side(g,p.pos)<0||tsv2Side(g,q.pos)!==tsv2Side(g,p.pos))||
+         t.validOffset&&!tsv2SafeStep(g,q.pos,t.validOffset))return [];
+      return [fromPlayer(q,t.consent?{guestId:q.id,needsConsent:true}:{})];
+    });
+    case 'emptyTravelLand':{
+      const pool=b.flatMap((tile,i)=>tile[1]==='property'&&i!==p.pos&&g.owners[i]==null?[i]:[]);
+      return pool.length>=t.minimum?[{id:'random',label:'Quay hai ô đất trống',pool,targetId:p.id}]:[];
+    }
+    case 'attackHouse':return (a.houses||[]).map(i=>fromHouse(i));
+    case 'ownPropertyLock':return ownLocks(true).map(lockChoice);
+    case 'ownPawnLock':return ownLocks(false).map(lockChoice);
+    case 'opposedMatchingHouses':
+      return houseOptions('enemy').flatMap(i=>houseOptions('own').filter(j=>g.houses[i]===g.houses[j]).map(j=>fromHouse(i,j)));
+    case 'guestAndOwnHouses':{
+      const houses=houseOptions('own').filter(i=>!tsv2HasLock(g,p,'shieldLock',i)), pairs=[];
+      if(houses.length>=2)for (const i of houses) for(const j of houses)if(i<j)pairs.push(fromHouse(i,j));
+      return people.filter(q=>!t.guestOwnsHouse||b.some((_,i)=>tsv2House(g,i)&&tsv2Owner(g,i)===q)).flatMap(q=>
+        pairs.map(o=>({...o,id:o.id+'p'+q.id,label:o.label+' · '+q.name,guestId:q.id,needsConsent:true})));
+    }
+    case 'ownAndGuestHouse':
+      return houseOptions('own').flatMap(i=>b.flatMap((_,j)=>{
+        const q=tsv2Owner(g,j);
+        if(!tsv2House(g,j)||q===p||tsv2HasLock(g,q,'shieldLock',j))return [];
+        return [{...fromHouse(i,j),id:'h'+i+'p'+j,guestId:q.id,needsConsent:true}];
+      }));
+    case 'ownPropertyLockAndHouse':
+      return ownLocks(true).flatMap(l=>houseOptions('own').filter(i=>i!==l.house&&b[i][1]===b[l.house][1]).map(i=>
+        ({...lockChoice(l),id:'l'+l.id+'h'+i,label:tsv2Name(g,l.house)+' → '+tsv2Name(g,i),houses:[l.house,i]})));
+    case 'guestAndRoute':
+      return people.flatMap(q=>routes(t.offsets).map(o=>({...o,id:o.id+'p'+q.id,label:o.label+' · '+q.name,guestId:q.id,needsConsent:true})));
+    default:return [];
+  }
+}
+function tsv2Pick(pool,rng=Math.random){return pool[Math.min(pool.length-1,Math.max(0,Math.floor(rng()*pool.length)))];}
+function tsv2Plan(g,p,rule,c,choiceId,{consented=false,rng=Math.random}={}) {
+  const choice=tsv2Choices(g,p,rule,c).find(o=>o.id===choiceId);
+  if(!choice || choice.needsConsent&&!consented)return null;
+  const operations=(rule.cost||[]).map(cost=>({...cost,cost:true,targetId:p.id}));
+  operations.push({...rule.effect});
+  for(const op of operations){
+    if(op.targetId==null)op.targetId=choice.targetId??p.id;
+    op.sourceId=p.id;op.houses=choice.houses||[];
+    op.guestId=choice.guestId;op.offset=op.offset??choice.offset;
+    op.lockId=choice.lockId;op.attackContext=c.attack;op.eventHouse=c.house;
+    if(op.kind==='attack'){
+      if(op.random){const i=tsv2Pick(choice.pool||[],rng);if(i==null)return null;op.houses=[i];op.targetId=tsv2Owner(g,i).id;}
+      if(rule.target?.kind==='opposedMatchingHouses')op.houses=op.houses.slice(0,1);
+      const target=tsv2Player(g,op.targetId);
+      if(!tsv2Attackable(g,target)||target===p)return null;
+      op.ruleNumber=c.ruleNumber;
+    }
+    if(op.kind==='travelChoice'){
+      const i=tsv2Pick(choice.pool,rng), j=tsv2Pick(choice.pool.filter(x=>x!==i),rng);
+      op.houses=[i,j];
+    }
+  }
+  // Some prices are conditional upon actual redirection, not when the dialog is opened.
+  return operations;
+}
+function tsv2Apply(g,p,rule,c,choiceId,opts){return tsv2Plan(g,p,rule,c,choiceId,opts);}
+function tsv2DefenseChoices(g,p,rule,attack) {
+  return tsv2Choices(g,p,rule,{on:'attack',playerId:attack.sourceId,attack});
+}
+// Mutations for host-proven plans only. The network layer must never accept these objects from a guest.
+function tsv2Id(g){const s=tsv2Ensure(g);s.serial=(s.serial||0)+1;return s.serial;}
+function tsv2PutLock(g,source,target,kind,when='nextOwnTurn',house=null,data={}) {
+  if(!tsv2Live(target)||(house!=null&&tsv2Owner(g,house)!==target))return false;
+  const s=tsv2Ensure(g), selfSeq=tsv2TurnNo(g,target);
+  let timing;
+  switch(when){
+    case 'thisOwnTurn':timing={expiresEnd:{id:target.id,at:selfSeq}};break;
+    case 'untilNextOwnStart':timing={expiresStart:{id:target.id,at:selfSeq+1}};break;
+    case 'untilSourceNextStart':timing={expiresStart:{id:source.id,at:tsv2TurnNo(g,source)+1}};break;
+    case 'nextOwnTurn':
+      timing={starts:{id:target.id,at:selfSeq+1},expiresEnd:{id:target.id,at:selfSeq+1}};break;
+    default:return false;
+  }
+  if(s.locks.some(l=>l.kind===kind&&l.ownerId===target.id&&l.house===house&&!tsv2Expired(g,l)))return false;
+  s.locks.push({id:tsv2Id(g),kind,ownerId:target.id,sourceId:source.id,house,...timing,
+    ...(Number.isInteger(data.limit)?{limit:data.limit,spent:0}:{})});
+  return true;
+}
+const tsv2DecoyTruth = new WeakMap();
+function tsv2AddShield(g,p,op,houses=op.houses||[],extra={}) {
+  const pawnIds=(op.guestPawnOnly?[op.guestId]:op.includeBothPawns?[p.id,op.guestId]:op.includeOwnerPawn?[p.id]:[]).filter(Boolean);
+  if(!houses.length&&!pawnIds.length)return false;
+  if(houses.some(i=>!tsv2House(g,i)||tsv2HasLock(g,tsv2Owner(g,i),'shieldLock',i)))return false;
+  const blocks=op.blocks||op.shield, s=tsv2Ensure(g), id=tsv2Id(g);
+  const duplicate=s.shields.some(sh=>!tsv2Expired(g,sh)&&sh.blocks.some(k=>blocks.includes(k))&&
+    (sh.houses.some(i=>houses.includes(i))||sh.pawns.some(i=>pawnIds.includes(i))));
+  if(duplicate)return false;
+  const expire=op.expires==='afterGuestNextOwnTurn'&&op.guestId?
+    {expiresEnd:{id:op.guestId,at:tsv2TurnNo(g,tsv2Player(g,op.guestId))+1}}:
+    {expiresStart:{id:p.id,at:tsv2TurnNo(g,p)+1}};
+  if(op.decoy){
+    if(!tsv2DecoyTruth.has(g))tsv2DecoyTruth.set(g,new Map());
+    tsv2DecoyTruth.get(g).set(id,houses[0]);
+  }
+  s.shields.push({id,ownerId:p.id,decoy:!!op.decoy,houses:houses.slice().sort((a,b)=>a-b),pawns:pawnIds,blocks:[...blocks],
+    houseOwners:Object.fromEntries(houses.map(i=>[i,tsv2Owner(g,i).id])),...expire,
+    blockBuild:op.blockBuild===true,voluntaryMoveLock:op.voluntaryMoveLock===true,
+    blockRedirectForSelf:op.blockRedirectForSelf===true,noMoreShields:op.noMoreShields===true,...extra});
+  if(op.buildLockWhen)for(const i of houses)tsv2PutLock(g,p,tsv2Owner(g,i),'buildLock',op.buildLockWhen,i);
+  return id;
+}
+function tsv2MakeAttack(g,p,op,c){
+  const target=tsv2Player(g,op.targetId);
+  if(!tsv2Attackable(g,target)||target===p)return null;
+  const houses=(op.houses||[]).filter(i=>tsv2House(g,i)&&tsv2Owner(g,i)===target);
+  if(['downgrade','buildLock','shieldLock'].includes(op.attack)&&!houses.length)return null;
+  if(op.attack==='push'&&(!tsv2SafeStep(g,target.pos,op.offset)||target.jail))return null;
+  return {kind:op.attack,sourceId:p.id,targetId:target.id,
+    houses,when:op.when,offset:op.offset,random:!!op.random,skill:op.ruleNumber??c.ruleNumber,
+    afterSettlement:!!c.settled,level:op.level};
+}
+function tsv2TryShield(g,attack) {
+  if(!attack)return {attack:null,blocked:false};
+  const s=tsv2Ensure(g); let shield, house;
+  for(const x of s.shields){
+    if(tsv2Expired(g,x)||!x.blocks.includes(attack.kind))continue;
+    const i=(attack.houses||[]).find(i=>x.houses.includes(i)&&tsv2OwnHouseOwner(g,x,i));
+    if(i!=null||x.pawns.includes(attack.targetId)){shield=x;house=i;break;}
+  }
+  if(!shield)return {attack,blocked:false};
+  s.shields=s.shields.filter(x=>x.id!==shield.id);
+  if(shield.decoy){
+    const truth=tsv2DecoyTruth.get(g)?.get(shield.id);
+    tsv2DecoyTruth.get(g)?.delete(shield.id);
+    if(truth!==house)return {attack,blocked:false,decoy:true};
+  }
+  const rest=house==null?[]:attack.houses.filter(i=>i!==house);
+  return {attack:rest.length?{...attack,houses:rest}:null,blocked:true,house};
+}
+function tsv2ResolveDefense(g,p,attack,op) {
+  if(!attack||attack.targetId!==p.id||!op)return attack;
+  if(op.kind==='block')return null;
+  if(op.kind==='reversePush'){
+    if(attack.kind!=='push'||!tsv2SafeStep(g,p.pos,-attack.offset))return attack;
+    p.pos-=attack.offset;return null;
+  }
+  if(op.kind==='removeAttackTarget'){
+    const houses=attack.houses.filter(i=>i!==op.houses?.[0]);
+    return houses.length?{...attack,houses}:null;
+  }
+  if(op.kind==='redirectAttack'){
+    const i=op.houses?.[0], original=attack.houses[0];
+    if(attack.random||!tsv2House(g,i)||tsv2Owner(g,i)!==p||g.houses[original]!==g.houses[i]||
+       tsv2Side(g,original)!==tsv2Side(g,i)||attack.houses.includes(i))return attack;
+    return {...attack,houses:[i,...attack.houses.slice(1)]};
+  }
+  return attack;
+}
+function tsv2Impact(g,a,opts={}) {
+  if(!a)return false;
+  const s=tsv2Ensure(g), q=tsv2Player(g,a.targetId), actor=tsv2Player(g,a.sourceId);
+  if(!tsv2Attackable(g,q)||!tsv2Live(actor))return false;
+  let hit=false;
+  switch(a.kind){
+    case 'downgrade':
+      for(const i of a.houses.slice(0,1))if(tsv2House(g,i,2,5)&&tsv2Owner(g,i)===q){
+        g.houses[i]=1;hit=true;
+      }break;
+    case 'push':
+      if(!q.jail&&q.skillV2?.ignorePushRound!==g.round&&!tsv2HasLock(g,q,'pushImmunity')&&tsv2SafeStep(g,q.pos,a.offset)){q.pos+=a.offset;hit=true;}
+      break;
+    case 'bonusLock':
+      if(tsv2IsOwn(g,q)&&g.extraRoll){g.extraRoll=false;hit=true;}
+      break;
+    case 'reroute':
+      if(typeof opts.restoreBaseDestination==='function'){opts.restoreBaseDestination();hit=true;}
+      break;
+    case 'buildLock':case 'shieldLock':
+      for(const i of a.houses) if(tsv2House(g,i)&&tsv2Owner(g,i)===q)
+        hit=tsv2PutLock(g,actor,q,a.kind,a.when,i)||hit;
+      break;
+    case 'moveLock':case 'tradeLock':case 'forwardLock':
+      hit=tsv2PutLock(g,actor,q,a.kind,a.when);break;
+  }
+  if(hit)s.hits[q.id]=tsv2TurnNo(g,q);
+  return hit;
+}
+function tsv2ApplyStateOp(g,p,op,c={}) {
+  const s=tsv2Ensure(g),
+    target=tsv2Player(g,op.targetId) || p,
+    findLock=id=>s.locks.find(x=>x.id===id&&x.ownerId===p.id&&!tsv2Expired(g,x)),
+    removeLock=id=>{s.locks=s.locks.filter(x=>x.id!==id);};
+  switch(op.kind){
+    case 'lock':{
+      let i=null;
+      if(op.scope==='eventHouse')i=op.eventHouse;
+      if(op.scope==='targetHouse')i=op.houses?.[0];
+      if(op.scope==='ownPairHouse')i=op.houses?.[1];
+      if(op.scope==='attackHouse')i=op.attackContext?.houses?.[0];
+      return tsv2PutLock(g,p,p,op.lock,op.when,i,op);
+    }
+    case 'shield':
+      return !!tsv2AddShield(g,p,op);
+    case 'decoyShield':{
+      return !!tsv2AddShield(g,p,{...op,decoy:true});
+    }
+    case 'clearLock':{
+      let l=op.lockId?findLock(op.lockId):tsv2Locks(g,p,op.locks,null,true).find(x=>!Number.isInteger(x.house));
+      if(!l||!op.locks.includes(l.kind))return false;
+      removeLock(l.id);return true;
+    }
+    case 'transferLock':{
+      const l=findLock(op.lockId), i=op.houses?.[1];
+      if(!l||!op.locks.includes(l.kind)||!tsv2House(g,i)||tsv2Owner(g,i)!==p||
+         s.locks.some(x=>x.id!==l.id&&x.ownerId===p.id&&x.house===i&&x.kind===l.kind&&!tsv2Expired(g,x)))return false;
+      l.house=i;return true;
+    }
+    case 'clearAndGuard':{
+      const l=findLock(op.lockId);
+      if(!l||!op.locks.includes(l.kind)||!Number.isInteger(l.house))return false;
+      if(!tsv2AddShield(g,p,op,[l.house]))return false;
+      removeLock(l.id);return true;
+    }
+    case 'swapLock':{
+      const active=tsv2Locks(g,p,op.oneOf);
+      const ks=[...new Set(active.map(x=>x.kind))];
+      if(ks.length!==1)return false;
+      const alternative=op.oneOf.find(k=>k!==ks[0]);
+      if(!tsv2PutLock(g,p,p,alternative,'thisOwnTurn'))return false;
+      for(const l of active) removeLock(l.id);
+      return true;
+    }
+    case 'clearOwnBuff':{
+      const sh=s.shields.find(x=>x.ownerId===p.id&&!tsv2Expired(g,x));
+      if(sh)s.shields=s.shields.filter(x=>x.id!==sh.id);
+      else if(s.oddRoute?.ownerId===p.id)delete s.oddRoute;
+      return true;
+    }
+    case 'dropBonus':if(tsv2IsOwn(g,p))g.extraRoll=false;return true;
+    case 'escapeJail':if(p.jail>0){p.jail=0;g.doubles=0;g.extraRoll=false;return true;}return false;
+    case 'armOddRoute':s.oddRoute={ownerId:p.id,offset:op.offset};return true;
+    case 'tradeException':
+      s.tradeException={ownerId:p.id,guestId:op.guestId||target.id,turn:tsv2TurnNo(g,p)};return true;
+    default:return false;
+  }
+}
+function tsv2TradeAllowed(g,p,otherId,commit=false) {
+  if(!tsv2IsOwn(g,p))return false;
+  const s=tsv2State(g), cap=tsv2Locks(g,p,['tradeLimit'])[0];
+  if(cap&&cap.spent>=cap.limit)return false;
+  const block=tsv2HasLock(g,p,'tradeLock'), x=s.tradeException;
+  const ok=!block||x?.ownerId===p.id&&x.guestId===otherId&&x.turn===tsv2TurnNo(g,p);
+  if(ok&&commit){if(cap)cap.spent++;if(block)delete s.tradeException;}
+  return ok;
+}
+function tsv2TakeOddRoute(g,p,destination,total){
+  const s=tsv2State(g), odd=s.oddRoute;if(!odd||odd.ownerId!==p.id)return 0;
+  delete s.oddRoute;
+  return total%2===1&&!tsv2HasLock(g,p,'moveLock')&&!tsv2HasLock(g,p,'forwardLock')&&tsv2SafeStep(g,destination,odd.offset)?odd.offset:0;
+}
+
+// Adapter expected by the host's normal skill-operation dispatcher.
+function tsv2AddLock(g,p,op,c={}) {
+  return tsv2ApplyStateOp(g,p,{...op,kind:'lock',attackContext:op.attackContext||c.attack,eventHouse:op.eventHouse??c.house},c);
+}
+async function tsv2Attack(g,p,op,c={}) {
+  let attack=tsv2MakeAttack(g,p,op,c);
+  if(!attack)return {landed:false,message:'đòn không còn mục tiêu hợp lệ.'};
+  const victim=tsv2Player(g,attack.targetId);
+  const affected=attack.houses.map(i=>tsv2Name(g,i)).join(' + ');
+  const target=affected || victim.name;
+  const point=attack.kind==='downgrade'?'Tên lửa giấy nhắm '+target:'Kỹ năng nhắm '+target;
+  const first=tsv2TryShield(g,attack);
+  attack=first.attack;
+  if(!attack)return {landed:false,message:point+'; khiên đã chặn.'};
+  const rule=skillV2Rule(victim);
+  const choices=skillV2Ready(victim)?tsv2DefenseChoices(g,victim,rule,attack):[];
+  if(choices.length){
+    const info=skillV2Info(victim);
+    const pick=await skillV2Choose(g,victim,{title:'Đỡ đòn · '+info.name,detail:p.name+': '+point+'. '+info.benefit,choices});
+    if(!skillV2Authority(g))return {landed:false};
+    if(pick){
+      const dc={on:'attack',playerId:attack.sourceId,attack,ruleNumber:info.number};
+      const plan=tsv2Plan(g,victim,rule,dc,pick.id);
+      if(plan&&skillV2Spend(g,victim)){
+        for(const step of plan){
+          if(step.cost){tsv2ApplyStateOp(g,victim,step,dc);continue;}
+          attack=tsv2ResolveDefense(g,victim,attack,step);
+        }
+        skillV2Report(g,victim,attack?'đã đổi cách nhận đòn.':'đã đỡ đòn.');
+        if(attack&&rule.effect.kind==='redirectAttack'){
+          attack=tsv2TryShield(g,attack).attack;
+        }
+      }
+    }
+  } else if(attack.kind==='downgrade'&&!victim.isBot) {
+    // No legal reaction. Show the attack to the victim without inviting a useless choice.
+    skillV2Report(g,p,point+'.');
+  }
+  if(!attack)return {landed:false,message:point+'; đòn đã bị đỡ.'};
+  const actual=attack.houses.map(i=>tsv2Name(g,i)).join(' + ')||victim.name;
+  const landed=tsv2Impact(g,attack,{restoreBaseDestination:()=>{c.offset=0;c.noBuy=false;c.ignorePush=false;}});
+  return {landed,message:landed?(attack.kind==='downgrade'?actual+' tụt thẳng về Nhà cấp 1.':'trúng '+actual+'.'):point+'; hiệu ứng không trúng.'};
+}
+// Rules v2 are authoritative only on the host, or in a local game.
+let skillV2Wait=null,skillV2Sequence=0;
+let skillV2DrawKey='',skillV2Countdown=null;
+function skillV2Authority(state=game){
+  return !!state&&state===game&&state.started&&state.characterSkills===2&&state.winner===null&&(!online||isHost);
+}
+function skillV2Info(p){return TYPHOON_SKILLS_V2[p?.charId]||null;}
+function skillV2Player(p){
+  return p.skillV2??={uses:0,turns:0,readyAt:0,marks:[],hitAt:-1};
+}
+function skillV2TurnCount(p){return p?.skillV2?.turns||0;}
+function skillV2BeginTurn(state,p){
+  if(!skillV2Authority(state)||!p||p.out)return;
+  const s=skillV2Player(p);
+  s.turns++;
+  tsv2Start(state,p);
+}
+function skillV2Spend(state,p){
+  if(!skillV2Authority(state)||!skillV2Ready(p))return false;
+  const info=skillV2Info(p),s=skillV2Player(p);
+  s.uses++;
+  // Count only personal turns that BEGIN after the decision. The readyAt
+  // transition is processed on turn completion, not at its beginning.
+  s.readyAt=(s.finished||0)+info.cooldown+Number(state.players[state.turn]===p);
+  return true;
+}
+function skillV2FinishTurn(state,p){
+  if(!skillV2Authority(state)||!p||p.out)return;
+  const s=skillV2Player(p);
+  s.finished=(s.finished||0)+1;
+  tsv2Finish(state,p);
+}
+function skillV2Ready(p){
+  const a=p?.skillV2,info=skillV2Info(p);
+  return !!info&&!p.out&&(a?.uses||0)<(info.cooldown?2:1)&&(a?.readyAt||0)<=(a?.finished||0);
+}
+function skillV2Report(state,p,result){
+  if(!skillV2Authority(state))return;
+  const name=skillV2Info(p)?.name||'Kỹ năng';
+  state.lastCharacterSkill={seq:(state.lastCharacterSkill?.seq||0)+1,name,text:p.name+' · '+name+': '+result};
+  log(state.lastCharacterSkill.text);
+}
+function skillV2Choose(state,p,{title,detail='',choices,skip='Bỏ qua',bot=undefined,ms=5000}){
+  if(!skillV2Authority(state)||p?.out||!Array.isArray(choices)||!choices.length)return Promise.resolve(null);
+  if(p.isBot)return Promise.resolve(bot===false?null:choices.find(option=>option.id===bot)||choices[0]);
+  if(skillV2Wait?.state===state)return Promise.resolve(null);
+  const id=state.historyId+':skill:'+(++skillV2Sequence);
+  const expires=Date.now()+ms;
+  state.skillWindow={id,player:p.id,title,detail,skip,expires,choices:choices.map((c,i)=>({i,label:String(c.label)}))};
+  return new Promise(resolve=>{
+    const finish=(i=null)=>{
+      if(skillV2Wait?.id===id){clearTimeout(skillV2Wait.timer);skillV2Wait=null;}
+      if(state.skillWindow?.id===id)delete state.skillWindow;
+      resolve(i===null?null:choices[i]??null);
+    };
+    skillV2Wait={id,state,finish,timer:setTimeout(finish,ms)};
+    // Keep authority locked during the microtask that applies the result.
+    render();persist();
+  });
+}
+function skillV2Reply(p,id,i){
+  const w=game?.skillWindow;
+  if(!skillV2Authority()||!w||w.id!==id||skillV2Wait?.id!==id||p!==w.player||Date.now()>=w.expires)return false;
+  if(i!==null&&(!Number.isInteger(i)||i<0||i>=w.choices.length))return false;
+  skillV2Wait.finish(i);return true;
+}
+function renderSkillV2Window(){
+  const wrap=$('#skillV2Overlay'),w=game?.skillWindow;
+  if(!wrap)return;
+  if(!w){
+    wrap.hidden=true;skillV2DrawKey='';
+    clearInterval(skillV2Countdown);skillV2Countdown=null;
+    return;
+  }
+  if(skillV2DrawKey===w.id)return;
+  skillV2DrawKey=w.id;
+  const player=game.players.find(p=>p.id===w.player);
+  const mine=!!player&&(online?w.player===myId:!player.isBot);
+  wrap.hidden=false;
+  $('#skillV2Title').textContent=w.title;
+  $('#skillV2Detail').textContent=mine?w.detail:'Đang chờ '+(player?.name||'người chơi')+' quyết định.';
+  const box=$('#skillV2Choices');box.replaceChildren();
+  const button=(label,i)=>{
+    const b=document.createElement('button');
+    b.type='button';b.textContent=label;b.className=i===null?'':'primary';
+    b.onclick=()=>{
+      for(const n of box.querySelectorAll('button'))n.disabled=true;
+      if(online&&!isHost)sendNet({type:'skill_v2_answer',id:myId,windowId:w.id,choice:i});
+      else skillV2Reply(w.player,w.id,i);
+    };
+    box.append(b);
+  };
+  if(mine){w.choices.forEach(c=>button(c.label,c.i));button(w.skip,null);requestAnimationFrame(()=>box.querySelector('button')?.focus());}
+  clearInterval(skillV2Countdown);
+  const tick=()=>{const b=$('#skillV2Deadline');if(b)b.textContent='⏱ '+Math.max(0,Math.ceil((w.expires-Date.now())/1000))+' giây';};
+  tick();skillV2Countdown=setInterval(tick,250);
+}
+function renderSkillV2Status(p){
+  const b=$('#myCharacterSkill'),s=skillV2Info(p);
+  b.hidden=!s;
+  if(!s)return;
+  const data=p.skillV2,used=data?.uses||0,limit=s.cooldown?2:1;
+  const remaining=Math.max(0,(data?.readyAt||0)-(data?.finished||0));
+  const status=used>=limit?'Hết lượt dùng':remaining?'Hồi: '+remaining+' lượt':'Sẵn sàng khi đủ điều kiện';
+  b.textContent=s.name+' · '+status;
+  const show=()=>{
+    const usable=skillV2Rule(p)?.on==='turnAction'&&skillV2Ready(p)&&current()===p&&!game.skillWindow&&!game.pending&&!game.trade&&!game.auction&&['roll','buy','done'].includes(game.phase);
+    showModal('<h2>'+esc(s.name)+'</h2><p><b>Kích hoạt:</b> '+esc(s.activate)+'</p><p><b>Được:</b> '+esc(s.benefit)+'</p><p><b>Mất:</b> '+esc(s.drawback)+'</p><p><b>Hồi chiêu:</b> '+(s.cooldown?s.cooldown+' lượt của mình':'Không hồi')+' · Đã dùng '+used+'/'+limit+'</p><p>'+esc(status)+'</p>'+(usable?'<button type="button" id="skillV2Use" class="primary">Thử kích hoạt</button>':''));
+    const use=$('#skillV2Use');
+    if(use)use.onclick=()=>{closeModal();if(online&&!isHost)sendNet({type:'skill_v2_action',id:myId});else skillV2RequestAction(p.id);};
+  };
+  b.onclick=show;
+}
 /* Test fixtures are available only in started local games against a bot. */
 (function(){
   let panel=null,keyBuf='',lastKey=0,running=false;

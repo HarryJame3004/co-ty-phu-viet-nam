@@ -1,4 +1,4 @@
-function tradeTurnOpen(){return !!game?.started&&!game.trade&&!game.pending&&!game.auction&&['roll','buy','done'].includes(game.phase);}
+function tradeTurnOpen(){return !!game?.started&&!game.skillWindow&&!game.trade&&!game.pending&&!game.auction&&['roll','buy','done'].includes(game.phase);}
 function tradableAssets(pi){
   return (game.players[pi]?.properties||[]).filter(id=>assetEntry(id)&&game.owners[id]===pi&&(!(usesLots()||usesColorSets())||game.houses[id]===0));
 }
@@ -74,6 +74,8 @@ function openOwnerTrade(id){
 }
 function startTradeOffer(from,to,give,want,cash){
   if(!tradeTurnOpen()||!validateTradeOffer(from,to,give,want,cash))return false;
+  if(game.characterSkills===2&&!tsv2TradeAllowed(game,game.players[from],game.players[to]?.id))return false;
+  if(game.characterSkills===2)tsv2TradeAllowed(game,game.players[from],game.players[to]?.id,true);
   const state=game,t={id:`${Date.now().toString(36)}-${++tradeSeq}`,from,to,give:[...give],want:[...want],cash,resumePhase:game.phase};
   game.trade=t;game.phase='trade';
   log(`${game.players[from].name} gửi đề nghị trao đổi cho ${game.players[to].name}.`);
@@ -103,7 +105,7 @@ function offerTrade(){
   }
   startTradeOffer(from,to,give,want,cash);
 }
-function answerTrade(ok,fromNetId=null){
+async function answerTrade(ok,fromNetId=null){
   if(!game?.trade)return;
   const t=game.trade;
   if(online&&!isHost){
@@ -111,7 +113,8 @@ function answerTrade(ok,fromNetId=null){
     return;
   }
   if(online&&game.players[t.to]?.id!==(fromNetId??myId))return;
-  if(ok===true&&validateTradeOffer(t.from,t.to,t.give,t.want,t.cash)){
+  const traded=ok===true&&validateTradeOffer(t.from,t.to,t.give,t.want,t.cash);
+  if(traded){
     const a=game.players[t.from],b=game.players[t.to];
     chargeCash(a,t.cash,'Bù tiền đổi đất cho '+b.name);b.cash+=t.cash;
     const give=new Set(t.give),want=new Set(t.want);
@@ -126,7 +129,9 @@ function answerTrade(ok,fromNetId=null){
     log('Trao đổi được chấp nhận. Đất và tiền đã chuyển.');
   }else log(ok?'Đề nghị không còn hợp lệ.':'Đề nghị trao đổi bị từ chối.');
   clearTimeout(tradeDecisionTimer);tradeDecisionTimer=null;
-  game.trade=null;game.phase=['roll','buy','done'].includes(t.resumePhase)?t.resumePhase:'done';render();persist();
+  game.trade=null;game.phase=['roll','buy','done'].includes(t.resumePhase)?t.resumePhase:'done';
+  if(traded&&game.characterSkills===2)await skillV2Event('trade',game.players[t.from],{other:t.to});
+  render();persist();
 }
 
 function saveScore(name,round){

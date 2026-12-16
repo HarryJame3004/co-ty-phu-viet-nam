@@ -387,6 +387,8 @@ async function drawCard(type,pi,{quiz=false}={}){
   if(!quiz)activeCharacterSkill(p,type);
   await fn(p,pi);
   if(game!==state)return;
+  if(state.characterSkills===2&&state.skillJustJailed)await skillV2FlushJail();
+  if(game!==state)return;
   if(p.cash<0)resolveDebt(p);
   sfx('cash');
   if(state.phase==='winner')return;
@@ -406,11 +408,20 @@ function checkWinner(){
   }
 }
 
-function nextTurn(fromNet=false){
-  if(!game||!game.started||game.pending||game.phase==='defeat'||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
+async function nextTurn(fromNet=false){
+  if(!game||game.skillWindow||!game.started||game.pending||game.phase==='defeat'||game.auction?.kind==='debt'||(online&&!fromNet&&!activeHuman()))return;
   if(game.winner!==null){rankGame();return}
   const completed=game.phase==='done'&&!game.extraRoll;
   if(completed)activeCharacterSkill(current(),'turn_end');
+  const advancingGame=game,previous=current();
+  if(advancingGame.characterSkills===2){
+    if(completed&&!turnClockExpired()){
+      if(!advancingGame.skillForceEndId&&await skillV2AfterLand(advancingGame,previous))return;
+      await skillV2Event('turnEnd',previous,{dest:previous.pos});
+    }
+    if(game!==advancingGame)return;
+    skillV2FinishTurn(advancingGame,previous);
+  }
   if(current())current().noBuyTurn=false;
   let total=game.players.length,tries=0;
   do{
@@ -418,6 +429,7 @@ function nextTurn(fromNet=false){
     let np=game.players[game.turn];
     if(!np.out&&np.skipTurns>0){
       np.skipTurns--;
+      if(game.characterSkills===2){skillV2BeginTurn(game,np);skillV2FinishTurn(game,np);}
       log(`⏭️ ${np.name} bị mất lượt (còn ${np.skipTurns} lượt nghỉ).`);
     }else if(!np.out){
       break;
@@ -426,6 +438,8 @@ function nextTurn(fromNet=false){
   }while(tries<total*4);
 
   game.round++;game.doubles=0;game.extraRoll=false;game.phase='roll';
+  if(game.characterSkills===2)delete game.skillLanding;
+  if(game.characterSkills===2)skillV2MaybeBegin(game,current());
   updateMarketRent();
   collectDueLoans(game.turn);
   if(game.eventRounds){game.eventRounds--;if(!game.eventRounds)game.event=null}
@@ -448,6 +462,8 @@ function nextTurn(fromNet=false){
     if(ev==='tet')triggerConfettiEvent('tet');
     game.eventRounds=1;
   }
+  if(game.characterSkills===2&&!game.pending)await skillV2Event('turnStart',current(),{dest:current().pos});
+  if(game!==advancingGame)return;
   if(completed&&game.round>=3&&game.round-(game.lastBellRound??-3)>=3&&
     !hasQueuedDebt()&&game.players.filter(p=>!p.out).length>=2&&Math.random()<.30){
     if(startSpeedQuiz({single:false,returnPhase:'roll'}))return;
@@ -475,8 +491,8 @@ function ownsSet(pi,color){
   if(getActiveMode()==='vn63')return ids.filter(i=>game.owners[i]===pi).length>=Math.min(3,ids.length);
   return ids.every(i=>game.owners[i]===pi);
 }
-function build(i,fromNet=false){
-  if(!game||!game.started||game.pending||game.trade||game.auction||game.phase==='defeat')return;
+async function build(i,fromNet=false){
+  if(!game||game.skillWindow||!game.started||game.pending||game.trade||game.auction||game.phase==='defeat')return;
   if(online&&!isHost){
     if(!activeHuman())return toast('Chưa đến lượt của bạn.');
     sendNet({type:'action',id:myId,action:'build',value:i});
@@ -502,15 +518,19 @@ function build(i,fromNet=false){
   if(usesColorSets()){
     if(d?.[1]!=='property'||game.owners[i]!==game.turn||game.mortgaged[i])return;
     if(!ownsSet(game.turn,d[3]))return toast('Cần sở hữu đủ 3 ô cùng màu chưa cầm cố.');
+    if(game.characterSkills===2&&tsv2BuildBlocked(game,p,i))return toast('Kỹ năng đang khóa nâng ô này.');
     const next=game.houses[i]+1;
     if(next>5)return toast('Đã có khách sạn.');
     const cost=Math.floor(provinceBuildCost(i,next)*(p.buildDiscount>0?.5:1));
     if(p.cash<cost)return toast('Không đủ tiền xây nhà.');
     chargeCash(p,cost,'Nâng nhà '+assetName(i));if(p.buildDiscount>0)p.buildDiscount--;
     game.houses[i]=next;
+    if(game.characterSkills===2)game.skillBuiltRound=game.round;
     activeCharacterSkill(p,'build');
     log(`${p.name} nâng ${d[0]} lên ${LOT_BUILD_NAMES[next]} (${formatMoney(cost)}).`);
-    sfx('buy');render();persist();return;
+    sfx('buy');
+    if(game.characterSkills===2)await skillV2Event('build',p,{asset:i,dest:i,level:next});
+    render();persist();return;
   }
   if(game.owners[i]!==game.turn)return toast('Bạn không sở hữu ô này.');
   if(game.mortgaged[i])return toast('Chuộc lại đất trước khi xây thêm.');

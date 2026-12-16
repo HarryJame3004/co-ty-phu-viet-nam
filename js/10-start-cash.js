@@ -67,7 +67,7 @@ function settleStartingCashSpin(playerId,token,automatic=false){
     setup.status='done';
     state.phase='roll';
     log(`🎡 ${automatic?'Vòng quay tự động':(state.players.find(p=>p.id===setup.playerId)?.name||'Vòng quay')} chốt vốn: mỗi người bắt đầu với ${formatMoney(setup.amount)}.`);
-    if(state.characterSkills===2&&skillV2MaybeBegin(state,current()))await skillV2Event('turnStart',current(),{dest:current().pos});
+    if(usesModernCharacterSkills(state)&&skillV2MaybeBegin(state,current()))await skillV2Event('turnStart',current(),{dest:current().pos});
     if(game===state){render();persist();}
   },STARTING_CASH_SPIN_MS);
   render();persist();

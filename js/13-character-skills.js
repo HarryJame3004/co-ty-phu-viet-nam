@@ -142,7 +142,7 @@ let lastCharacterSkillSeen=null;
 function renderCharacterSkillStatus(p){
   const preview=$('#myCharacterSkill'),s=game.characterSkills===1&&characterSkill(p),notice=$('#characterSkillNotice');
   preview.hidden=!s;
-  if(game.characterSkills===2)renderSkillV2Status(p);
+  if(usesModernCharacterSkills(game))renderSkillV2Status(p);
   if(s){
     const status=(p.skillUses||0)+'/'+(s[1]==='levy'?2:1);
     const label=s[0]+' · '+status;

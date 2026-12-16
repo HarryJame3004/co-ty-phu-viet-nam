@@ -96,7 +96,7 @@ function connect(code,host){
       sendNet({type:'hello',id:myId,name:myName,host:true,charId:selectedCharId});
     }else{
       setConnectingInfo(`Đã vào kênh phòng ${room}, đang chờ chủ phòng phản hồi…`);
-      const sendHello=()=>sendNet({type:'hello',id:myId,name:myName,host:false,charId:selectedCharId,characterSkills:1,characterSkillsV2:2});
+      const sendHello=()=>sendNet({type:'hello',id:myId,name:myName,host:false,charId:selectedCharId,characterSkills:1,characterSkillsV2:2,combatVersion:3});
       sendHello();
       helloRetryTimer=setInterval(()=>{
         if(gotState||!isConnecting||ws!==sock||sock.readyState!==1){
@@ -181,6 +181,7 @@ function broadcastState(){
 function handleNet(q){
   if(q.type==='hello'){
     if(!isHost||!game||q.id===myId)return;
+    if(game.characterSkills===3&&q.combatVersion!==3){sendNet({type:'join_rejected',to:q.id,reason:'Bạn cần tải lại trang để chơi phòng đấu kỹ năng mới.'});return;}
     if(game.characterSkills===2&&q.characterSkillsV2!==2){sendNet({type:'join_rejected',to:q.id,reason:'Bạn cần tải lại trang để dùng bộ kỹ năng mới.'});return;}
     if(game.characterSkills===1&&q.characterSkills!==1){sendNet({type:'join_rejected',to:q.id,reason:'Bạn cần tải lại trang để dùng kỹ năng nhân vật trong phòng này.'});return;}
     let existing=game.players.find(p=>p.id===q.id);
@@ -263,6 +264,8 @@ function handleNet(q){
     rememberHistory(q.seq,q.entries);renderLog();
   }else if(q.type==='chat'){
     if(q.id!==myId)appendChat(q.name,q.text);
+  }else if(q.type==='skill_v3_paid_attack'&&isHost){
+    void tsv3RequestPaidAttack(q.id);
   }else if(q.type==='skill_v2_action'&&isHost){
     skillV2RequestAction(q.id);
   }else if(q.type==='skill_v2_answer'&&isHost){

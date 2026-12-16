@@ -117,7 +117,7 @@ function renderCharacterRoom(){
     portrait.style.setProperty('--character-color',charColor(ch));
   }
   set('characterName',ch?.name||'Không có nhân vật');
-  const newPower=(!game||practice||game.characterSkills===2)&&skillV2Info({charId:ch?.id});
+  const newPower=(!game||practice||usesModernCharacterSkills(game))&&skillV2Info({charId:ch?.id});
   const power=newPower||characterSkill({charId:ch?.id});
   $('#characterPower').hidden=!power;
   if(newPower){set('characterPowerName',newPower.name);set('characterPowerText','Khi: '+newPower.activate+' Được: '+newPower.benefit+' Mất: '+newPower.drawback+' Hồi: '+(newPower.cooldown?newPower.cooldown+' lượt của mình.':'Không hồi; một lần/ván.'));}

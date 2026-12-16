@@ -1,10 +1,11 @@
+function usesModernCharacterSkills(state=game){return state?.characterSkills===2||state?.characterSkills===3;}
 // Rules v2 are authoritative only on the host, or in a local game.
 let skillV2Wait=null,skillV2Sequence=0;
 let skillV2DrawKey='',skillV2Countdown=null;
 function skillV2Authority(state=game){
-  return !!state&&state===game&&state.started&&state.characterSkills===2&&state.winner===null&&(!online||isHost);
+  return !!state&&state===game&&state.started&&usesModernCharacterSkills(state)&&state.winner===null&&(!online||isHost);
 }
-function skillV2Info(p){return TYPHOON_SKILLS_V2[p?.charId]||null;}
+function skillV2Info(p){return tsv3SkillInfo(TYPHOON_SKILLS_V2[p?.charId]||null,game?.characterSkills??3);}
 function skillV2Player(p){
   return p.skillV2??={uses:0,turns:0,readyAt:0,marks:[],hitAt:-1};
 }
@@ -105,9 +106,13 @@ function renderSkillV2Status(p){
   b.textContent=s.name+' · '+status;
   const show=()=>{
     const usable=skillV2Rule(p)?.on==='turnAction'&&skillV2Ready(p)&&current()===p&&!game.skillWindow&&!game.pending&&!game.trade&&!game.auction&&['roll','buy','done'].includes(game.phase);
-    showModal('<h2>'+esc(s.name)+'</h2><p><b>Kích hoạt:</b> '+esc(s.activate)+'</p><p><b>Được:</b> '+esc(s.benefit)+'</p><p><b>Mất:</b> '+esc(s.drawback)+'</p><p><b>Hồi chiêu:</b> '+(s.cooldown?s.cooldown+' lượt của mình':'Không hồi')+' · Đã dùng '+used+'/'+limit+'</p><p>'+esc(status)+'</p>'+(usable?'<button type="button" id="skillV2Use" class="primary">Thử kích hoạt</button>':''));
+    const duel=tsv3AttackQuote(game,p).length>0;
+    const clashHint=game.characterSkills===3&&!duel?'<p class="small">Khiêu chiến mở từ lượt 5 của ván, khi đến lượt bạn, có nhà cấp 1–4 hợp lệ và bạn còn ít nhất 70 triệu sau khi trả phí.</p>':'';
+    showModal('<h2>'+esc(s.name)+'</h2><p><b>Kích hoạt:</b> '+esc(s.activate)+'</p><p><b>Được:</b> '+esc(s.benefit)+'</p><p><b>Mất:</b> '+esc(s.drawback)+'</p><p><b>Hồi chiêu:</b> '+(s.cooldown?s.cooldown+' lượt của mình':'Không hồi')+' · Đã dùng '+used+'/'+limit+'</p><p>'+esc(status)+'</p>'+clashHint+(usable?'<button type="button" id="skillV2Use" class="primary">Thử kích hoạt</button>':'')+(duel?'<button type="button" id="skillV3Attack" class="primary">Khiêu chiến · '+esc(formatMoney(TSV3_PAID_ATTACK))+'</button>':''));
     const use=$('#skillV2Use');
     if(use)use.onclick=()=>{closeModal();if(online&&!isHost)sendNet({type:'skill_v2_action',id:myId});else skillV2RequestAction(p.id);};
+    const duelButton=$('#skillV3Attack');
+    if(duelButton)duelButton.onclick=()=>{closeModal();if(online&&!isHost)sendNet({type:'skill_v3_paid_attack',id:myId});else void tsv3RequestPaidAttack(p.id);};
   };
   b.onclick=show;
 }

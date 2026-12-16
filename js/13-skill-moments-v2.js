@@ -1,4 +1,4 @@
-function skillV2Rule(p){return TYPHOON_SKILL_RULES_V2[skillV2Info(p)?.number]||null;}
+function skillV2Rule(p){const n=skillV2Info(p)?.number;return game?.characterSkills===3?tsv3SkillRule(n):(TYPHOON_SKILL_RULES_V2[n]||null);}
 function skillV2CanPrompt(state,p){
   return skillV2Authority(state)&&!state.pending&&!state.auction&&!state.trade&&!state.skillWindow&&skillV2Ready(p);
 }

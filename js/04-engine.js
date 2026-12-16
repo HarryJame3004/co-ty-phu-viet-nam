@@ -22,7 +22,7 @@ function newGame(n=0,speed='normal',name='Người chơi',piece=colors[0],net=fa
     }
   }
   game={
-    boardMode:mode,characterSkills:usesRentPhases({boardMode:mode})?2:0,settings:{auction:selectedAuction!==false},
+    boardMode:mode,characterSkills:usesRentPhases({boardMode:mode})?3:0,settings:{auction:selectedAuction!==false},
     players:ps,turn:0,owners:Array(len).fill(null),houses:Array(len).fill(0),mortgaged:Array(len).fill(false),
     subAreas:{},regionBonusClaimed:{},rentPhase:0,
     log:[],historyId:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),historySeq:0,round:0,doubles:0,extraRoll:false,phase:'roll',speed,pass:speed==='fast'?300:200,dice:[1,1],lastRoll:0,diceSeq:0,
@@ -148,6 +148,7 @@ function render(){
   document.body.dataset.started=game.started?'1':'0';
   let board=activeBoard();
   makeBoard();
+  renderCombatFx();
   let modeLabel=`${boardTitle()} (${boardLen()} ô)`;
   let rb=$('#roomBar');
   if(online){
@@ -411,7 +412,7 @@ async function extraRoll(fromNet=false){
   if(!game||game.skillWindow||game.phase!=='done'||!game.extraRoll||(online&&!fromNet&&!activeHuman()))return;
   if(current().jail||current().out){game.extraRoll=false;render();persist();return}
   const state=game,p=current();
-  if(state.characterSkills===2){
+  if(usesModernCharacterSkills(state)){
     if(await skillV2AfterLand(state,p)||game!==state||current()!==p)return;
     await skillV2Event('bonus',p,{dest:p.pos});
     if(game!==state)return;
@@ -449,7 +450,7 @@ async function roll(fromNet=false,bonusRoll=false){
   const rollingGame=game;
   game.phase='rolling';render();persist();
   let p=current();
-  if(rollingGame.characterSkills===2){
+  if(usesModernCharacterSkills(rollingGame)){
     await skillV2BeforeRoll(p,bonusRoll);
     if(game!==rollingGame)return;
   }
@@ -471,8 +472,8 @@ async function roll(fromNet=false,bonusRoll=false){
     }
   }else if(a===b){
     game.doubles++;
-    if(game.doubles>=3){log(`${p.name} đổ đôi 3 lần liên tiếp!`);sendJail(game.turn);if(rollingGame.characterSkills===2)await skillV2FlushJail();if(game===rollingGame){game.phase='done';if(rollingGame.characterSkills!==2||!await skillV2FinishAction(rollingGame,p))clearTile();}return}
-    game.extraRoll=game.characterSkills!==2||!tsv2HasLock(game,p,'bonusLock');
+    if(game.doubles>=3){log(`${p.name} đổ đôi 3 lần liên tiếp!`);sendJail(game.turn);if(usesModernCharacterSkills(rollingGame))await skillV2FlushJail();if(game===rollingGame){game.phase='done';if(!usesModernCharacterSkills(rollingGame)||!await skillV2FinishAction(rollingGame,p))clearTile();}return}
+    game.extraRoll=!usesModernCharacterSkills(game)||!tsv2HasLock(game,p,'bonusLock');
     if(!game.extraRoll)log(p.name+' đổ đôi, nhưng lượt đổ thêm bị khóa.');
     if(game.extraRoll)log(`${p.name} đổ xúc xắc đôi (${game.doubles}/3) — xử lý xong ô này được đổ tiếp một lượt.`);
   }
@@ -488,7 +489,7 @@ async function moveSteps(pi,count,opts={}){
   const movingGame=game;
   let p=game.players[pi],len=boardLen(),board=activeBoard();
   let context=null;
-  if(movingGame.characterSkills===2){
+  if(usesModernCharacterSkills(movingGame)){
     context=await skillV2Landing(p,count,opts);
     if(game!==movingGame)return;
     count+=context.offset||0;
@@ -582,7 +583,7 @@ async function land(pi,opts={}){
     if(game!==landingGame)return;
   }else if(d[1]==='gotojail'){
     sendJail(pi);
-    if(landingGame.characterSkills===2)await skillV2FlushJail();
+    if(usesModernCharacterSkills(landingGame))await skillV2FlushJail();
     if(game!==landingGame)return;
   }else if(d[1]==='vacation'){
     let prize=game.jackpot||0;
@@ -595,7 +596,7 @@ async function land(pi,opts={}){
   }else if(d[1]==='travel'){
     activeCharacterSkill(p,'travel');
     game.phase='travel';
-    if(landingGame.characterSkills===2){
+    if(usesModernCharacterSkills(landingGame)){
       const ctx=await skillV2Event('travel',p,{dest:p.pos});
       if(game!==landingGame)return;
       if(Number.isInteger(ctx?.travelTo)){await travelTo(ctx.travelTo,true);return;}
@@ -610,7 +611,7 @@ async function land(pi,opts={}){
   }else log(`${p.name} đến ${d[0]}.`);
   checkWinner();
   if(game.phase!=='buy'&&game.phase!=='auction'&&game.phase!=='pending'&&game.phase!=='travel'&&game.phase!=='winner')game.phase='done';
-  if(landingGame.characterSkills===2&&await skillV2FinishAction(landingGame,p))return;
+  if(usesModernCharacterSkills(landingGame)&&await skillV2FinishAction(landingGame,p))return;
   render();persist();
 }
 
@@ -702,7 +703,7 @@ async function buy(doBuy,fromNet=false,subIdx=1){
     if(d[1]==='property')checkRegionComboBonus(game.turn,d[3]);
     closeModal();
     game.phase='done';checkWinner();
-    if(game.characterSkills===2){
+    if(usesModernCharacterSkills(game)){
       const state=game;
       if(d[1]==='property')await skillV2Event('buy',p,{asset:i,dest:i});
       if(game===state&&current()===p)await skillV2AfterLand(state,p);

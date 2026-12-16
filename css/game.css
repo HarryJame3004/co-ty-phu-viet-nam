@@ -1959,3 +1959,12 @@ body:has(#modal:not(.hidden)) #localTestMenu{z-index:9!important}
   padding:5px 8px;margin:2px 0;background:#e6f4de;color:#204824;border-radius:7px;font-size:12px;font-weight:750
 }
 .tile .rocket-skill-marker{position:absolute;left:3px;top:3px;z-index:5;font-size:clamp(10px,3cqh,22px);line-height:1;pointer-events:none;filter:drop-shadow(0 1px 2px #461408)}
+
+
+/* Shared view of a short character-skill decision. Only the designated player has buttons. */
+#skillV2Overlay{position:fixed;inset:0;z-index:14000;background:#041218af;display:grid;place-items:center;padding:14px}
+#skillV2Overlay[hidden]{display:none}
+#skillV2Overlay section{margin:0;width:min(100%,480px);max-height:85dvh;overflow:auto;border:1px solid #bde8cb;border-radius:18px;padding:18px;background:#112820;color:#f3fff7;box-shadow:0 12px 36px #0008}
+#skillV2Choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#skillV2Choices button{min-height:44px}
+#skillV2Title,#skillV2Detail{margin-block:0 10px}

@@ -60,14 +60,15 @@ function settleStartingCashSpin(playerId,token,automatic=false){
   const values=startingCashValues();
   setup.amount=values[Math.floor(Math.random()*values.length)];
   setup.automatic=automatic;
-  startingCashTimer=setTimeout(()=>{
+  startingCashTimer=setTimeout(async()=>{
     if(game!==state||state.startingCash!==setup||!startingCashWaiting()||setup.status!=='spinning')return;
     startingCashTimer=null;
     for(const p of state.players)p.cash=setup.amount;
     setup.status='done';
     state.phase='roll';
     log(`🎡 ${automatic?'Vòng quay tự động':(state.players.find(p=>p.id===setup.playerId)?.name||'Vòng quay')} chốt vốn: mỗi người bắt đầu với ${formatMoney(setup.amount)}.`);
-    render();persist();
+    if(state.characterSkills===2&&skillV2MaybeBegin(state,current()))await skillV2Event('turnStart',current(),{dest:current().pos});
+    if(game===state){render();persist();}
   },STARTING_CASH_SPIN_MS);
   render();persist();
 }
